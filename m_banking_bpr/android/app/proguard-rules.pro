@@ -33,3 +33,13 @@
 -dontwarn com.google.android.play.core.splitcompat.**
 -dontwarn com.google.android.play.core.splitinstall.**
 -dontwarn com.google.android.play.core.tasks.**
+
+# Google ML Kit Text Recognition: ignore optional non-Latin script modules not bundled
+-dontwarn com.google.mlkit.vision.text.chinese.**
+-dontwarn com.google.mlkit.vision.text.devanagari.**
+-dontwarn com.google.mlkit.vision.text.japanese.**
+-dontwarn com.google.mlkit.vision.text.korean.**
+
+# WebRTC native JNI classes
+-keep class org.webrtc.** { *; }
+-dontwarn org.webrtc.**
