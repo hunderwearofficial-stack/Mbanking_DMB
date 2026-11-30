@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 
-/// Clean, modern Bank DMB loading indicator with a smooth continuous
-/// gradient arc ring and subtle breathing official emblem (no jarring flips).
+/// Modern Bank DMB loading indicator with smooth radiating signal ripples,
+/// gentle floating motion, and a seamless easeInOut fade-scale transition
+/// (no jarring 180-degree back-and-forth flip or plain spinner ring).
 class DmbRobotLoading extends StatefulWidget {
   const DmbRobotLoading({
     super.key,
-    this.size = 64,
+    this.size = 76,
     this.onDark = false,
   });
 
@@ -28,7 +29,7 @@ class _DmbRobotLoadingState extends State<DmbRobotLoading> with SingleTickerProv
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1150),
+      duration: const Duration(milliseconds: 2200),
     )..repeat();
   }
 
@@ -40,14 +41,23 @@ class _DmbRobotLoadingState extends State<DmbRobotLoading> with SingleTickerProv
 
   @override
   Widget build(BuildContext context) {
-    final outer = widget.size;
-    final logoSize = outer * 0.56;
+    final outer = widget.size + 22;
+    final coreSize = widget.size * 0.78;
+    final logoSize = coreSize * 0.62;
 
     return AnimatedBuilder(
       animation: _ctrl,
       builder: (context, _) {
         final t = _ctrl.value;
-        final pulse = 0.96 + 0.04 * math.sin(t * 2 * math.pi);
+        final floatY = math.sin(t * 2 * math.pi) * 3.5;
+        final breath = 0.96 + 0.05 * math.sin(t * 2 * math.pi);
+
+        // Two staggered radiating ripple waves (0..1)
+        final wave1 = t;
+        final wave2 = (t + 0.5) % 1.0;
+
+        // Smooth ease-in-out shimmer sweep across the core
+        final glowAlpha = 0.14 + 0.12 * (0.5 + 0.5 * math.sin(t * 2 * math.pi));
 
         return SizedBox(
           width: outer,
@@ -55,35 +65,54 @@ class _DmbRobotLoadingState extends State<DmbRobotLoading> with SingleTickerProv
           child: Stack(
             alignment: Alignment.center,
             children: [
-              // Subtle soft track ring
-              Container(
-                width: outer,
-                height: outer,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: widget.onDark
-                      ? Colors.white.withValues(alpha: 0.06)
-                      : AppColors.royalBlue.withValues(alpha: 0.04),
-                ),
-              ),
-              // Smooth continuous rotating arc
-              Transform.rotate(
-                angle: t * 2 * math.pi,
-                child: CustomPaint(
-                  size: Size(outer, outer),
-                  painter: _SmoothArcPainter(onDark: widget.onDark),
-                ),
-              ),
-              // Official Bank DMB emblem with gentle breathing scale
-              Transform.scale(
-                scale: pulse,
-                child: Image.asset(
-                  widget.onDark
-                      ? 'assets/images/mydmb_logo_official.png'
-                      : 'assets/images/mydmb_logo_light.png',
-                  width: logoSize,
-                  height: logoSize,
-                  fit: BoxFit.contain,
+              _buildRipple(outer, wave1),
+              _buildRipple(outer, wave2),
+              Transform.translate(
+                offset: Offset(0, floatY),
+                child: Transform.scale(
+                  scale: breath,
+                  child: Container(
+                    width: coreSize,
+                    height: coreSize,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: widget.onDark
+                          ? const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [Color(0xFF0A4DA8), AppColors.primaryNavy],
+                            )
+                          : const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [Colors.white, Color(0xFFF0F6FF)],
+                            ),
+                      border: Border.all(
+                        color: widget.onDark
+                            ? const Color(0xFF57DDD3).withValues(alpha: 0.45)
+                            : AppColors.royalBlue.withValues(alpha: 0.16),
+                        width: 1.5,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: (widget.onDark ? const Color(0xFF57DDD3) : AppColors.royalBlue)
+                              .withValues(alpha: glowAlpha),
+                          blurRadius: 18,
+                          spreadRadius: 2,
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: Image.asset(
+                        widget.onDark
+                            ? 'assets/images/mydmb_logo_official.png'
+                            : 'assets/images/mydmb_logo_light.png',
+                        width: logoSize,
+                        height: logoSize,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -92,52 +121,23 @@ class _DmbRobotLoadingState extends State<DmbRobotLoading> with SingleTickerProv
       },
     );
   }
-}
 
-class _SmoothArcPainter extends CustomPainter {
-  const _SmoothArcPainter({required this.onDark});
-  final bool onDark;
+  Widget _buildRipple(double maxSize, double progress) {
+    final eased = Curves.easeOutCubic.transform(progress);
+    final size = maxSize * (0.58 + 0.42 * eased);
+    final opacity = (1.0 - eased) * (widget.onDark ? 0.35 : 0.28);
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final stroke = math.max(3.0, size.width * 0.055);
-    final rect = Offset(stroke / 2, stroke / 2) &
-        Size(size.width - stroke, size.height - stroke);
-
-    // Faint full track
-    final trackPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..color = onDark
-          ? Colors.white.withValues(alpha: 0.14)
-          : AppColors.primaryNavy.withValues(alpha: 0.09);
-    canvas.drawArc(rect, 0, 2 * math.pi, false, trackPaint);
-
-    // Smooth gradient arc
-    final arcPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round
-      ..shader = SweepGradient(
-        startAngle: 0,
-        endAngle: 1.55 * math.pi,
-        colors: onDark
-            ? [
-                Colors.white.withValues(alpha: 0.0),
-                const Color(0xFF57DDD3),
-                Colors.white,
-              ]
-            : [
-                AppColors.royalBlue.withValues(alpha: 0.0),
-                const Color(0xFF57DDD3),
-                AppColors.primaryNavy,
-              ],
-      ).createShader(rect);
-
-    canvas.drawArc(rect, 0, 1.55 * math.pi, false, arcPaint);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: (widget.onDark ? const Color(0xFF57DDD3) : AppColors.royalBlue)
+              .withValues(alpha: opacity),
+          width: 2.0 * (1.0 - 0.5 * eased),
+        ),
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(covariant _SmoothArcPainter oldDelegate) =>
-      oldDelegate.onDark != onDark;
 }
