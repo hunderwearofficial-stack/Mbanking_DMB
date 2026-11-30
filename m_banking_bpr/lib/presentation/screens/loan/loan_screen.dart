@@ -1156,88 +1156,19 @@ class _LoanScreenState extends State<LoanScreen> {
 
     final displayName = _customerName.trim().isNotEmpty ? _customerName.trim() : 'Nasabah';
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF3F6FA),
-      body: Column(
-        children: [
-          // Dark Navy Header (matching PDF Page 1)
-          Container(
-            color: const Color(0xFF102A43),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
-                child: Row(
-                  children: [
-                    Material(
-                      color: Colors.white.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(12),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () => Navigator.of(context).pop(),
-                        child: const SizedBox(
-                          width: 38,
-                          height: 38,
-                          child: Icon(Icons.arrow_back_ios_new_rounded, size: 17, color: Colors.white),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Halo, $displayName',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 19,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Row(
-                            children: [
-                              Icon(Icons.location_on_outlined, size: 13.5, color: Colors.white.withOpacity(0.75)),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  meetingFull,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 12,
-                                    color: Colors.white.withOpacity(0.8),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    Material(
-                      color: Colors.white.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(12),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: _fetchLoanData,
-                        child: const SizedBox(
-                          width: 38,
-                          height: 38,
-                          child: Icon(Icons.refresh_rounded, size: 19, color: Colors.white),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+    return AuthSwooshCanvas(
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            DmbPageHeader(
+              title: 'Halo, $displayName',
+              subtitle: meetingFull,
+              actionIcon: Icons.refresh_rounded,
+              onAction: _fetchLoanData,
             ),
-          ),
 
-          Expanded(
+            Expanded(
             child: RefreshIndicator(
               onRefresh: _fetchLoanData,
               color: const Color(0xFF0A4B8F),
@@ -1644,8 +1575,9 @@ class _LoanScreenState extends State<LoanScreen> {
                 ],
               ),
             ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

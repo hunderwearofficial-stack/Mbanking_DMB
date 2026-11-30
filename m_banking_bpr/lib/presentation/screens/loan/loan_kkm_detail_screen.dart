@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/money/money.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../widgets/auth_ui_kit.dart';
 
 class LoanKkmBundle {
   final Map<String, dynamic> account;
@@ -55,68 +56,17 @@ class _LoanKkmDetailScreenState extends State<LoanKkmDetailScreen> {
   Widget build(BuildContext context) {
     final activeCount = widget.kkmLoans.length;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF3F6FA),
-      body: Column(
-        children: [
-          // Dark Navy Header (matching PDF Pages 2-4)
-          Container(
-            color: headerNavy,
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-                child: Row(
-                  children: [
-                    Material(
-                      color: Colors.white.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(12),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () => Navigator.of(context).pop(),
-                        child: const SizedBox(
-                          width: 38,
-                          height: 38,
-                          child: Icon(
-                            Icons.arrow_back_ios_new_rounded,
-                            size: 17,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Pinjaman KKM',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 19,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '$activeCount pinjaman aktif',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.white.withOpacity(0.75),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+    return AuthSwooshCanvas(
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            DmbPageHeader(
+              title: 'Pinjaman KKM',
+              subtitle: '$activeCount pinjaman aktif',
             ),
-          ),
 
-          Expanded(
+            Expanded(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
               child: Column(
@@ -149,8 +99,9 @@ class _LoanKkmDetailScreenState extends State<LoanKkmDetailScreen> {
                 ],
               ),
             ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
