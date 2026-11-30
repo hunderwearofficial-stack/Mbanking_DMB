@@ -86,16 +86,17 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
     final authState = context.watch<AuthCubit>().state;
     final authUser = authState is AuthAuthenticated ? authState.user : null;
 
-    return Scaffold(
-      backgroundColor: AppColors.bgCanvas,
-      body: Column(
-        children: [
-          DmbNavyHeader(
-            title: 'My Account',
-            subtitle: 'Portofolio rekening & produk aktif Bank DMB',
-            showBack: !widget.isTab,
-          ),
-          Expanded(
+    return AuthSwooshCanvas(
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            DmbPageHeader(
+              title: 'My Account',
+              subtitle: 'Portofolio rekening & produk aktif Bank DMB',
+              showBack: !widget.isTab,
+            ),
+            Expanded(
             child: RefreshIndicator(
               color: AppColors.primaryNavy,
               onRefresh: () async {
@@ -358,8 +359,9 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                 },
               ),
             ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

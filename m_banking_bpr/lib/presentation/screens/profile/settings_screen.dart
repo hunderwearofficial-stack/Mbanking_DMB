@@ -49,7 +49,7 @@ class SettingsScreen extends StatelessWidget {
       (
         icon: Icons.description_outlined,
         title: 'Syarat dan Ketentuan',
-        subtitle: 'Ketentuan penggunaan layanan DMB Mobile',
+        subtitle: 'Ketentuan penggunaan layanan Bank DMB',
         color: const Color(0xFF1D4ED8),
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const TermsConditionsScreen(readOnly: true)),
@@ -57,16 +57,16 @@ class SettingsScreen extends StatelessWidget {
       ),
     ];
 
-    return Scaffold(
-      backgroundColor: AppColors.bgCanvas,
-      body: Column(
-        children: [
-          const DmbNavyHeader(
-            title: 'Pengaturan',
-            subtitle: 'Keamanan akun, bantuan & informasi Bank DMB',
-            showBack: true,
-          ),
-          Expanded(
+    return AuthSwooshCanvas(
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            const DmbPageHeader(
+              title: 'Pengaturan',
+              subtitle: 'Keamanan akun, bantuan & informasi Bank DMB',
+            ),
+            Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
               children: [
@@ -119,8 +119,9 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
