@@ -25,10 +25,66 @@ async function loadDashboardStats() {
     checkCbsHealth();
   }
 
-  // Load recent applications, recent audit trail, and OTP posture
+  // Load recent applications, recent audit trail, OTP posture, and top menus
   loadDashboardRecentApplications();
   loadDashboardRecentAudit();
   loadDashboardOtpPosture();
+  loadDashboardTopMenus();
+}
+
+async function loadDashboardTopMenus() {
+  var body = document.getElementById('dashMenuVisitsBody');
+  var totalBadge = document.getElementById('dashMenuVisitsTotal');
+  var daysEl = document.getElementById('dashMenuVisitsDays');
+  if (!body) return;
+
+  var days = daysEl ? parseInt(daysEl.value, 10) || 7 : 7;
+  try {
+    var d = await safeFetch('/admin/analytics/menu-visits?days=' + encodeURIComponent(days), { headers: getAuthHeaders() });
+    var menus = (d && Array.isArray(d.menus)) ? d.menus : [];
+    var totalVisits = (d && typeof d.total_visits === 'number') ? d.total_visits : 0;
+
+    if (totalBadge) {
+      totalBadge.textContent = totalVisits.toLocaleString('id-ID') + ' kunjungan';
+    }
+
+    if (menus.length === 0) {
+      body.innerHTML = '<div class="empty-state" style="padding:24px;">Belum ada data kunjungan menu pada periode ini.</div>';
+      return;
+    }
+
+    var maxVisits = menus[0].total_visits || 1;
+    var html = '<div style="display:flex;flex-direction:column;gap:12px;">';
+    menus.forEach(function (m, idx) {
+      var visits = m.total_visits || 0;
+      var users = m.unique_users || 0;
+      var pct = Math.max(4, Math.round((visits / maxVisits) * 100));
+      var share = totalVisits > 0 ? Math.round((visits / totalVisits) * 100) : 0;
+      var rankColor = idx === 0 ? '#1d4ed8' : (idx === 1 ? '#2563eb' : (idx === 2 ? '#3b82f6' : '#64748b'));
+
+      html += ''
+        + '<div style="display:flex;flex-direction:column;gap:5px;">'
+        + '  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;">'
+        + '    <div style="display:flex;align-items:center;gap:8px;min-width:0;">'
+        + '      <span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:' + rankColor + ';color:#fff;font-size:11px;font-weight:700;flex-shrink:0;">' + (idx + 1) + '</span>'
+        + '      <span style="font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(m.menu_label || m.menu_key) + '</span>'
+        + '      <span style="font-size:11px;color:var(--text-muted);">(' + esc(m.menu_key) + ')</span>'
+        + '    </div>'
+        + '    <div style="display:flex;align-items:center;gap:12px;flex-shrink:0;font-size:12px;color:var(--text-secondary);">'
+        + '      <span><strong>' + visits.toLocaleString('id-ID') + '</strong>x (' + share + '%)</span>'
+        + '      <span style="color:var(--text-muted);">' + users.toLocaleString('id-ID') + ' nasabah</span>'
+        + '    </div>'
+        + '  </div>'
+        + '  <div style="width:100%;height:8px;background:#f1f5f9;border-radius:999px;overflow:hidden;">'
+        + '    <div style="width:' + pct + '%;height:100%;background:' + rankColor + ';border-radius:999px;transition:width .3s ease;"></div>'
+        + '  </div>'
+        + '</div>';
+    });
+    html += '</div>';
+    body.innerHTML = html;
+  } catch (e) {
+    body.innerHTML = '<div class="empty-state" style="padding:20px;color:#b91c1c;">Gagal memuat statistik kunjungan menu.</div>';
+  }
 }
 
 async function loadDashboardRecentApplications() {

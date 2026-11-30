@@ -454,6 +454,27 @@
             </div>
           </div>
 
+          <!-- Row 2.5: Menu Paling Banyak Dikunjungi -->
+          <div class="card" style="margin-bottom:24px;">
+            <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+              <div>
+                <h2 style="margin:0;">Menu Paling Banyak Dikunjungi</h2>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Statistik penggunaan menu aplikasi mobile nasabah (self-hosted, tanpa pihak ketiga)</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span id="dashMenuVisitsTotal" style="font-size:12px;font-weight:600;color:var(--primary);background:var(--primary-50,#eff6ff);padding:4px 10px;border-radius:999px;">0 kunjungan</span>
+                <select id="dashMenuVisitsDays" class="form-control" style="width:auto;min-width:140px;padding:6px 10px;font-size:13px;" onchange="loadDashboardTopMenus()">
+                  <option value="1">Hari Ini</option>
+                  <option value="7" selected>7 Hari Terakhir</option>
+                  <option value="30">30 Hari Terakhir</option>
+                </select>
+              </div>
+            </div>
+            <div id="dashMenuVisitsBody" style="padding:16px 20px;">
+              <div class="empty-state" style="padding:20px;">Memuat statistik menu...</div>
+            </div>
+          </div>
+
           <!-- Row 3: CBS Connection & Security Posture (Equal 2-Column Grid) -->
           <div class="dash-ops-grid">
             <!-- Status Koneksi Layanan Inti (CBS) Card -->
@@ -2408,7 +2429,7 @@
   <!-- ==================== MODULAR JAVASCRIPT ARCHITECTURE (CACHE BUSTED) ==================== -->
   <script src="js/api.js?v=20261119_02"></script>
   <script src="js/auth.js?v=20261120_03"></script>
-  <script src="js/dashboard.js?v=20261119_02"></script>
+  <script src="js/dashboard.js?v=20261130_01"></script>
   <script src="js/customers.js?v=20261119_02"></script>
   <script src="js/ekyc.js?v=20261130_01"></script>
   <script src="js/helpdesk.js?v=20261127_01"></script>

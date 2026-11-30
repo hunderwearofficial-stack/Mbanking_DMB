@@ -8,6 +8,7 @@ import '../../../core/content/app_content.dart';
 import '../../../core/money/money.dart';
 import '../../../core/services/dynamic_config_service.dart';
 import '../../../core/services/fcm_service.dart';
+import '../../../core/services/menu_analytics.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../data/models/mutation_model.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -1338,7 +1339,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   type: _BottomNavType.home,
                   label: 'Beranda',
                   isSelected: _currentNavIndex == 0,
-                  onTap: () => setState(() => _currentNavIndex = 0),
+                  onTap: () {
+                    MenuAnalytics.track(context, 'nav_home', 'Beranda');
+                    setState(() => _currentNavIndex = 0);
+                  },
                 ),
               ),
               Expanded(
@@ -1346,7 +1350,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   type: _BottomNavType.apply,
                   label: 'Pengajuan',
                   isSelected: false,
-                  onTap: () => showApplyBottomSheet(context),
+                  onTap: () {
+                    MenuAnalytics.track(context, 'nav_apply', 'Pengajuan');
+                    showApplyBottomSheet(context);
+                  },
                 ),
               ),
               Expanded(
@@ -1354,7 +1361,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   type: _BottomNavType.mutation,
                   label: 'Mutasi',
                   isSelected: _currentNavIndex == 2,
-                  onTap: () => setState(() => _currentNavIndex = 2),
+                  onTap: () {
+                    MenuAnalytics.track(context, 'nav_mutation', 'Mutasi');
+                    setState(() => _currentNavIndex = 2);
+                  },
                 ),
               ),
               Expanded(
@@ -1362,7 +1372,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   type: _BottomNavType.account,
                   label: 'My Account',
                   isSelected: _currentNavIndex == 3,
-                  onTap: () => setState(() => _currentNavIndex = 3),
+                  onTap: () {
+                    MenuAnalytics.track(context, 'nav_account', 'My Account');
+                    setState(() => _currentNavIndex = 3);
+                  },
                 ),
               ),
             ],

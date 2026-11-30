@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/services/menu_analytics.dart';
 import '../../account/balance_summary_screen.dart';
 import '../../deposit/deposit_application_bottom_sheet.dart';
 import '../../deposit/deposit_screen.dart';
@@ -33,6 +34,7 @@ class FigmaMenuGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = [
       (
+        key: 'balance_summary',
         label: 'Informasi\nSaldo',
         iconType: _DmbMenuIconType.balance,
         onTap: () => Navigator.of(context).push(
@@ -40,6 +42,7 @@ class FigmaMenuGrid extends StatelessWidget {
         ),
       ),
       (
+        key: 'deposit',
         label: 'Deposito',
         iconType: _DmbMenuIconType.deposit,
         onTap: () => Navigator.of(context).push(
@@ -47,6 +50,7 @@ class FigmaMenuGrid extends StatelessWidget {
         ),
       ),
       (
+        key: 'loan',
         label: 'Kredit',
         iconType: _DmbMenuIconType.credit,
         onTap: () => Navigator.of(context).push(
@@ -54,6 +58,7 @@ class FigmaMenuGrid extends StatelessWidget {
         ),
       ),
       (
+        key: 'loan_schedule',
         label: 'Jadwal\nAngsuran',
         iconType: _DmbMenuIconType.schedule,
         onTap: () => Navigator.of(context).push(
@@ -61,16 +66,19 @@ class FigmaMenuGrid extends StatelessWidget {
         ),
       ),
       (
+        key: 'apply_loan',
         label: 'Ajukan\nKredit',
         iconType: _DmbMenuIconType.applyCredit,
         onTap: () => LoanApplicationBottomSheet.show(context),
       ),
       (
+        key: 'apply_deposit',
         label: 'Ajukan\nDeposito',
         iconType: _DmbMenuIconType.applyDeposit,
         onTap: () => DepositApplicationBottomSheet.show(context),
       ),
       (
+        key: 'application_status',
         label: 'Status\nPengajuan',
         iconType: _DmbMenuIconType.status,
         onTap: () => Navigator.of(context).push(
@@ -78,6 +86,7 @@ class FigmaMenuGrid extends StatelessWidget {
         ),
       ),
       (
+        key: 'group_attendance',
         label: 'Kehadiran\nKelompok',
         iconType: _DmbMenuIconType.attendance,
         onTap: () => Navigator.of(context).push(
@@ -90,6 +99,7 @@ class FigmaMenuGrid extends StatelessWidget {
         ),
       ),
       (
+        key: 'product_catalog',
         label: 'Katalog\nProduk',
         iconType: _DmbMenuIconType.catalog,
         onTap: () => Navigator.of(context).push(
@@ -113,7 +123,14 @@ class FigmaMenuGrid extends StatelessWidget {
         final item = items[index];
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: item.onTap,
+          onTap: () {
+            MenuAnalytics.track(
+              context,
+              item.key,
+              item.label.replaceAll('\n', ' '),
+            );
+            item.onTap();
+          },
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

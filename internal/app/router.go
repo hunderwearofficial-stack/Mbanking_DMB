@@ -29,6 +29,7 @@ import (
 	"mbanking-bpr/internal/notification"
 	"mbanking-bpr/internal/otp"
 	"mbanking-bpr/internal/ownership"
+	"mbanking-bpr/internal/analytics"
 	"mbanking-bpr/internal/push"
 	"mbanking-bpr/internal/session"
 	"mbanking-bpr/internal/voicecall"
@@ -185,6 +186,7 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 		}
 
 		voiceHub := voicecall.NewHubWithDB(db)
+		analyticsTracker := analytics.NewTracker(db)
 
 		adminGroup := v1.Group("/admin")
 		{
@@ -223,6 +225,7 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 				a.POST("/approvals/:id/approve", roles(SA, CO), adminHandler.ApproveRequest)
 				a.POST("/approvals/:id/reject", roles(SA, CO), adminHandler.RejectRequest)
 				a.GET("/stats", roles(SA, CS, MK, CO), adminHandler.GetDashboardStats)
+				a.GET("/analytics/menu-visits", roles(SA, CS, MK, CO), analyticsTracker.AdminTopMenus)
 				a.GET("/customers", roles(SA, CS, CO), adminHandler.ListCustomers)
 				a.POST("/customers/:id/reset-device", roles(SA, CS), adminHandler.ResetCustomerDevice)
 				a.GET("/device-binding/summary", roles(SA, CS, CO), binder.SummaryHandler)
@@ -313,6 +316,7 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 			p.POST("/cs/call/:id/candidate", voiceHub.CustomerAddCandidate)
 			p.GET("/cs/call/:id/poll", voiceHub.CustomerPoll)
 			p.POST("/cs/call/:id/end", voiceHub.CustomerEndCall)
+			p.POST("/analytics/menu-visit", analyticsTracker.RecordVisit)
 
 			acc := p.Group("/account")
 			{
