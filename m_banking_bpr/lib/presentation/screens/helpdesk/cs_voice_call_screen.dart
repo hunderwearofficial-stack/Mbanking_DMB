@@ -356,11 +356,6 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 6),
-              const Text(
-                'Panggilan suara gratis via internet (WebRTC)',
-                style: TextStyle(color: Colors.white60, fontSize: 12),
-              ),
               const Spacer(),
               if (!_isEnded)
                 Row(
