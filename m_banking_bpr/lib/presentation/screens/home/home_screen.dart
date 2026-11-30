@@ -25,6 +25,7 @@ import '../helpdesk/helpdesk_screen.dart';
 import '../mutation/mutation_screen.dart';
 import '../notification/notification_screen.dart';
 import '../product/apply_hub_screen.dart';
+import '../profile/company_profile_screen.dart';
 import '../profile/security_settings_screen.dart';
 import '../profile/settings_screen.dart';
 import 'widgets/quick_menu_grid.dart';
@@ -478,7 +479,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const MyDmbBrandLogo(height: 46, onDark: true),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const CompanyProfileScreen()),
+                );
+              },
+              child: const MyDmbBrandLogo(height: 58, onDark: true),
+            ),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
