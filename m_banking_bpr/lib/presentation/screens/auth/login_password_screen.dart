@@ -184,161 +184,159 @@ class _LoginPasswordScreenState extends State<LoginPasswordScreen> {
         builder: (context, state) {
           final isLoading = state is AuthLoading;
 
-          return Scaffold(
-            backgroundColor: Colors.white,
-            appBar: AppBar(
-              backgroundColor: AuthUiTokens.deepCobalt,
-              elevation: 0,
-              foregroundColor: Colors.white,
-              centerTitle: true,
-              title: const Text(
-                'Masukkan Kata Sandi',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white),
-              ),
-            ),
-            body: SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 72,
-                        height: 72,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          gradient: AuthUiTokens.cardGradient,
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AuthUiTokens.deepCobalt.withValues(alpha: 0.16),
-                              blurRadius: 16,
-                              offset: const Offset(0, 8),
+          return AuthSwooshCanvas(
+            navyHeaderHeight: 235,
+            child: Column(
+              children: [
+                AuthTopHeader(
+                  onBack: () => Navigator.of(context).pop(),
+                  eyebrow: 'AKSES AMAN',
+                  title: 'Masukkan Kata Sandi',
+                  icon: Icons.lock_outline_rounded,
+                ),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: Container(
+                    width: double.infinity,
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                    ),
+                    child: SingleChildScrollView(
+                      physics: const ClampingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(22, 24, 22, 28),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Text(
+                            'Verifikasi Kata Sandi',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: AuthUiTokens.titleDark,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            _showIdentifierField
+                                ? 'Masukkan No. HP terdaftar dan kata sandi akun Mobile Banking Anda.'
+                                : 'Masukkan kata sandi akun Bank DMB Anda untuk melanjutkan.',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: AuthUiTokens.textMuted,
+                              height: 1.45,
+                            ),
+                          ),
+                          const SizedBox(height: 22),
+                          if (_showIdentifierField) ...[
+                            const Text(
+                              'No. HP Terdaftar',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: AuthUiTokens.titleDark,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            TextField(
+                              controller: _identifierController,
+                              keyboardType: TextInputType.phone,
+                              autocorrect: false,
+                              textInputAction: TextInputAction.next,
+                              decoration: InputDecoration(
+                                hintText: 'Contoh: 081234567890',
+                                prefixIcon: const Icon(Icons.phone_android_rounded, color: AuthUiTokens.royalBlue),
+                                filled: true,
+                                fillColor: AuthUiTokens.inputFill,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  borderSide: const BorderSide(color: AuthUiTokens.inputBorder),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+                          const Text(
+                            'Kata Sandi',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: AuthUiTokens.titleDark,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          TextField(
+                            controller: _passwordController,
+                            autofocus: !_showIdentifierField,
+                            obscureText: _obscurePassword,
+                            textInputAction: TextInputAction.done,
+                            onSubmitted: (_) => isLoading ? null : _onLogin(),
+                            decoration: InputDecoration(
+                              hintText: 'Masukkan kata sandi',
+                              prefixIcon: const Icon(Icons.lock_outline_rounded, color: AuthUiTokens.royalBlue),
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                                  color: AuthUiTokens.textMuted,
+                                ),
+                                onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                              ),
+                              filled: true,
+                              fillColor: AuthUiTokens.inputFill,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: const BorderSide(color: AuthUiTokens.inputBorder),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(builder: (_) => const ForgotPasswordScreen()),
+                                );
+                              },
+                              child: const Text(
+                                'Lupa Kata Sandi?',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AuthUiTokens.deepCobalt,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          AuthGradientButton(
+                            label: isLoading ? 'Memproses...' : 'Masuk Sekarang',
+                            isLoading: isLoading,
+                            onPressed: isLoading ? null : _onLogin,
+                          ),
+                          if (showBiometricButton) ...[
+                            const SizedBox(height: 12),
+                            OutlinedButton.icon(
+                              onPressed: isLoading ? null : _onBiometricLogin,
+                              icon: const Icon(Icons.fingerprint_rounded, color: AuthUiTokens.deepCobalt),
+                              label: const Text(
+                                'Masuk dengan Biometrik',
+                                style: TextStyle(fontWeight: FontWeight.w700, color: AuthUiTokens.deepCobalt),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                side: const BorderSide(color: AuthUiTokens.deepCobalt),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+                              ),
                             ),
                           ],
-                        ),
-                        child: const Center(
-                          child: MyDmbBrandLogo(height: 44, onDark: true),
-                        ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 20),
-                    const Text(
-                      'Masuk ke Bank DMB',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: AuthUiTokens.titleDark,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      _showIdentifierField
-                          ? 'Masukkan No. HP terdaftar dan kata sandi akun Anda.'
-                          : 'Masukkan kata sandi untuk melanjutkan akses layanan perbankan Anda.',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 13, color: AuthUiTokens.textMuted, height: 1.4),
-                    ),
-                    const SizedBox(height: 26),
-                    if (_showIdentifierField) ...[
-                      const Text(
-                        'No. HP Terdaftar',
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AuthUiTokens.titleDark),
-                      ),
-                      const SizedBox(height: 6),
-                      TextField(
-                        controller: _identifierController,
-                        keyboardType: TextInputType.phone,
-                        autocorrect: false,
-                        textInputAction: TextInputAction.next,
-                        decoration: InputDecoration(
-                          hintText: 'Contoh: 081234567890',
-                          prefixIcon: const Icon(Icons.phone_android_rounded, color: AuthUiTokens.royalBlue),
-                          filled: true,
-                          fillColor: AuthUiTokens.inputFill,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(color: AuthUiTokens.inputBorder),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    const Text(
-                      'Kata Sandi',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AuthUiTokens.titleDark),
-                    ),
-                    const SizedBox(height: 6),
-                    TextField(
-                      controller: _passwordController,
-                      autofocus: !_showIdentifierField,
-                      obscureText: _obscurePassword,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => isLoading ? null : _onLogin(),
-                      decoration: InputDecoration(
-                        hintText: 'Masukkan kata sandi',
-                        prefixIcon: const Icon(Icons.lock_outline_rounded, color: AuthUiTokens.royalBlue),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                            color: AuthUiTokens.textMuted,
-                          ),
-                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                        ),
-                        filled: true,
-                        fillColor: AuthUiTokens.inputFill,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: AuthUiTokens.inputBorder),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const ForgotPasswordScreen()),
-                          );
-                        },
-                        child: const Text(
-                          'Lupa Kata Sandi?',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: AuthUiTokens.deepCobalt,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    AuthGradientButton(
-                      label: isLoading ? 'Memproses...' : 'Masuk Sekarang',
-                      isLoading: isLoading,
-                      onPressed: isLoading ? null : _onLogin,
-                    ),
-                    if (showBiometricButton) ...[
-                      const SizedBox(height: 12),
-                      OutlinedButton.icon(
-                        onPressed: isLoading ? null : _onBiometricLogin,
-                        icon: const Icon(Icons.fingerprint_rounded, color: AuthUiTokens.deepCobalt),
-                        label: const Text(
-                          'Masuk dengan Biometrik',
-                          style: TextStyle(fontWeight: FontWeight.w700, color: AuthUiTokens.deepCobalt),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          side: const BorderSide(color: AuthUiTokens.deepCobalt),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-                        ),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
-              ),
+              ],
             ),
           );
         },
