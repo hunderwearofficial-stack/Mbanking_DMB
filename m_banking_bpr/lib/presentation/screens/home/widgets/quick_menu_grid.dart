@@ -200,15 +200,6 @@ class _DuotoneMenuIconPainter extends CustomPainter {
         canvas.drawLine(Offset(w * 0.34, h * 0.68), Offset(w * 0.52, h * 0.68), stroke);
         break;
 
-      case _DmbMenuIconType.mutation:
-        // Clock circle with soft sky fill & hands (like Mutasi Rekening in reference)
-        final center = Offset(w * 0.50, h * 0.50);
-        canvas.drawCircle(center, w * 0.36, fill);
-        canvas.drawCircle(center, w * 0.36, stroke);
-        canvas.drawLine(center, Offset(w * 0.50, h * 0.30), stroke);
-        canvas.drawLine(center, Offset(w * 0.64, h * 0.56), stroke);
-        break;
-
       case _DmbMenuIconType.deposit:
         // Piggy bank + coin (like Deposito in reference)
         final body = RRect.fromRectAndRadius(
