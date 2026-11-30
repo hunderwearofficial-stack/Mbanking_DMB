@@ -3,6 +3,7 @@ import '../../widgets/dmb_robot_loading.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import '../../../core/config/app_environment.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/money/money.dart';
@@ -47,11 +48,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   late Future<Map<String, dynamic>> _profileFuture;
   bool _isDataMasked = true;
   Map<String, dynamic>? _revealedProfile;
+  String _appVersion = '1.0.0';
 
   @override
   void initState() {
     super.initState();
     _profileFuture = _fetchProfileData();
+    PackageInfo.fromPlatform().then((info) {
+      if (mounted && info.version.trim().isNotEmpty) {
+        setState(() => _appVersion = info.version.trim());
+      }
+    }).catchError((_) {});
   }
 
   Future<Map<String, dynamic>> _fetchProfileData() async {
@@ -556,7 +563,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final envSuffix = (flavor == null || flavor == AppFlavor.production)
         ? ''
         : ' (${flavor.name.toUpperCase()})';
-    return '$shortName Mobile v1.0.0$envSuffix';
+    return '$shortName v$_appVersion$envSuffix';
   }
 
   @override

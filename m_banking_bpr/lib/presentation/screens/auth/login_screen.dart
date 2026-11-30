@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/content/app_content.dart';
@@ -35,11 +36,22 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _rememberMe = false;
   bool _lastLoginWasBiometric = false;
   BiometricCapability? _biometricCapability;
+  String _appVersion = '1.0.0';
 
   @override
   void initState() {
     super.initState();
     _loadSavedUsername();
+    _loadAppVersion();
+  }
+
+  Future<void> _loadAppVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (mounted && info.version.trim().isNotEmpty) {
+        setState(() => _appVersion = info.version.trim());
+      }
+    } catch (_) {}
   }
 
   Future<void> _loadSavedUsername() async {
@@ -314,10 +326,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           onPressed: isLoading ? null : () => _openLoginSheet(showBiometricButton),
                         ),
                         const SizedBox(height: 14),
-                        const Text(
-                          '1.0.0 • Bank DMB berizin & diawasi OJK serta peserta penjaminan LPS',
+                        Text(
+                          '$_appVersion • Bank DMB berizin & diawasi OJK serta peserta penjaminan LPS',
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 10.5, color: AuthUiTokens.textMuted),
+                          style: const TextStyle(fontSize: 10.5, color: AuthUiTokens.textMuted),
                         ),
                       ],
                     ),
