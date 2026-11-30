@@ -120,11 +120,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     fit: StackFit.expand,
                     children: [
                       Opacity(
-                        opacity: 0.78,
+                        opacity: 0.96,
                         child: Image.asset(
                           'assets/images/login_bg_pattern.jpg',
                           fit: BoxFit.cover,
-                          alignment: Alignment.topCenter,
+                          alignment: Alignment.center,
                         ),
                       ),
                       DecoratedBox(
@@ -133,9 +133,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                             colors: [
-                              Colors.white.withValues(alpha: 0.35),
-                              Colors.white.withValues(alpha: 0.55),
-                              const Color(0xFFF4F8FF).withValues(alpha: 0.85),
+                              Colors.white.withValues(alpha: 0.12),
+                              Colors.white.withValues(alpha: 0.22),
+                              const Color(0xFFF4F8FF).withValues(alpha: 0.35),
                             ],
                           ),
                         ),
