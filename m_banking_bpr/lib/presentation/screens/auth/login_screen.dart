@@ -204,7 +204,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                     const SizedBox(height: 12),
                                     const Text(
-                                      'DMB Mobile',
+                                      'Bank DMB',
                                       style: TextStyle(
                                         fontSize: 21,
                                         fontWeight: FontWeight.w800,
