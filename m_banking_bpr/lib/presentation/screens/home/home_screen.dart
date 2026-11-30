@@ -875,26 +875,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          _balanceQuickPill(
-                            icon: Icons.receipt_long_rounded,
-                            label: 'Mutasi',
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const MutationScreen()),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          _balanceQuickPill(
-                            icon: Icons.account_balance_wallet_outlined,
-                            label: 'Info Saldo',
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const BalanceSummaryScreen()),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
                       Divider(
                         height: 1,
                         color: Colors.white.withOpacity(0.16),
