@@ -6,6 +6,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/network/api_exception.dart';
 import '../../blocs/auth/auth_cubit.dart';
 import '../../blocs/auth/auth_state.dart';
 
@@ -49,8 +50,20 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
           : 'Nasabah Bank DMB';
       final customerCif = authState is AuthAuthenticated ? authState.user.cif : '';
 
-      _localStream = await navigator.mediaDevices.getUserMedia({'audio': true, 'video': false});
-      await Helper.setSpeakerphoneOn(_isSpeaker);
+      try {
+        _localStream = await navigator.mediaDevices.getUserMedia({'audio': true, 'video': false});
+      } catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _isEnded = true;
+          _statusText = 'Izin mikrofon ditolak atau perangkat audio tidak tersedia.';
+        });
+        return;
+      }
+
+      try {
+        await Helper.setSpeakerphoneOn(_isSpeaker);
+      } catch (_) {}
 
       final peer = await createPeerConnection({
         'iceServers': [
@@ -124,7 +137,10 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
       if (!mounted) return;
       setState(() {
         _isEnded = true;
-        _statusText = 'Izin mikrofon atau koneksi internet diperlukan untuk panggilan gratis.';
+        _statusText = ApiException.humanize(
+          e,
+          fallback: 'Gagal terhubung ke server panggilan CS. Pastikan server sudah diperbarui & koneksi stabil.',
+        );
       });
     }
   }
