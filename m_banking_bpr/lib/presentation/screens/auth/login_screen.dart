@@ -184,9 +184,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                       ),
                                     ),
                                     const SizedBox(height: 12),
-                                    const Text(
-                                      'Bank DMB',
-                                      style: TextStyle(
+                                    Text(
+                                      AppContent.text('login.brand_title'),
+                                      style: const TextStyle(
                                         fontSize: 21,
                                         fontWeight: FontWeight.w800,
                                         color: AuthUiTokens.deepCobalt,
@@ -194,10 +194,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                       ),
                                     ),
                                     const SizedBox(height: 4),
-                                    const Text(
-                                      'Mitra Keuangan Terpercaya Sejak 1989',
+                                    Text(
+                                      AppContent.text('login.brand_tagline'),
                                       textAlign: TextAlign.center,
-                                      style: TextStyle(
+                                      style: const TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w600,
                                         color: AuthUiTokens.titleDark,
@@ -221,11 +221,11 @@ class _LoginScreenState extends State<LoginScreen> {
                                       child: Row(
                                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                                         children: [
-                                          _buildTrustItem(Icons.verified_user_rounded, 'Terenkripsi'),
+                                          _buildTrustItem(Icons.verified_user_rounded, AppContent.text('login.trust1')),
                                           Container(width: 1, height: 24, color: const Color(0xFFE6EEF8)),
-                                          _buildTrustItem(Icons.account_balance_rounded, 'Diawasi OJK'),
+                                          _buildTrustItem(Icons.account_balance_rounded, AppContent.text('login.trust2')),
                                           Container(width: 1, height: 24, color: const Color(0xFFE6EEF8)),
-                                          _buildTrustItem(Icons.shield_rounded, 'Dijamin LPS'),
+                                          _buildTrustItem(Icons.shield_rounded, AppContent.text('login.trust3')),
                                         ],
                                       ),
                                     ),
@@ -244,7 +244,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   AuthGradientButton(
-                                    label: isLoading ? 'Memproses...' : 'Masuk',
+                                    label: isLoading ? 'Memproses...' : AppContent.text('login.button_text'),
                                     isLoading: isLoading,
                                     onPressed: isLoading
                                         ? null
@@ -260,7 +260,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                   const SizedBox(height: 12),
                                   Text(
-                                    'v$_appVersion • PT BPR Duta Mandiri Bogor',
+                                    'v$_appVersion • ${AppContent.text('login.footer_company')}',
                                     textAlign: TextAlign.center,
                                     style: const TextStyle(fontSize: 10.5, color: AuthUiTokens.textMuted),
                                   ),

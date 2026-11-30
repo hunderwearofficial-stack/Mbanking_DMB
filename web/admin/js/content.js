@@ -323,9 +323,7 @@ function renderMobileMockupPreview() {
               <path d="M46 156 A38 38 0 0 1 122 156" stroke="url(#dmbCyan)" stroke-width="14" stroke-linecap="butt"/>
             </g>
           </svg>
-          <div class="mt-1 text-xl font-extrabold tracking-tight leading-none">
-            <span class="text-[#57DDD3]">my</span><span class="text-white">DMB</span>
-          </div>
+          <div class="mt-1 text-lg font-extrabold tracking-tight leading-none text-white">Bank DMB</div>
           ${tagline ? `<div class="mt-2.5 text-[10.5px] font-semibold tracking-wide leading-snug text-white/95 drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)]">${esc(tagline)}</div>` : ''}
           <div class="mt-3 px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-[7.5px] text-sky-100">
             Latar gedung &amp; logo animasi dibundel di APK
@@ -366,58 +364,52 @@ function renderMobileMockupPreview() {
   }
 
   if (pageId === 'login') {
-    const slide1Badge = v['login.hero_slide1_badge'] || 'TABUNGAN DANA MANDIRI';
-    const slide1Title = v['login.hero_slide1_title'] || 'Menabung aman, usaha makin lancar';
-    const title = v['login.title'] || 'Selamat datang';
-    const subtitle = v['login.subtitle'] || 'Masuk ke akun DMB Anda';
-    const footer = v['app.footer'] || 'Bank DMB berizin dan diawasi oleh Otoritas Jasa Keuangan (OJK) serta merupakan peserta penjaminan Lembaga Penjamin Simpanan (LPS).';
+    const slideTag = v['home.banner1_tag'] || 'UNTUK ANDA';
+    const slideTitle = v['home.banner1_title'] || 'Bank DMB';
+    const slideSub = v['home.banner1_subtitle'] || 'Lebih Mudah, Lebih Dekat dengan Anda';
+    const brandTitle = v['login.brand_title'] || 'Bank DMB';
+    const brandTagline = v['login.brand_tagline'] || 'Mitra Keuangan Terpercaya Sejak 1989';
+    const trust1 = v['login.trust1'] || 'Terenkripsi';
+    const trust2 = v['login.trust2'] || 'Diawasi OJK';
+    const trust3 = v['login.trust3'] || 'Dijamin LPS';
+    const btnText = v['login.button_text'] || 'Masuk';
+    const footerCompany = v['login.footer_company'] || 'PT BPR Duta Mandiri Bogor';
 
     container.innerHTML = `
-      <div class="h-full flex flex-col justify-between bg-[#F4F7FB] text-slate-800 overflow-y-auto relative">
-        <div class="px-4 pt-4 pb-2 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <img src="${esc(logoUrl)}" alt="Logo" class="h-7 object-contain" onerror="this.style.display='none'">
-            <span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[7.5px] font-bold text-[#0550A6] shadow-2xs">Terlindungi</span>
-          </div>
-          <div>
-            <div class="text-[8px] font-extrabold tracking-wider text-[#0550A6] uppercase">${esc(slide1Badge)}</div>
-            <div class="text-[13px] font-extrabold leading-snug mt-0.5 text-[#0A1628]">${esc(slide1Title)}</div>
-            <div class="flex items-center gap-1 mt-1.5">
-              <span class="w-4 h-1 rounded-full bg-[#0550A6]"></span>
-              <span class="w-1 h-1 rounded-full bg-slate-300"></span>
-              <span class="w-1 h-1 rounded-full bg-slate-300"></span>
-            </div>
-          </div>
+      <div class="h-full flex flex-col justify-between bg-[#F4F8FF] text-slate-800 overflow-hidden relative">
+        <div class="px-4 pt-5 pb-4 rounded-b-[22px] text-white relative overflow-hidden"
+             style="background: linear-gradient(135deg, #033172 0%, #0F52BA 100%);">
+          <span class="inline-block px-2 py-0.5 rounded-full bg-[#57DDD3]/20 text-[#57DDD3] text-[7px] font-extrabold uppercase tracking-wider">${esc(slideTag)}</span>
+          <div class="text-[12px] font-extrabold leading-snug mt-1.5">${esc(slideTitle)}</div>
+          <div class="text-[8.5px] text-white/85 leading-tight mt-0.5">${esc(slideSub)}</div>
+        </div>
+        <div class="flex items-center justify-center gap-1 pt-2">
+          <span class="w-4 h-1 rounded-full bg-[#033172]"></span>
+          <span class="w-1.5 h-1 rounded-full bg-slate-300"></span>
+          <span class="w-1.5 h-1 rounded-full bg-slate-300"></span>
         </div>
         ${announceHtml}
-        <div class="px-3 pb-2 flex-1">
-          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 space-y-2.5">
-            <div>
-              <div class="text-[12px] font-extrabold text-slate-900">${esc(title)}</div>
-              <div class="text-[9px] text-slate-500 whitespace-pre-line leading-tight mt-0.5">${esc(subtitle)}</div>
-            </div>
-            <div>
-              <div class="text-[8.5px] font-bold text-slate-700 mb-1">No. HP atau Username</div>
-              <div class="px-2.5 py-2 rounded-xl bg-slate-100 text-[9px] text-slate-400">Contoh: 0812 3456 7890</div>
-            </div>
-            <div>
-              <div class="text-[8.5px] font-bold text-slate-700 mb-1">Password</div>
-              <div class="px-2.5 py-1.5 rounded-xl bg-slate-100 flex items-center justify-between text-[9px] text-slate-700">
-                <span>••••••••</span>
-                <span class="text-slate-500 text-[10px]">👁</span>
-              </div>
-            </div>
-            <div class="flex items-center gap-1.5 pt-0.5">
-              <div class="flex-1 py-2 rounded-xl bg-[#033172] text-white text-center text-[9.5px] font-bold">Masuk</div>
-              <div class="w-8 h-8 rounded-xl bg-sky-50 text-[#0550A6] flex items-center justify-center text-[11px] font-bold">☝</div>
-            </div>
-            <div class="flex items-center justify-between text-[8.5px] font-bold text-[#0550A6] pt-0.5">
-              <span>Lupa password?</span>
-              <span>Daftar</span>
-            </div>
+        <div class="flex-1 flex flex-col items-center justify-center px-4 text-center space-y-2">
+          <div class="w-14 h-14 rounded-2xl flex items-center justify-center shadow-md"
+               style="background: linear-gradient(135deg, #033172 0%, #0F52BA 100%);">
+            <img src="${esc(logoUrl)}" alt="Logo" class="h-8 object-contain" onerror="this.style.display='none'">
+          </div>
+          <div>
+            <div class="text-[13px] font-extrabold text-[#033172]">${esc(brandTitle)}</div>
+            <div class="text-[8.5px] font-semibold text-slate-700 mt-0.5">${esc(brandTagline)}</div>
+          </div>
+          <div class="w-full px-2.5 py-2 rounded-xl bg-white/95 border border-slate-200/80 shadow-2xs flex items-center justify-around text-[7.5px] font-bold text-slate-800">
+            <span>✓ ${esc(trust1)}</span>
+            <span class="text-slate-300">|</span>
+            <span>🏛 ${esc(trust2)}</span>
+            <span class="text-slate-300">|</span>
+            <span>🛡 ${esc(trust3)}</span>
           </div>
         </div>
-        <div class="px-4 pb-3 pt-1 text-center text-[8px] text-slate-500 leading-tight">${esc(footer)}</div>
+        <div class="px-4 pb-3 space-y-2">
+          <div class="w-full py-2 rounded-full bg-[#033172] text-white text-center text-[10px] font-bold shadow-sm">${esc(btnText)}</div>
+          <div class="text-center text-[7.5px] text-slate-400">v1.0.0 • ${esc(footerCompany)}</div>
+        </div>
       </div>`;
     return;
   }

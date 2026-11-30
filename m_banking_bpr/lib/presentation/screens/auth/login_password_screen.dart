@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/content/app_content.dart';
 import '../../../core/security/biometric_auth_service.dart';
 import '../../blocs/auth/auth_cubit.dart';
 import '../../blocs/auth/auth_state.dart';
@@ -208,9 +209,9 @@ class _LoginPasswordScreenState extends State<LoginPasswordScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Text(
-                            'Verifikasi Kata Sandi',
-                            style: TextStyle(
+                          Text(
+                            AppContent.text('login.title'),
+                            style: const TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w800,
                               color: AuthUiTokens.titleDark,
@@ -221,7 +222,7 @@ class _LoginPasswordScreenState extends State<LoginPasswordScreen> {
                           Text(
                             _showIdentifierField
                                 ? 'Masukkan No. HP terdaftar dan kata sandi akun Mobile Banking Anda.'
-                                : 'Masukkan kata sandi akun Bank DMB Anda untuk melanjutkan.',
+                                : AppContent.text('login.subtitle'),
                             style: const TextStyle(
                               fontSize: 13,
                               color: AuthUiTokens.textMuted,
