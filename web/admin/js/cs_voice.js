@@ -95,7 +95,7 @@ function updateCsFloatingPopup(calls, iceServers) {
 }
 
 async function pollCsVoiceQueue() {
-  if (!localStorage.getItem('admin_token')) return;
+  if (!localStorage.getItem('dmb_admin_user')) return;
   try {
     const { ok, json } = await safeFetch('/admin/cs/calls', { headers: getAuthHeaders() });
     if (!ok || !json) return;
@@ -188,7 +188,8 @@ async function stopAndUploadRecording(callId) {
     fd.append('recording', blob, `${callId}.webm`);
     await fetch(`${API_BASE}/admin/cs/calls/${encodeURIComponent(callId)}/recording`, {
       method: 'POST',
-      headers: getAuthHeaders(),
+      credentials: 'same-origin',
+      headers: getAuthHeaders(false),
       body: fd,
     });
     loadCsVoiceHistory();
@@ -375,10 +376,13 @@ async function cleanupCsVoiceCall() {
 
 async function loadCsVoiceHistory() {
   const tbody = document.getElementById('csVoiceHistoryBody');
-  if (!tbody || !localStorage.getItem('admin_token')) return;
+  if (!tbody || !localStorage.getItem('dmb_admin_user')) return;
   try {
     const { ok, json } = await safeFetch('/admin/cs/calls/history', { headers: getAuthHeaders() });
-    if (!ok || !json) return;
+    if (!ok || !json) {
+      tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-rose-500">Gagal memuat riwayat panggilan. Pastikan server sudah diperbarui.</td></tr>';
+      return;
+    }
     const list = Array.isArray(json.history) ? json.history : [];
     if (list.length === 0) {
       tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Belum ada riwayat panggilan.</td></tr>';
@@ -412,7 +416,8 @@ async function playCsRecording(callId, callerName) {
 
   try {
     const res = await fetch(`${API_BASE}/admin/cs/calls/${encodeURIComponent(callId)}/recording`, {
-      headers: getAuthHeaders(),
+      credentials: 'same-origin',
+      headers: getAuthHeaders(false),
     });
     if (!res.ok) return;
     const blob = await res.blob();
