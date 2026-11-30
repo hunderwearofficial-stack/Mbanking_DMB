@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/constants/app_colors.dart';
+import 'dmb_robot_loading.dart';
 
 /// Bank-standard reusable loading overlay for blocking server requests
 /// (Login, OTP, Activation, Product Submission) without creating extra full-screen pages.
@@ -44,14 +45,7 @@ class AppLoadingOverlay extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const SizedBox(
-                          width: 28,
-                          height: 28,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.8,
-                            valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryNavy),
-                          ),
-                        ),
+                        const DmbRobotLoading(size: 68),
                         const SizedBox(height: 14),
                         Text(
                           message,
