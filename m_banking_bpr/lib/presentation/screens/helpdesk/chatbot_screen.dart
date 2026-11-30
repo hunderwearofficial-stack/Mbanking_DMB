@@ -152,7 +152,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     return Scaffold(
       backgroundColor: AppColors.bgCanvas,
       appBar: AppBar(
-        backgroundColor: AppColors.deepCobalt,
+        backgroundColor: AppColors.primaryNavy,
         foregroundColor: Colors.white,
         elevation: 0,
         title: Row(
@@ -195,7 +195,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                     padding: const EdgeInsets.all(14),
                     constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
                     decoration: BoxDecoration(
-                      color: m.isUser ? AppColors.deepCobalt : Colors.white,
+                      color: m.isUser ? AppColors.primaryNavy : Colors.white,
                       borderRadius: BorderRadius.circular(18),
                       border: m.isUser ? null : Border.all(color: AppColors.borderLight),
                     ),
@@ -215,8 +215,8 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                           OutlinedButton(
                             onPressed: m.onAction,
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.deepCobalt,
-                              side: const BorderSide(color: AppColors.deepCobalt),
+                              foregroundColor: AppColors.primaryNavy,
+                              side: const BorderSide(color: AppColors.primaryNavy),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                             ),
@@ -273,7 +273,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                   const SizedBox(width: 8),
                   IconButton.filled(
                     onPressed: () => _send(_inputCtrl.text),
-                    style: IconButton.styleFrom(backgroundColor: AppColors.deepCobalt),
+                    style: IconButton.styleFrom(backgroundColor: AppColors.primaryNavy),
                     icon: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
                   ),
                 ],

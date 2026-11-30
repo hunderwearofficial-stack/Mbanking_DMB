@@ -276,7 +276,7 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.deepCobalt,
+      backgroundColor: AppColors.primaryNavy,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(28),
@@ -364,7 +364,7 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
                     onPressed: () => Navigator.of(context).pop(),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
-                      foregroundColor: AppColors.deepCobalt,
+                      foregroundColor: AppColors.primaryNavy,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
                     ),
                     child: const Text('Tutup', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -402,7 +402,7 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
               icon,
               color: bgColor != null
                   ? Colors.white
-                  : (active ? AppColors.deepCobalt : Colors.white),
+                  : (active ? AppColors.primaryNavy : Colors.white),
               size: 28,
             ),
           ),

@@ -150,13 +150,14 @@ class _ProductCatalogScreenState extends State<ProductCatalogScreen> with Single
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Center(
-                      child: Text(
-                        code,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                        ),
+                      child: Icon(
+                        isDeposito
+                            ? Icons.trending_up_rounded
+                            : isKredit
+                                ? Icons.account_balance_wallet_rounded
+                                : Icons.savings_rounded,
+                        color: Colors.white,
+                        size: 24,
                       ),
                     ),
                   ),

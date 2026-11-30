@@ -86,7 +86,7 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
     return Scaffold(
       backgroundColor: AppColors.bgCanvas,
       appBar: AppBar(
-        backgroundColor: AppColors.deepCobalt,
+        backgroundColor: AppColors.primaryNavy,
         foregroundColor: Colors.white,
         elevation: 0,
         automaticallyImplyLeading: !widget.isTab,
@@ -150,7 +150,7 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [AppColors.deepCobalt, AppColors.royalBlue],
+                      colors: [AppColors.primaryNavy, AppColors.royalBlue],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -225,13 +225,13 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                     final no = _pickField(acc, ['account_number', 'no_rekening', 'rekening']);
                     final name = _pickField(acc, ['product_name', 'nama_produk', 'jenis_tabungan'],
                         fallback: 'Tabungan Bank DMB');
-                    final bal = Money.fromDynamic(acc['balance'] ?? acc['saldo'] ?? 0);
+                    final bal = Money.tryParse(acc['balance'] ?? acc['saldo']) ?? Money.zero();
                     return _productCard(
                       title: name,
                       subtitle: 'No. Rek: $no',
                       trailing: CurrencyFormatter.formatRupiah(bal),
                       icon: Icons.savings_rounded,
-                      color: AppColors.deepCobalt,
+                      color: AppColors.primaryNavy,
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const BalanceSummaryScreen()),
                       ),
@@ -253,7 +253,7 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                   ...data.deposits.map((dep) {
                     final no = _pickField(dep, ['account_number', 'no_bilyet', 'no_rekening']);
                     final name = _pickField(dep, ['product_name', 'nama_produk'], fallback: 'Deposito Berjangka');
-                    final nominal = Money.fromDynamic(dep['nominal'] ?? dep['balance'] ?? dep['saldo'] ?? 0);
+                    final nominal = Money.tryParse(dep['nominal'] ?? dep['balance'] ?? dep['saldo']) ?? Money.zero();
                     return _productCard(
                       title: name,
                       subtitle: 'No. Bilyet: $no',
@@ -282,9 +282,9 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                     final no = _pickField(loan, ['account_number', 'no_rekening', 'no_pinjaman']);
                     final name = _pickField(loan, ['product_name', 'nama_produk', 'jenis_kredit'],
                         fallback: 'Fasilitas Kredit');
-                    final outstanding = Money.fromDynamic(
-                      loan['outstanding_balance'] ?? loan['baki_debet'] ?? loan['plafond'] ?? 0,
-                    );
+                    final outstanding = Money.tryParse(
+                      loan['outstanding_balance'] ?? loan['baki_debet'] ?? loan['plafond'],
+                    ) ?? Money.zero();
                     return _productCard(
                       title: name,
                       subtitle: 'No. Kredit: $no',
@@ -340,7 +340,7 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
       children: [
         Row(
           children: [
-            Icon(icon, size: 19, color: AppColors.deepCobalt),
+            Icon(icon, size: 19, color: AppColors.primaryNavy),
             const SizedBox(width: 8),
             Text(
               title,

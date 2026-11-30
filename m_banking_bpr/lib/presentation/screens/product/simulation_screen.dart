@@ -62,7 +62,7 @@ class _SimulationScreenState extends State<SimulationScreen> with SingleTickerPr
     return Scaffold(
       backgroundColor: AppColors.bgCanvas,
       appBar: AppBar(
-        backgroundColor: AppColors.deepCobalt,
+        backgroundColor: AppColors.primaryNavy,
         foregroundColor: Colors.white,
         elevation: 0,
         title: Text(
@@ -285,7 +285,7 @@ class _SimulationScreenState extends State<SimulationScreen> with SingleTickerPr
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [AppColors.deepCobalt, AppColors.royalBlue],
+          colors: [AppColors.primaryNavy, AppColors.royalBlue],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),

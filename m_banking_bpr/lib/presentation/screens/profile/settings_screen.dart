@@ -23,7 +23,7 @@ class SettingsScreen extends StatelessWidget {
         icon: Icons.shield_outlined,
         title: 'Pengaturan Keamanan',
         subtitle: 'Ubah kata sandi, PIN transaksi, dan biometrik',
-        color: AppColors.deepCobalt,
+        color: AppColors.primaryNavy,
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const SecuritySettingsScreen()),
         ),
@@ -60,7 +60,7 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.bgCanvas,
       appBar: AppBar(
-        backgroundColor: AppColors.deepCobalt,
+        backgroundColor: AppColors.primaryNavy,
         foregroundColor: Colors.white,
         elevation: 0,
         title: Text(
@@ -75,7 +75,7 @@ class SettingsScreen extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [AppColors.deepCobalt, AppColors.royalBlue],
+                colors: [AppColors.primaryNavy, AppColors.royalBlue],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
