@@ -5,18 +5,11 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/content/app_content.dart';
-import '../../../core/security/biometric_auth_service.dart';
-import '../../../core/services/terms_consent_store.dart';
 import '../../blocs/auth/auth_cubit.dart';
 import '../../blocs/auth/auth_state.dart';
-import '../../widgets/app_validation_feedback.dart';
 import '../../widgets/auth_ui_kit.dart';
 import '../home/home_screen.dart';
-import '../profile/company_profile_screen.dart';
-import 'activation_screen.dart';
-import 'forgot_password_screen.dart';
 import 'login_password_screen.dart';
-import 'terms_conditions_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -26,17 +19,11 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  static const String _rememberMePrefKey = 'dmb_remember_me';
   static const String _savedIdentifierPrefKey = 'dmb_saved_login_identifier';
 
   final _usernameController = TextEditingController();
-  final _passwordController = TextEditingController();
   final _promoController = PageController();
   int _promoIndex = 0;
-  bool _obscurePassword = true;
-  bool _rememberMe = false;
-  bool _lastLoginWasBiometric = false;
-  BiometricCapability? _biometricCapability;
   String _appVersion = '1.0.0';
 
   @override
@@ -59,119 +46,25 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final storage = context.read<AuthCubit>().authRepository.secureStorage;
       final prefs = await SharedPreferences.getInstance();
-      final remember = prefs.getBool(_rememberMePrefKey) ?? false;
       String? savedUser = prefs.getString(_savedIdentifierPrefKey);
       if (savedUser == null || savedUser.isEmpty) {
         savedUser = await storage.getPhoneNumber() ?? await storage.getUsername();
       }
-      final bioCap = await BiometricAuthService.checkCapability();
-
-      if (mounted) {
-        setState(() {
-          _rememberMe = remember;
-          if (savedUser != null && savedUser.isNotEmpty && _usernameController.text.isEmpty) {
-            _usernameController.text = savedUser;
-          }
-          _biometricCapability = bioCap;
-        });
+      if (mounted && savedUser != null && savedUser.isNotEmpty && _usernameController.text.isEmpty) {
+        setState(() => _usernameController.text = savedUser!);
       }
     } catch (_) {}
-  }
-
-  Future<void> _persistRememberMePreference(String identifier) async {
-    try {
-      final storage = context.read<AuthCubit>().authRepository.secureStorage;
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_rememberMePrefKey, _rememberMe);
-      if (_rememberMe) {
-        await prefs.setString(_savedIdentifierPrefKey, identifier);
-        await storage.saveUsername(identifier);
-      } else {
-        await prefs.remove(_savedIdentifierPrefKey);
-        await storage.clearSavedLoginIdentifier();
-      }
-    } catch (_) {}
-  }
-
-  Future<void> _onToggleRememberMe() async {
-    final nextVal = !_rememberMe;
-    setState(() => _rememberMe = nextVal);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_rememberMePrefKey, nextVal);
-      if (!nextVal) {
-        await prefs.remove(_savedIdentifierPrefKey);
-        if (mounted) {
-          await context.read<AuthCubit>().authRepository.secureStorage.clearSavedLoginIdentifier();
-        }
-      }
-    } catch (_) {}
-  }
-
-  Future<void> _onBiometricLogin() async {
-    final storage = context.read<AuthCubit>().authRepository.secureStorage;
-    final isBio = await storage.isBiometricEnabled();
-
-    if (!isBio) {
-      _showWarning(
-        'Login Biometrik belum diaktifkan. Silakan login dengan password terlebih dahulu, lalu aktifkan di menu Profil > Pengaturan Keamanan.',
-      );
-      return;
-    }
-
-    final result = await BiometricAuthService.authenticate(
-      reason: 'Pindai sidik jari atau Face ID Anda untuk masuk ke DMB',
-    );
-
-    if (result.success) {
-      if (mounted) {
-        _lastLoginWasBiometric = true;
-        context.read<AuthCubit>().loginWithBiometric();
-      }
-    } else if (result.errorMessage != null) {
-      _showWarning(result.errorMessage!);
-    }
   }
 
   @override
   void dispose() {
     _usernameController.dispose();
-    _passwordController.dispose();
     _promoController.dispose();
     super.dispose();
   }
 
-  void _onLogin() {
-    final username = _usernameController.text.trim();
-    final password = _passwordController.text.trim();
-
-    if (username.isEmpty) {
-      _showWarning('Username / ID Pengguna wajib diisi');
-      return;
-    }
-
-    if (password.isEmpty) {
-      _showWarning('Kata sandi / Password wajib diisi');
-      return;
-    }
-
-    _lastLoginWasBiometric = false;
-    _persistRememberMePreference(username);
-
-    context.read<AuthCubit>().login(
-          identifier: username,
-          password: password,
-        );
-  }
-
-  void _showWarning(String msg) {
-    AppToast.showWarning(context, msg, title: 'Validasi Login');
-  }
-
   @override
   Widget build(BuildContext context) {
-    final showBiometricButton = _biometricCapability?.canAuthenticate ?? false;
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -197,35 +90,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 transitionDuration: const Duration(milliseconds: 350),
               ),
             );
-          } else if (state is AuthError) {
-            if (state.requiresTermsConsent) {
-              AppToast.showInfo(
-                context,
-                'Silakan baca dan setujui Syarat & Ketentuan yang berlaku terlebih dahulu.',
-                title: 'Persetujuan S&K',
-              );
-              Navigator.of(context).push(
-                PageRouteBuilder(
-                  pageBuilder: (termsCtx, __, ___) => TermsConditionsScreen(
-                    onAccepted: () {
-                      Navigator.of(termsCtx).pop();
-                      if (!mounted) return;
-                      if (_lastLoginWasBiometric) {
-                        context.read<AuthCubit>().loginWithBiometric();
-                      } else if (_usernameController.text.trim().isNotEmpty &&
-                          _passwordController.text.trim().isNotEmpty) {
-                        _onLogin();
-                      }
-                    },
-                  ),
-                  transitionsBuilder: (_, animation, __, child) =>
-                      FadeTransition(opacity: animation, child: child),
-                  transitionDuration: const Duration(milliseconds: 350),
-                ),
-              );
-              return;
-            }
-            AppToast.showError(context, state.message, title: 'Gagal Masuk');
           }
         },
         builder: (context, state) {
@@ -454,171 +318,5 @@ class _LoginScreenState extends State<LoginScreen> {
         ],
       );
     }).toList();
-  }
-
-  void _openLoginSheet(bool showBiometricButton) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (sheetCtx) {
-        return StatefulBuilder(
-          builder: (sheetCtx, setSheetState) {
-            return Padding(
-              padding: EdgeInsets.fromLTRB(
-                22,
-                16,
-                22,
-                MediaQuery.of(sheetCtx).viewInsets.bottom + 24,
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE2E8F0),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Masuk ke DMB',
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AuthUiTokens.titleDark),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Masukkan No. HP / Username dan kata sandi akun Bank DMB Anda.',
-                      style: TextStyle(fontSize: 12.5, color: AuthUiTokens.textMuted),
-                    ),
-                    const SizedBox(height: 18),
-                    const Text(
-                      'No. HP atau Username',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AuthUiTokens.titleDark),
-                    ),
-                    const SizedBox(height: 6),
-                    TextField(
-                      controller: _usernameController,
-                      autocorrect: false,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        hintText: 'Contoh: 081234567890',
-                        prefixIcon: const Icon(Icons.person_outline_rounded, color: AuthUiTokens.royalBlue),
-                        filled: true,
-                        fillColor: AuthUiTokens.inputFill,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: AuthUiTokens.inputBorder),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    const Text(
-                      'Kata Sandi',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AuthUiTokens.titleDark),
-                    ),
-                    const SizedBox(height: 6),
-                    TextField(
-                      controller: _passwordController,
-                      obscureText: _obscurePassword,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) {
-                        Navigator.of(sheetCtx).pop();
-                        _onLogin();
-                      },
-                      decoration: InputDecoration(
-                        hintText: 'Masukkan kata sandi',
-                        prefixIcon: const Icon(Icons.lock_outline_rounded, color: AuthUiTokens.royalBlue),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                            color: AuthUiTokens.textMuted,
-                          ),
-                          onPressed: () => setSheetState(() => _obscurePassword = !_obscurePassword),
-                        ),
-                        filled: true,
-                        fillColor: AuthUiTokens.inputFill,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: AuthUiTokens.inputBorder),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        InkWell(
-                          onTap: () {
-                            _onToggleRememberMe();
-                            setSheetState(() {});
-                          },
-                          child: Row(
-                            children: [
-                              Icon(
-                                _rememberMe ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
-                                size: 18,
-                                color: _rememberMe ? AuthUiTokens.royalBlue : AuthUiTokens.textMuted,
-                              ),
-                              const SizedBox(width: 6),
-                              const Text('Ingat Saya', style: TextStyle(fontSize: 12.5)),
-                            ],
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            Navigator.of(sheetCtx).pop();
-                            Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const ForgotPasswordScreen()),
-                            );
-                          },
-                          child: const Text(
-                            'Lupa Kata Sandi?',
-                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AuthUiTokens.deepCobalt),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    AuthGradientButton(
-                      label: 'Masuk Sekarang',
-                      onPressed: () {
-                        Navigator.of(sheetCtx).pop();
-                        _onLogin();
-                      },
-                    ),
-                    if (showBiometricButton) ...[
-                      const SizedBox(height: 10),
-                      OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.of(sheetCtx).pop();
-                          _onBiometricLogin();
-                        },
-                        icon: const Icon(Icons.fingerprint_rounded),
-                        label: const Text('Masuk dengan Biometrik'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AuthUiTokens.deepCobalt,
-                          side: const BorderSide(color: AuthUiTokens.deepCobalt),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
   }
 }
