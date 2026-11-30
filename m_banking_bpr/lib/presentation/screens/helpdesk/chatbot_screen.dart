@@ -5,7 +5,6 @@ import '../../../core/constants/app_colors.dart';
 import '../helpdesk/cs_voice_call_screen.dart';
 import '../helpdesk/helpdesk_screen.dart';
 import '../product/product_catalog_screen.dart';
-import '../product/simulation_screen.dart';
 
 class _ChatMessage {
   final String text;
@@ -35,8 +34,8 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   final List<_ChatMessage> _messages = [];
 
   static const _quickPrompts = [
-    'Simulasi Kredit',
-    'Simulasi Deposito',
+    'Info Kredit',
+    'Info Deposito',
     'Produk Tabungan',
     'Batas Pengajuan',
     'Lupa Password',
@@ -88,20 +87,20 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     if (q.contains('kredit') || q.contains('pinjam') || q.contains('angsuran')) {
       return _ChatMessage(
         isUser: false,
-        text: 'Anda bisa menghitung estimasi angsuran bulanan (Flat atau Anuitas) lewat menu Simulasi Kredit sebelum mengajukan.',
-        actionLabel: 'Buka Simulasi Kredit',
+        text: 'Bank DMB menyediakan fasilitas Kredit dengan suku bunga kompetitif. Anda dapat melihat detail produk kredit di Katalog Produk.',
+        actionLabel: 'Lihat Katalog Produk',
         onAction: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const SimulationScreen(initialTab: 0)),
+          MaterialPageRoute(builder: (_) => const ProductCatalogScreen()),
         ),
       );
     }
     if (q.contains('deposito') || q.contains('bunga')) {
       return _ChatMessage(
         isUser: false,
-        text: 'Simulasi Deposito membantu menghitung estimasi bunga kotor, pajak PPh 20% (bila > Rp 7,5 Jt), dan total saat jatuh tempo.',
-        actionLabel: 'Buka Simulasi Deposito',
+        text: 'Deposito Bank DMB tersedia dengan pilihan tenor 1, 3, 6, dan 12 bulan. Lihat informasi suku bunga lengkapnya di Katalog Produk.',
+        actionLabel: 'Lihat Katalog Produk',
         onAction: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const SimulationScreen(initialTab: 1)),
+          MaterialPageRoute(builder: (_) => const ProductCatalogScreen()),
         ),
       );
     }

@@ -10,7 +10,6 @@ import '../../mutation/mutation_screen.dart';
 import '../../product/application_status_screen.dart';
 import '../../product/apply_hub_screen.dart';
 import '../../product/product_catalog_screen.dart';
-import '../../product/simulation_screen.dart';
 import '../../profile/company_profile_screen.dart';
 
 /// 4-column clean banking quick menu grid with duotone fintech icons
@@ -27,7 +26,6 @@ enum _DmbMenuIconType {
   attendance,
   catalog,
   bank,
-  simulation,
   chatbot,
 }
 
@@ -109,13 +107,6 @@ class FigmaMenuGrid extends StatelessWidget {
         iconType: _DmbMenuIconType.catalog,
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const ProductCatalogScreen()),
-        ),
-      ),
-      (
-        label: 'Simulasi\nKredit/Dep.',
-        iconType: _DmbMenuIconType.simulation,
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const SimulationScreen()),
         ),
       ),
       (
@@ -529,19 +520,6 @@ class _DuotoneMenuIconPainter extends CustomPainter {
         canvas.drawLine(Offset(w * 0.50, h * 0.42), Offset(w * 0.50, h * 0.78), stroke);
         canvas.drawLine(Offset(w * 0.74, h * 0.42), Offset(w * 0.74, h * 0.78), stroke);
         canvas.drawLine(Offset(w * 0.14, h * 0.84), Offset(w * 0.86, h * 0.84), stroke);
-        break;
-
-      case _DmbMenuIconType.simulation:
-        final calc = RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.20, h * 0.14, w * 0.60, h * 0.72), const Radius.circular(5));
-        canvas.drawRRect(calc, fill);
-        canvas.drawRRect(calc, stroke);
-        canvas.drawRect(Rect.fromLTWH(w * 0.30, h * 0.24, w * 0.40, h * 0.14), stroke);
-        canvas.drawCircle(Offset(w * 0.36, h * 0.54), 1.6, stroke);
-        canvas.drawCircle(Offset(w * 0.50, h * 0.54), 1.6, stroke);
-        canvas.drawCircle(Offset(w * 0.64, h * 0.54), 1.6, stroke);
-        canvas.drawCircle(Offset(w * 0.36, h * 0.70), 1.6, stroke);
-        canvas.drawCircle(Offset(w * 0.50, h * 0.70), 1.6, stroke);
-        canvas.drawCircle(Offset(w * 0.64, h * 0.70), 1.6, stroke);
         break;
 
       case _DmbMenuIconType.chatbot:
