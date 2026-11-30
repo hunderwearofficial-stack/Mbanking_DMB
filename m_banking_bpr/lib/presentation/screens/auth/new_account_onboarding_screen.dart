@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../blocs/auth/auth_cubit.dart';
 import '../../widgets/auth_ui_kit.dart';
+import '../../widgets/dmb_robot_loading.dart';
 import 'activation_flow_data.dart';
 import 'new_account_contact_page.dart';
 import 'new_account_flow_data.dart';
@@ -69,7 +70,7 @@ class _NewAccountOnboardingScreenState extends State<NewAccountOnboardingScreen>
     if (_loadingProducts) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 48),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: DmbRobotLoading(size: 64)),
       );
     }
     if (_products.isEmpty) {

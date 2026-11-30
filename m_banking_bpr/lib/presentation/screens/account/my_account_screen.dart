@@ -8,6 +8,7 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../blocs/account/account_cubit.dart';
 import '../../blocs/auth/auth_cubit.dart';
 import '../../blocs/auth/auth_state.dart';
+import '../../widgets/dmb_robot_loading.dart';
 import '../deposit/deposit_screen.dart';
 import '../loan/loan_screen.dart';
 import '../profile/profile_screen.dart';
@@ -115,7 +116,7 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
           future: _future,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
+              return const Center(child: DmbRobotLoading(size: 64));
             }
             final data = snapshot.data ??
                 (

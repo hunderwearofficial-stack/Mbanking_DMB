@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/dmb_robot_loading.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -174,7 +175,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     if (snapshot.connectionState == ConnectionState.waiting) {
                       return const Padding(
                         padding: EdgeInsets.all(36),
-                        child: Center(child: CircularProgressIndicator(color: primaryNavy)),
+                        child: Center(child: DmbRobotLoading(size: 64)),
                       );
                     }
                     final items = snapshot.data ?? [];

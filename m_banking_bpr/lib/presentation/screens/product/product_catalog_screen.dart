@@ -9,6 +9,7 @@ import '../../../core/services/dynamic_config_service.dart';
 import '../../../data/repositories/account_repository.dart';
 import '../../widgets/app_validation_feedback.dart';
 import '../../widgets/auth_ui_kit.dart';
+import '../../widgets/dmb_robot_loading.dart';
 
 class ProductCatalogScreen extends StatefulWidget {
   final int initialTabIndex;
@@ -374,7 +375,7 @@ class _ProductCatalogScreenState extends State<ProductCatalogScreen> with Single
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          CircularProgressIndicator(color: AuthUiTokens.deepCobalt),
+                          DmbRobotLoading(size: 64),
                           SizedBox(height: 16),
                           Text('Memuat katalog produk resmi...', style: TextStyle(color: textMuted)),
                         ],

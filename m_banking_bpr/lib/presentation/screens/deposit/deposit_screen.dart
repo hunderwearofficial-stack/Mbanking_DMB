@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/dmb_robot_loading.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -344,7 +345,7 @@ class _DepositScreenState extends State<DepositScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            CircularProgressIndicator(color: Color(0xFF033172)),
+                            DmbRobotLoading(size: 64),
                             SizedBox(height: 16),
                             Text('Memuat data bilyet deposito...', style: TextStyle(color: textMuted)),
                           ],

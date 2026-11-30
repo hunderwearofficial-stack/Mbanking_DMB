@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/dmb_robot_loading.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_colors.dart';
@@ -104,7 +105,7 @@ class _LoanScheduleListScreenState extends State<LoanScheduleListScreen> {
                 onRefresh: _fetchLoans,
                 color: primaryNavy,
                 child: _isLoading
-            ? const Center(child: CircularProgressIndicator(color: primaryNavy))
+            ? const Center(child: DmbRobotLoading(size: 64))
             : _errorMessage != null
                 ? Center(child: Text(_errorMessage!, textAlign: TextAlign.center))
                 : _loans.isEmpty

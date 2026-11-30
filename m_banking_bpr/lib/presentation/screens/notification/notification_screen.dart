@@ -8,6 +8,7 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../blocs/account/account_cubit.dart';
 import '../../widgets/app_validation_feedback.dart';
 import '../../widgets/auth_ui_kit.dart';
+import '../../widgets/dmb_robot_loading.dart';
 
 class NotificationScreen extends StatefulWidget {
   final bool isTab;
@@ -351,7 +352,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                 onRefresh: _loadNotifications,
                 color: AuthUiTokens.deepCobalt,
                 child: _isLoading
-                    ? const Center(child: CircularProgressIndicator(color: AuthUiTokens.deepCobalt))
+                    ? const Center(child: DmbRobotLoading(size: 64))
                     : _errorMessage != null
                         ? ListView(
                             physics: const AlwaysScrollableScrollPhysics(),

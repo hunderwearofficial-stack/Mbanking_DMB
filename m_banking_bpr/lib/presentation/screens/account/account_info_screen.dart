@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/dmb_robot_loading.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -345,7 +346,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
             Expanded(
               child: _isLoading
                   ? const Center(
-                      child: CircularProgressIndicator(color: AuthUiTokens.deepCobalt),
+                      child: DmbRobotLoading(size: 64),
                     )
                   : RefreshIndicator(
                       onRefresh: () async {
@@ -1002,7 +1003,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 28),
                       child: Center(
-                        child: CircularProgressIndicator(color: AuthUiTokens.deepCobalt),
+                        child: DmbRobotLoading(size: 64),
                       ),
                     )
                   else ...[

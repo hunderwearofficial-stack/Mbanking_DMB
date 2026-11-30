@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/dmb_robot_loading.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -555,7 +556,7 @@ class _LoanScreenState extends State<LoanScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const CircularProgressIndicator(color: primaryNavy),
+                    const DmbRobotLoading(size: 64),
                     const SizedBox(height: 16),
                     Text(
                       'Memuat data pinjaman...',
@@ -680,7 +681,7 @@ class _LoanScreenState extends State<LoanScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            CircularProgressIndicator(color: AuthUiTokens.deepCobalt),
+                            DmbRobotLoading(size: 64),
                             SizedBox(height: 16),
                             Text('Memuat data fasilitas pinjaman...', style: TextStyle(color: textMuted)),
                   ],

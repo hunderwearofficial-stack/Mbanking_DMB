@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/dmb_robot_loading.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -154,7 +155,7 @@ class _DepositDetailScreenState extends State<DepositDetailScreen> {
             Expanded(
               child: _isLoading
                   ? const Center(
-                      child: CircularProgressIndicator(color: deepCobalt),
+                      child: DmbRobotLoading(size: 64),
                     )
                   : RefreshIndicator(
                       onRefresh: _fetchDetail,

@@ -14,6 +14,7 @@ import '../../../data/models/terms_document.dart';
 import '../../../data/repositories/terms_repository.dart';
 import '../../blocs/auth/auth_cubit.dart';
 import '../../widgets/app_validation_feedback.dart';
+import '../../widgets/dmb_robot_loading.dart';
 import '../splash/splash_screen.dart';
 import 'login_screen.dart';
 
@@ -582,7 +583,7 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(color: AppColors.primaryNavy),
+              DmbRobotLoading(size: 64),
               SizedBox(height: 12),
               Text(
                 'Memuat dokumen Syarat dan Ketentuan...',

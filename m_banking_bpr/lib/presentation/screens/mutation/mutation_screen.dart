@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/dmb_robot_loading.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -618,7 +619,7 @@ class _MutationScreenState extends State<MutationScreen> with SingleTickerProvid
           builder: (context, state) {
             if (state is AccountLoading && _filteredMutations == null) {
               return const Center(
-                child: CircularProgressIndicator(color: AuthUiTokens.deepCobalt),
+                child: DmbRobotLoading(size: 64),
               );
             }
 
@@ -689,7 +690,7 @@ class _MutationScreenState extends State<MutationScreen> with SingleTickerProvid
                       ? const Center(
                           child: Padding(
                             padding: EdgeInsets.all(40),
-                            child: CircularProgressIndicator(color: AuthUiTokens.deepCobalt),
+                            child: DmbRobotLoading(size: 64),
                           ),
                         )
                       : _filterError != null && _filteredMutations == null
