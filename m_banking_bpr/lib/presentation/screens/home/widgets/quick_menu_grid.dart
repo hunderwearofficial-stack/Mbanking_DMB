@@ -5,7 +5,6 @@ import '../../deposit/deposit_screen.dart';
 import '../../loan/loan_application_bottom_sheet.dart';
 import '../../loan/loan_schedule_list_screen.dart';
 import '../../loan/loan_screen.dart';
-import '../../mutation/mutation_screen.dart';
 import '../../product/application_status_screen.dart';
 import '../../product/apply_hub_screen.dart';
 import '../../product/product_catalog_screen.dart';
@@ -14,7 +13,6 @@ import '../../product/product_catalog_screen.dart';
 /// matching Bank DMB brand palette.
 enum _DmbMenuIconType {
   balance,
-  mutation,
   deposit,
   credit,
   schedule,
@@ -39,13 +37,6 @@ class FigmaMenuGrid extends StatelessWidget {
         iconType: _DmbMenuIconType.balance,
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const BalanceSummaryScreen()),
-        ),
-      ),
-      (
-        label: 'Mutasi',
-        iconType: _DmbMenuIconType.mutation,
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const MutationScreen()),
         ),
       ),
       (
