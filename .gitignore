@@ -31,6 +31,7 @@ m_banking_bpr/.flutter-plugins
 m_banking_bpr/.flutter-plugins-dependencies
 
 
-# Local database backups (never commit)
+# Local database backups & runtime recordings (never commit)
 backups/
+storage/
 *.dump

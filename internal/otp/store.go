@@ -26,6 +26,7 @@ const (
 
 	PurposeActivation     = "ACTIVATION"
 	PurposeForgotPassword = "FORGOT_PASSWORD"
+	PurposeOnboarding     = "NEW_ACCOUNT"
 
 	keyPrefix = "otp:session:"
 )

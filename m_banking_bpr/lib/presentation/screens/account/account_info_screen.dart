@@ -841,6 +841,14 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
                             label: 'Nomor Handphone',
                             value: _isDataMasked ? _maskPhone(nohp) : nohp,
                           ),
+                          const Divider(height: 18, color: Color(0xFFF1F5F9)),
+                          _buildDetailRow(
+                            icon: Icons.cake_outlined,
+                            label: 'Tanggal Lahir',
+                            value: _isDataMasked
+                                ? (tglLahir.isNotEmpty ? '•• ••• ••••' : '-')
+                                : (tglLahir.isNotEmpty ? tglLahir : '-'),
+                          ),
                         ],
                       ),
                     ),

@@ -186,6 +186,11 @@
           <i data-lucide="users" class="w-4 h-4"></i>
           <span id="navCustomersLabel">Nasabah &amp; Perangkat</span>
         </button>
+        <button type="button" onclick="switchTab('ekyc')" id="nav-ekyc"
+          class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 transition">
+          <i data-lucide="scan-face" class="w-4 h-4"></i>
+          <span>Verifikasi e-KYC</span>
+        </button>
         <button type="button" onclick="switchTab('product-applications')" id="nav-product-applications"
           class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 transition">
           <i data-lucide="briefcase" class="w-4 h-4"></i>
@@ -200,6 +205,14 @@
           class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 transition">
           <i data-lucide="message-square-text" class="w-4 h-4"></i>
           <span>Chatbot &amp; FAQ</span>
+        </button>
+        <button type="button" onclick="switchTab('cs-calls')" id="nav-cs-calls"
+          class="nav-item w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 transition">
+          <span class="flex items-center gap-3">
+            <i data-lucide="phone-call" class="w-4 h-4"></i>
+            <span>Telepon CS</span>
+          </span>
+          <span id="navCsCallsBadge" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500 text-white">0</span>
         </button>
 
         <div id="nav-group-konten"
@@ -699,6 +712,60 @@
 
         </section>
 
+        <!-- ==================== TAB 1B: VERIFIKASI e-KYC (e-KTP & LIVENESS) ==================== -->
+        <section id="tab-ekyc" class="hidden space-y-5">
+          <div class="tab-navy-header">
+            <div class="relative z-10">
+              <div class="tab-navy-header-badge mb-2">Privasi &amp; Pelindungan Data</div>
+              <h2 class="tab-navy-header-title">Verifikasi e-KYC Nasabah (e-KTP &amp; Liveness)</h2>
+              <p class="tab-navy-header-sub">Foto e-KTP &amp; selfie terenkripsi sementara dan <strong>otomatis terhapus permanen</strong> setelah Anda memutuskan Setujui / Tolak (atau maks. 24 jam).</p>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <div class="flex items-center gap-2.5">
+                  <h3 class="text-sm font-bold text-slate-800">Antrean Verifikasi e-KYC</h3>
+                  <span id="ekycPendingBadge"
+                    class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800">0</span>
+                </div>
+                <p class="text-[11px] text-slate-500">Bandingkan foto e-KTP dan selfie liveness, lalu putuskan untuk menghapus foto dari server.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="ekycStatusFilter" onchange="loadEkycSubmissions()"
+                  class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-slate-50 focus:outline-none focus:border-[#033172]">
+                  <option value="ALL">Semua Status</option>
+                  <option value="PENDING">Menunggu Tinjauan (Foto Tersedia)</option>
+                  <option value="APPROVED">Disetujui (Foto Dihapus)</option>
+                  <option value="REJECTED">Ditolak (Foto Dihapus)</option>
+                </select>
+                <button type="button" onclick="loadEkycSubmissions()"
+                  class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 transition flex items-center gap-1.5">
+                  <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                  <span>Muat Ulang</span>
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto rounded-xl border border-slate-200/70">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-600 uppercase tracking-wider font-bold border-b border-slate-200">
+                  <tr>
+                    <th class="py-3 px-4">Waktu</th>
+                    <th class="py-3 px-4">Nasabah</th>
+                    <th class="py-3 px-4">Hasil OCR e-KTP</th>
+                    <th class="py-3 px-4">Liveness Wajah</th>
+                    <th class="py-3 px-4">Status &amp; Retensi Foto</th>
+                    <th class="py-3 px-4 text-center">Tindakan</th>
+                  </tr>
+                </thead>
+                <tbody id="ekycTableBody" class="divide-y divide-slate-100">
+                  <tr><td colspan="6" class="py-8 text-center text-slate-400">Memuat antrean e-KYC...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
         <!-- ==================== TAB 2A: PENGAJUAN PRODUK (KREDIT, DEPOSITO, TABUNGAN) ==================== -->
         <section id="tab-product-applications" class="hidden space-y-5">
           <div class="tab-navy-header">
@@ -988,6 +1055,73 @@
           </div>
         </section>
 
+        <!-- ==================== TAB 2D: PUSAT TELEPON CS (MULTI-OPERATOR & REKAMAN) ==================== -->
+        <section id="tab-cs-calls" class="hidden space-y-5">
+          <div class="tab-navy-header">
+            <div class="relative z-10">
+              <div class="tab-navy-header-badge mb-2">Multi-Operator • WebRTC Gratis • Auto Record</div>
+              <h2 class="tab-navy-header-title">Pusat Telepon Customer Service</h2>
+              <p class="tab-navy-header-sub">Terima panggilan suara nasabah, rekam percakapan otomatis, dan catat penyelesaian per operator.</p>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-800">Antrian &amp; Panggilan Berlangsung</h3>
+                <p id="csVoiceStatus" class="text-xs text-slate-500 mt-0.5">Menunggu panggilan masuk dari aplikasi nasabah...</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="csVoiceRecBadge" class="hidden px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-[11px] font-extrabold animate-pulse">● Merekam Audio</span>
+                <button type="button" id="csVoiceMuteBtn" onclick="toggleCsVoiceMute()" class="hidden px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">Mute</button>
+                <button type="button" id="csVoiceEndBtn" onclick="endCsVoiceCall()" class="hidden px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Akhiri &amp; Simpan</button>
+              </div>
+            </div>
+            <div id="csVoiceQueue" class="space-y-2"></div>
+
+            <div id="csVoiceNoteBox" class="hidden border-t border-slate-100 pt-3 space-y-2">
+              <label class="block text-xs font-bold text-slate-700">Catatan / Jawaban Operator untuk Nasabah</label>
+              <textarea id="csVoiceNoteInput" rows="2" placeholder="Tuliskan ringkasan pertanyaan nasabah dan solusi/jawaban yang diberikan..."
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 outline-none focus:border-[#033172]"></textarea>
+              <div class="flex justify-end">
+                <button type="button" onclick="saveCsResolutionNote()" class="px-3.5 py-1.5 rounded-xl bg-[#033172] text-white text-xs font-bold">Simpan Catatan</button>
+              </div>
+            </div>
+            <audio id="csVoiceRemoteAudio" autoplay playsinline class="hidden"></audio>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-800">Riwayat Panggilan &amp; Rekaman CS</h3>
+                <p class="text-[11px] text-slate-500">Audit lengkap operator penjawab, penutup, catatan jawaban, dan rekaman suara.</p>
+              </div>
+              <button type="button" onclick="loadCsVoiceHistory()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">Segarkan</button>
+            </div>
+            <div id="csVoiceAudioPlayerWrap" class="hidden px-5 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-3">
+              <span id="csVoiceAudioLabel" class="text-xs font-bold text-slate-700">Memutar rekaman...</span>
+              <audio id="csVoiceHistoryPlayer" controls class="h-8"></audio>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-[11px] font-bold text-slate-500 uppercase border-b border-slate-100">
+                    <th class="px-4 py-3">Waktu &amp; Durasi</th>
+                    <th class="px-4 py-3">Nasabah</th>
+                    <th class="px-4 py-3">Diangkat Oleh</th>
+                    <th class="px-4 py-3">Ditutup Oleh</th>
+                    <th class="px-4 py-3">Catatan / Jawaban</th>
+                    <th class="px-4 py-3 text-right">Rekaman</th>
+                  </tr>
+                </thead>
+                <tbody id="csVoiceHistoryBody" class="divide-y divide-slate-100 text-xs">
+                  <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Memuat riwayat panggilan...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
         <!-- ==================== TAB 3: KONTEN APLIKASI (Maker-Checker + Live Mobile Mockup + Asset Gallery) ==================== -->
         <section id="tab-content" class="hidden space-y-5">
           <div class="tab-navy-header">
@@ -1186,7 +1320,7 @@
             <div class="relative z-10">
               <div class="tab-navy-header-badge mb-2">Kepatuhan Hukum &amp; Maker-Checker</div>
               <h2 class="tab-navy-header-title">Syarat &amp; Ketentuan Layanan</h2>
-              <p class="tab-navy-header-sub">Dokumen PDF resmi yang wajib disetujui nasabah sebelum login, dikelola dengan persetujuan dua petugas.</p>
+              <p class="tab-navy-header-sub">Teks Syarat &amp; Ketentuan resmi yang ditampilkan langsung di aplikasi nasabah, dikelola dengan persetujuan dua petugas (Maker-Checker).</p>
             </div>
           </div>
           <div class="space-y-5">
@@ -1203,8 +1337,8 @@
                 </button>
               </div>
               <p class="text-xs text-slate-500">
-                Hanya versi berstatus <b>PUBLISHED</b> yang ditampilkan ke nasabah (PDF A4 dibuat backend). Alur:
-                buat draf &rarr; ubah isi dengan Editor Visual Terstruktur &rarr; buat PDF draf &amp; periksa &rarr;
+                Hanya versi berstatus <b>PUBLISHED</b> yang ditampilkan ke nasabah dalam bentuk teks di aplikasi. Alur:
+                buat draf &rarr; ubah teks dengan Editor Visual Terstruktur &rarr; finalisasi draf &rarr;
                 ajukan &rarr; disetujui petugas <b>lain</b> (maker-checker) &rarr; terbit.
               </p>
               <div id="termsActiveInfo" class="text-xs text-slate-500">Memuat...</div>
@@ -2218,12 +2352,67 @@
     </div>
   </div>
 
+  <!-- Modal Tinjau e-KYC -->
+  <div id="ekycReviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full overflow-hidden border border-slate-200">
+      <div class="px-6 py-4 bg-[#033172] text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold" id="ekycModalTitle">Tinjau Foto e-KTP &amp; Selfie Liveness</h3>
+          <p class="text-[11px] text-blue-100 mt-0.5" id="ekycModalSubtitle">Foto otomatis terhapus permanen begitu Anda klik Setujui atau Tolak.</p>
+        </div>
+        <button type="button" onclick="closeEkycModal()" class="text-white/80 hover:text-white text-lg font-bold px-2">&times;</button>
+      </div>
+      <div class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-1.5">
+            <div class="text-xs font-bold text-slate-700">Foto e-KTP</div>
+            <div class="aspect-video rounded-xl border border-slate-200 bg-slate-100 overflow-hidden flex items-center justify-center">
+              <img id="ekycModalKtpImg" alt="Foto e-KTP" class="w-full h-full object-contain hidden" />
+              <span id="ekycModalKtpLoading" class="text-xs text-slate-400">Memuat &amp; mendekripsi...</span>
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <div class="text-xs font-bold text-slate-700">Foto Selfie Liveness</div>
+            <div class="aspect-video rounded-xl border border-slate-200 bg-slate-100 overflow-hidden flex items-center justify-center">
+              <img id="ekycModalSelfieImg" alt="Foto Selfie" class="w-full h-full object-contain hidden" />
+              <span id="ekycModalSelfieLoading" class="text-xs text-slate-400">Memuat &amp; mendekripsi...</span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Catatan Petugas (Opsional)</label>
+          <input id="ekycReviewNotes" type="text" maxlength="400" placeholder="Mis. Foto KTP & wajah sesuai"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#033172]" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeEkycModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">Tutup</button>
+          <button type="button" onclick="submitEkycDecision('REJECTED')" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Tolak &amp; Hapus Foto</button>
+          <button type="button" onclick="submitEkycDecision('APPROVED')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Setujui &amp; Hapus Foto</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Floating Incoming/Active CS Voice Call Popup -->
+  <div id="csVoiceFloatingPopup" class="hidden fixed bottom-5 right-5 z-50 w-80 bg-white border border-slate-200 rounded-2xl shadow-2xl p-4 space-y-3">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <div id="csVoiceFloatBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-700">PANGGILAN MASUK</div>
+        <div id="csVoiceFloatCaller" class="text-sm font-extrabold text-slate-900 mt-1">Nasabah Bank DMB</div>
+        <div id="csVoiceFloatMeta" class="text-[11px] text-slate-500">Menunggu diterima...</div>
+      </div>
+    </div>
+    <div id="csVoiceFloatActions" class="flex items-center gap-2"></div>
+  </div>
+
   <!-- ==================== MODULAR JAVASCRIPT ARCHITECTURE (CACHE BUSTED) ==================== -->
   <script src="js/api.js?v=20261119_02"></script>
   <script src="js/auth.js?v=20261120_03"></script>
   <script src="js/dashboard.js?v=20261119_02"></script>
   <script src="js/customers.js?v=20261119_02"></script>
+  <script src="js/ekyc.js?v=20261130_01"></script>
   <script src="js/helpdesk.js?v=20261127_01"></script>
+  <script src="js/cs_voice.js?v=20261130_01"></script>
   <script src="js/audit_logs.js?v=20261120_01"></script>
   <script src="js/approvals.js?v=20261120_03"></script>
   <script src="js/admin_users.js?v=20261120_03"></script>
@@ -2231,7 +2420,7 @@
   <script src="js/legal_terms.js?v=20261119_02"></script>
   <script src="js/content.js?v=20261119_02"></script>
   <script src="js/push.js?v=20261119_02"></script>
-  <script src="js/app.js?v=20261119_02"></script>
+  <script src="js/app.js?v=20261130_01"></script>
 </body>
 
 </html>

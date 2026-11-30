@@ -6,6 +6,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/bank_contact.dart';
 import '../../../data/repositories/account_repository.dart';
 import '../../widgets/auth_ui_kit.dart';
+import 'cs_voice_call_screen.dart';
 
 class _ChatMessage {
   final bool isBot;
@@ -717,6 +718,15 @@ class _HelpdeskScreenState extends State<HelpdeskScreen> {
                 ),
                 child: Column(
                   children: [
+                    _contactRow(
+                      icon: Icons.support_agent_rounded,
+                      label: 'Telepon CS Gratis (Internet)',
+                      value: 'Panggilan Suara Langsung ke Petugas CS',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const CsVoiceCallScreen()),
+                      ),
+                    ),
+                    const Divider(height: 1, indent: 48, endIndent: 14, color: Color(0xFFF1F5F9)),
                     _contactRow(
                       icon: Icons.phone_outlined,
                       label: 'Telepon Call Center',

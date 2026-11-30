@@ -18,14 +18,15 @@ import '../../blocs/auth/auth_state.dart';
 import '../../widgets/app_validation_feedback.dart';
 import '../../widgets/auth_ui_kit.dart';
 import '../account/account_info_screen.dart';
+import '../account/balance_summary_screen.dart';
+import '../account/my_account_screen.dart';
 import '../auth/login_screen.dart';
 import '../helpdesk/helpdesk_screen.dart';
 import '../mutation/mutation_screen.dart';
 import '../notification/notification_screen.dart';
 import '../product/apply_hub_screen.dart';
-import '../profile/company_profile_screen.dart';
-import '../profile/profile_screen.dart';
 import '../profile/security_settings_screen.dart';
+import '../profile/settings_screen.dart';
 import 'widgets/quick_menu_grid.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -199,8 +200,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               children: [
                 _buildHomeContent(),
                 const SizedBox.shrink(),
-                const CompanyProfileScreen(),
-                const ProfileScreen(isTab: true),
+                const MutationScreen(isTab: true),
+                const MyAccountScreen(isTab: true),
               ],
             ),
             bottomNavigationBar: _buildBottomNavigationBar(),
@@ -260,7 +261,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               top: 0,
               left: 0,
               right: 0,
-              height: 255,
+              height: 220,
               child: IgnorePointer(
                 child: ClipRRect(
                   borderRadius: const BorderRadius.vertical(
@@ -346,15 +347,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         },
                       ),
 
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 16),
 
                       _buildPromoBanner(),
 
-                      const SizedBox(height: 22),
+                      const SizedBox(height: 18),
 
                       const FigmaMenuGrid(),
 
-                      const SizedBox(height: 22),
+                      const SizedBox(height: 20),
 
                       _buildRecentActivitySection(recentMutations),
                     ],
@@ -477,13 +478,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const MyDmbBrandLogo(height: 38, onDark: true),
+            const MyDmbBrandLogo(height: 46, onDark: true),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 _buildTopActionIcon(
                   icon: Icons.headset_mic_rounded,
-                  tooltip: 'Pusat Bantuan',
+                  tooltip: 'Customer Service (CS)',
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const HelpdeskScreen()),
@@ -504,8 +505,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
                 const SizedBox(width: 4),
                 _buildTopActionIcon(
+                  icon: Icons.settings_rounded,
+                  tooltip: 'Setting',
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                    );
+                  },
+                ),
+                const SizedBox(width: 4),
+                _buildTopActionIcon(
                   icon: Icons.logout_rounded,
-                  tooltip: 'Keluar',
+                  tooltip: 'Exit',
                   onTap: _confirmLogout,
                 ),
               ],
@@ -513,14 +524,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ],
         ),
 
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
 
+        // Greeting Row 1: Ucapan Hari Perayaan / Hari Ulang Tahun Nasabah
         Text(
-          AppContent.text('home.greeting_title'),
+          _buildCelebrationGreeting(),
           style: GoogleFonts.plusJakartaSans(
             fontSize: 13.5,
-            fontWeight: FontWeight.w500,
-            color: Colors.white.withValues(alpha: 0.85),
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF7DD3FC),
           ),
         ),
         const SizedBox(height: 2),
@@ -547,35 +559,74 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ],
         ),
-        if (AppContent.text('home.greeting_subtitle').trim().isNotEmpty) ...[
-          const SizedBox(height: 3),
-          Text(
-            AppContent.text('home.greeting_subtitle'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: Colors.white.withValues(alpha: 0.88),
-            ),
+        // Greeting Row 2: Quotes
+        const SizedBox(height: 4),
+        Text(
+          _buildDailyQuote(),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 12,
+            fontStyle: FontStyle.italic,
+            fontWeight: FontWeight.w500,
+            color: Colors.white.withValues(alpha: 0.85),
+            height: 1.35,
           ),
-        ],
-        if (AppContent.text('home.greeting_note').trim().isNotEmpty) ...[
-          const SizedBox(height: 2),
-          Text(
-            AppContent.text('home.greeting_note'),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w500,
-              color: Colors.white.withValues(alpha: 0.78),
-              height: 1.35,
-            ),
-          ),
-        ],
+        ),
       ],
     );
+  }
+
+  String _buildCelebrationGreeting() {
+    final now = DateTime.now();
+    final authState = context.read<AuthCubit>().state;
+    if (authState is AuthAuthenticated && authState.user.tglLahir.trim().isNotEmpty) {
+      final dobRaw = authState.user.tglLahir.trim();
+      final parts = dobRaw.split(RegExp(r'[-/]'));
+      if (parts.length == 3) {
+        int? day;
+        int? month;
+        if (parts[0].length == 4) {
+          month = int.tryParse(parts[1]);
+          day = int.tryParse(parts[2]);
+        } else {
+          day = int.tryParse(parts[0]);
+          month = int.tryParse(parts[1]);
+        }
+        if (day == now.day && month == now.month) {
+          return 'Selamat Ulang Tahun! Semoga sehat & sukses selalu';
+        }
+      }
+    }
+
+    const holidays = <String, String>{
+      '01-01': 'Selamat Tahun Baru! Semangat wujudkan rencana baru',
+      '17-08': 'Dirgahayu Republik Indonesia! Merdeka!',
+      '31-10': 'Selamat Hari Menabung Nasional!',
+      '25-12': 'Selamat Hari Natal & Tahun Baru!',
+    };
+    final key = '${now.day.toString().padLeft(2, '0')}-${now.month.toString().padLeft(2, '0')}';
+    if (holidays.containsKey(key)) return holidays[key]!;
+
+    final customTitle = AppContent.text('home.greeting_title').trim();
+    if (customTitle.isNotEmpty) return customTitle;
+    if (now.hour < 11) return 'Selamat Pagi';
+    if (now.hour < 15) return 'Selamat Siang';
+    if (now.hour < 18) return 'Selamat Sore';
+    return 'Selamat Malam';
+  }
+
+  String _buildDailyQuote() {
+    final note = AppContent.text('home.greeting_note').trim();
+    if (note.isNotEmpty) return note;
+    const quotes = [
+      '"Menabung sedikit demi sedikit adalah langkah pasti menuju ketenangan finansial."',
+      '"Rencanakan keuangan hari ini untuk masa depan keluarga yang lebih cerah."',
+      '"Disiplin finansial adalah kunci kebebasan di masa depan."',
+      '"Setiap rupiah yang ditabung hari ini adalah investasi untuk impian esok."',
+    ];
+    final idx = DateTime.now().day % quotes.length;
+    return quotes[idx];
   }
 
   Widget _buildTopActionIcon({
@@ -814,6 +865,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         ),
                       ),
                       const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          _balanceQuickPill(
+                            icon: Icons.receipt_long_rounded,
+                            label: 'Mutasi',
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(builder: (_) => const MutationScreen()),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _balanceQuickPill(
+                            icon: Icons.account_balance_wallet_outlined,
+                            label: 'Info Saldo',
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(builder: (_) => const BalanceSummaryScreen()),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
                       Divider(
                         height: 1,
                         color: Colors.white.withOpacity(0.16),
@@ -882,7 +953,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          height: 94,
+          height: 82,
           child: PageView.builder(
             controller: _promoPageController,
             itemCount: effectiveBanners.length,
@@ -1113,95 +1184,124 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           )
         else
-          ...visible.map(
-            (m) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const MutationScreen()),
-                ),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFE8EEF6)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: royalBlue.withOpacity(0.04),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE8EEF6)),
+            ),
+            child: Column(
+              children: List.generate(visible.length, (idx) {
+                final m = visible[idx];
+                return Column(
+                  children: [
+                    InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const MutationScreen()),
                       ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: AuthUiTokens.softBlueBg,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          m.isCredit
-                              ? Icons.south_west_rounded
-                              : Icons.north_east_rounded,
-                          color: royalBlue,
-                          size: 20,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        child: Row(
                           children: [
-                            Text(
-                              m.description.trim().isNotEmpty
-                                  ? m.description.trim()
-                                  : 'Mutasi Rekening',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                                color: titleDark,
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: AuthUiTokens.softBlueBg,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                m.isCredit ? Icons.south_west_rounded : Icons.north_east_rounded,
+                                color: m.isCredit ? const Color(0xFF059669) : royalBlue,
+                                size: 18,
                               ),
                             ),
-                            if (m.createdAt.trim().isNotEmpty) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                m.createdAt.trim(),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  color: AppColors.textMuted,
-                                ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    m.description.trim().isNotEmpty ? m.description.trim() : 'Mutasi Rekening',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: titleDark,
+                                    ),
+                                  ),
+                                  if (m.createdAt.trim().isNotEmpty) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      m.createdAt.trim(),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
-                            ],
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '${m.isCredit ? '+' : '-'} ${CurrencyFormatter.formatRupiah(m.amount)}',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: m.isCredit ? const Color(0xFF059669) : const Color(0xFFDC2626),
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Text(
-                        '${m.isCredit ? '+' : '-'} ${CurrencyFormatter.formatRupiah(m.amount)}',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                          color: m.isCredit
-                              ? const Color(0xFF059669)
-                              : const Color(0xFFDC2626),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+                    ),
+                    if (idx < visible.length - 1)
+                      const Divider(height: 1, indent: 66, endIndent: 14, color: Color(0xFFF1F5F9)),
+                  ],
+                );
+              }),
             ),
           ),
       ],
+    );
+  }
+
+  Widget _balanceQuickPill({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: const Color(0xFF57DDD3)),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -1235,15 +1335,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               Expanded(
                 child: _buildNavItem(
                   type: _BottomNavType.apply,
-                  label: 'Ajukan',
+                  label: 'Pengajuan',
                   isSelected: false,
                   onTap: () => showApplyBottomSheet(context),
                 ),
               ),
               Expanded(
                 child: _buildNavItem(
-                  type: _BottomNavType.bank,
-                  label: 'DMB',
+                  type: _BottomNavType.mutation,
+                  label: 'Mutasi',
                   isSelected: _currentNavIndex == 2,
                   onTap: () => setState(() => _currentNavIndex = 2),
                 ),
@@ -1251,7 +1351,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               Expanded(
                 child: _buildNavItem(
                   type: _BottomNavType.account,
-                  label: 'Akun',
+                  label: 'My Account',
                   isSelected: _currentNavIndex == 3,
                   onTap: () => setState(() => _currentNavIndex = 3),
                 ),
@@ -1311,7 +1411,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 }
 
-enum _BottomNavType { home, apply, bank, account }
+enum _BottomNavType { home, apply, mutation, account }
 
 class _BottomNavIconPainter extends CustomPainter {
   const _BottomNavIconPainter({
@@ -1371,19 +1471,16 @@ class _BottomNavIconPainter extends CustomPainter {
         canvas.drawLine(Offset(w * 0.34, h * 0.50), Offset(w * 0.66, h * 0.50), stroke);
         break;
 
-      case _BottomNavType.bank:
-        final roof = Path()
-          ..moveTo(w * 0.12, h * 0.38)
-          ..lineTo(w * 0.50, h * 0.14)
-          ..lineTo(w * 0.88, h * 0.38)
-          ..close();
-        canvas.drawPath(roof, fill);
-        canvas.drawPath(roof, stroke);
-        canvas.drawRect(Rect.fromLTWH(w * 0.22, h * 0.46, w * 0.56, h * 0.32), fill);
-        canvas.drawLine(Offset(w * 0.26, h * 0.42), Offset(w * 0.26, h * 0.78), stroke);
-        canvas.drawLine(Offset(w * 0.50, h * 0.42), Offset(w * 0.50, h * 0.78), stroke);
-        canvas.drawLine(Offset(w * 0.74, h * 0.42), Offset(w * 0.74, h * 0.78), stroke);
-        canvas.drawLine(Offset(w * 0.14, h * 0.84), Offset(w * 0.86, h * 0.84), stroke);
+      case _BottomNavType.mutation:
+        final doc = RRect.fromRectAndRadius(
+          Rect.fromLTWH(w * 0.18, h * 0.14, w * 0.64, h * 0.72),
+          const Radius.circular(5),
+        );
+        canvas.drawRRect(doc, fill);
+        canvas.drawRRect(doc, stroke);
+        canvas.drawLine(Offset(w * 0.30, h * 0.36), Offset(w * 0.70, h * 0.36), stroke);
+        canvas.drawLine(Offset(w * 0.30, h * 0.50), Offset(w * 0.70, h * 0.50), stroke);
+        canvas.drawLine(Offset(w * 0.30, h * 0.64), Offset(w * 0.54, h * 0.64), stroke);
         break;
 
       case _BottomNavType.account:

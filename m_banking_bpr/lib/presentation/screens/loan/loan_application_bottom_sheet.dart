@@ -79,11 +79,16 @@ class _LoanApplicationBottomSheetState extends State<LoanApplicationBottomSheet>
 
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _usageController = TextEditingController();
+  final TextEditingController _pinController = TextEditingController();
   final NumberFormat _currencyFormat = NumberFormat('#,###', 'id_ID');
 
   int _nominal = 25000000;
+  bool _agreedConsent = false;
+  bool _obscurePin = true;
   bool _isSubmitting = false;
   String? _errorMessage;
+
+  bool get _hasPreselectedProduct => (widget.initialProductName?.trim().isNotEmpty ?? false);
 
   @override
   void initState() {
@@ -130,6 +135,7 @@ class _LoanApplicationBottomSheetState extends State<LoanApplicationBottomSheet>
   void dispose() {
     _amountController.dispose();
     _usageController.dispose();
+    _pinController.dispose();
     super.dispose();
   }
 
@@ -187,6 +193,21 @@ class _LoanApplicationBottomSheetState extends State<LoanApplicationBottomSheet>
       return;
     }
 
+    if (!_agreedConsent) {
+      setState(() {
+        _errorMessage = 'Harap centang pernyataan persetujuan sebelum melanjutkan pengajuan';
+      });
+      return;
+    }
+
+    final pin = _pinController.text.trim();
+    if (pin.length != 6) {
+      setState(() {
+        _errorMessage = 'Masukkan 6 digit PIN transaksi untuk verifikasi pengajuan';
+      });
+      return;
+    }
+
     setState(() {
       _isSubmitting = true;
       _errorMessage = null;
@@ -194,6 +215,8 @@ class _LoanApplicationBottomSheetState extends State<LoanApplicationBottomSheet>
 
     try {
       final repo = context.read<AccountRepository>();
+      // Verifikasi PIN transaksi sebelum mengirim pengajuan pinjaman.
+      await repo.revealCustomerProfile(pin);
       final purposeDetail = 'Tujuan: $_selectedPurpose | Rincian: $usageText';
 
       await repo.submitProductApplication(
@@ -360,7 +383,9 @@ class _LoanApplicationBottomSheetState extends State<LoanApplicationBottomSheet>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Formulir Pengajuan Kredit',
+                        _hasPreselectedProduct
+                            ? 'Formulir Pengajuan $_selectedProduct'
+                            : 'Formulir Pengajuan Kredit',
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 16.5,
                           fontWeight: FontWeight.w800,
@@ -378,44 +403,45 @@ class _LoanApplicationBottomSheetState extends State<LoanApplicationBottomSheet>
                       ),
                       const Divider(height: 24, color: Color(0xFFF1F5F9)),
 
-              Text(
-                'Jenis Produk Kredit',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: titleDark,
-                ),
-              ),
-              const SizedBox(height: 8),
-
-              DropdownButtonFormField<String>(
-                value: _selectedProduct,
-                isExpanded: true,
-                items: _loanProducts
-                    .map((p) => DropdownMenuItem(
-                          value: p,
-                          child: Text(
-                            p,
-                            style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.w600),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ))
-                    .toList(),
-                onChanged: (val) {
-                  if (val != null) setState(() => _selectedProduct = val);
-                },
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: bgCanvas,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: borderLight),
+              if (!_hasPreselectedProduct) ...[
+                Text(
+                  'Jenis Produk Kredit',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: titleDark,
                   ),
                 ),
-              ),
+                const SizedBox(height: 8),
 
-              const SizedBox(height: 14),
+                DropdownButtonFormField<String>(
+                  value: _selectedProduct,
+                  isExpanded: true,
+                  items: _loanProducts
+                      .map((p) => DropdownMenuItem(
+                            value: p,
+                            child: Text(
+                              p,
+                              style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.w600),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ))
+                      .toList(),
+                  onChanged: (val) {
+                    if (val != null) setState(() => _selectedProduct = val);
+                  },
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: bgCanvas,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: borderLight),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
               Text(
                 'Nominal Pinjaman yang Diajukan (Min. $minAmountLabel)',
                 style: GoogleFonts.plusJakartaSans(
@@ -590,6 +616,91 @@ class _LoanApplicationBottomSheetState extends State<LoanApplicationBottomSheet>
                   filled: true,
                   fillColor: bgCanvas,
                   contentPadding: const EdgeInsets.all(14),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: borderLight),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: royalBlue, width: 1.5),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 12),
+              InkWell(
+                onTap: () => setState(() => _agreedConsent = !_agreedConsent),
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: bgCanvas,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: _agreedConsent ? royalBlue : borderLight,
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Checkbox(
+                        value: _agreedConsent,
+                        activeColor: primaryNavy,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        onChanged: (val) => setState(() => _agreedConsent = val ?? false),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            'Saya menyatakan bahwa seluruh data pengajuan pinjaman yang diisi adalah benar dan menyetujui syarat serta ketentuan pengajuan kredit Bank DMB.',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 11.5,
+                              color: titleDark,
+                              height: 1.4,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Verifikasi PIN Transaksi (6 Digit)',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: titleDark,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _pinController,
+                obscureText: _obscurePin,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 8,
+                  color: titleDark,
+                ),
+                decoration: InputDecoration(
+                  hintText: '••••••',
+                  counterText: '',
+                  filled: true,
+                  fillColor: bgCanvas,
+                  prefixIcon: const Icon(Icons.pin_outlined, color: primaryNavy),
+                  suffixIcon: IconButton(
+                    icon: Icon(_obscurePin ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                    onPressed: () => setState(() => _obscurePin = !_obscurePin),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: const BorderSide(color: borderLight),

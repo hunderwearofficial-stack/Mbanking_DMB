@@ -21,6 +21,7 @@ type CustomerRepository interface {
 	MarkNotificationsRead(ctx context.Context, userID string) error
 
 	CreateProductApplication(ctx context.Context, app *model.ProductApplication) error
+	CountTodayProductApplications(ctx context.Context, userID string) (int64, error)
 	ListProductApplications(ctx context.Context, userID string) ([]model.ProductApplication, error)
 }
 
@@ -100,6 +101,23 @@ func (r *customerRepository) CreateProductApplication(ctx context.Context, app *
 	app.CreatedAt = time.Now()
 	app.UpdatedAt = time.Now()
 	return db.Create(app).Error
+}
+
+func (r *customerRepository) CountTodayProductApplications(ctx context.Context, userID string) (int64, error) {
+	db, err := r.q(ctx)
+	if err != nil {
+		return 0, err
+	}
+	wib := time.FixedZone("WIB", 7*3600)
+	now := time.Now().In(wib)
+	startOfDay := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, wib)
+	var count int64
+	if err := db.Model(&model.ProductApplication{}).
+		Where("user_id = ? AND created_at >= ?", userID, startOfDay).
+		Count(&count).Error; err != nil {
+		return 0, err
+	}
+	return count, nil
 }
 
 func (r *customerRepository) ListProductApplications(ctx context.Context, userID string) ([]model.ProductApplication, error) {

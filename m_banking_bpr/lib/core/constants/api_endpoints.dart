@@ -15,7 +15,12 @@ class ApiEndpoints {
   static const String deviceRotate = '/api/v1/device/keys/rotate';
   static const String activateVerify = '/api/v1/auth/activate/verify';
   static const String activateOtp = '/api/v1/auth/activate/otp';
+  static const String activateEkyc = '/api/v1/auth/activate/ekyc';
   static const String activateSetup = '/api/v1/auth/activate/setup';
+  static const String publicProducts = '/api/v1/products';
+  static const String onboardingRequestOtp = '/api/v1/auth/onboarding/request-otp';
+  static const String onboardingVerifyOtp = '/api/v1/auth/onboarding/verify-otp';
+  static const String onboardingSubmit = '/api/v1/auth/onboarding/submit';
   static const String forgotPasswordRequest = '/api/v1/auth/forgot-password/request';
   static const String forgotPasswordOtp = '/api/v1/auth/forgot-password/otp';
   static const String forgotPasswordReset = '/api/v1/auth/forgot-password/reset';
@@ -47,7 +52,12 @@ class ApiEndpoints {
     deviceChallenge,
     activateVerify,
     activateOtp,
+    activateEkyc,
     activateSetup,
+    publicProducts,
+    onboardingRequestOtp,
+    onboardingVerifyOtp,
+    onboardingSubmit,
     forgotPasswordRequest,
     forgotPasswordOtp,
     forgotPasswordReset,

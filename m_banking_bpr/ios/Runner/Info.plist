@@ -6,6 +6,8 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>DMB</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Kamera digunakan untuk memindai e-KTP dan verifikasi wajah saat aktivasi akun Bank DMB.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

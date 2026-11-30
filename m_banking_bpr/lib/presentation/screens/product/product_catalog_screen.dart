@@ -91,7 +91,6 @@ class _ProductCatalogScreenState extends State<ProductCatalogScreen> with Single
   }
 
   void _showProductDetail(Map<String, dynamic> item, String category) {
-    final code = item['kode_produk']?.toString() ?? '-';
     final name = item['nama_produk']?.toString() ?? 'Produk Bank DMB';
     final bool isDeposito = category.toLowerCase() == 'deposito';
     final bool isKredit = category.toLowerCase() == 'kredit' || category.toLowerCase() == 'pinjaman';
@@ -101,11 +100,14 @@ class _ProductCatalogScreenState extends State<ProductCatalogScreen> with Single
         : 'Produk simpanan perbankan ${DynamicConfigService().config.bankName} (diawasi OJK). Simpanan dijamin LPS sesuai ketentuan yang berlaku.';
     final desc = item['deskripsi']?.toString() ?? defaultDesc;
 
-    final rateInfo = isDeposito
-        ? ProductRates.depositoLabel
-        : isKredit
-            ? ProductRates.kreditLabel
-            : 'Sesuai ketentuan bank (hubungi CS)';
+    final rawRate = (item['suku_bunga'] ?? item['bunga'] ?? '').toString().trim();
+    final rateInfo = rawRate.isNotEmpty
+        ? rawRate
+        : isDeposito
+            ? ProductRates.depositoLabel
+            : isKredit
+                ? ProductRates.kreditLabel
+                : 'Sesuai ketentuan Bank DMB';
 
     showModalBottomSheet(
       context: context,
@@ -225,7 +227,7 @@ class _ProductCatalogScreenState extends State<ProductCatalogScreen> with Single
                 ),
                 child: Column(
                   children: [
-                    _buildModalRow('Kode Produk Resmi', code),
+                    _buildModalRow('Suku Bunga', rateInfo),
                     _buildModalRow(
                       'Kategori',
                       isDeposito
@@ -240,6 +242,26 @@ class _ProductCatalogScreenState extends State<ProductCatalogScreen> with Single
                   ],
                 ),
               ),
+              if (isDeposito) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AuthUiTokens.softBlueBg,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AuthUiTokens.softBlueBorder),
+                  ),
+                  child: Text(
+                    'Suku bunga mengikuti Syarat dan Ketentuan Bank DMB yang berlaku dan tidak melebihi Tingkat Bunga Penjaminan (TBP) LPS.',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11.5,
+                      color: AuthUiTokens.deepCobalt,
+                      fontWeight: FontWeight.w600,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
@@ -492,6 +514,14 @@ class _ProductCatalogScreenState extends State<ProductCatalogScreen> with Single
 
     final bool isDeposito = category.toLowerCase() == 'deposito';
     final bool isKredit = category.toLowerCase() == 'kredit' || category.toLowerCase() == 'pinjaman';
+    final rawRate = (item['suku_bunga'] ?? item['bunga'] ?? '').toString().trim();
+    final rateBadge = rawRate.isNotEmpty
+        ? rawRate
+        : isDeposito
+            ? ProductRates.depositoLabel
+            : isKredit
+                ? ProductRates.kreditLabel
+                : 'Bunga Kompetitif';
 
     final IconData iconData;
     if (isDeposito) {
@@ -548,7 +578,23 @@ class _ProductCatalogScreenState extends State<ProductCatalogScreen> with Single
                           color: AuthUiTokens.titleDark,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 5),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: AuthUiTokens.softBlueBg,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          'Suku Bunga: $rateBadge',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AuthUiTokens.deepCobalt,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
                       Text(
                         desc,
                         maxLines: 3,

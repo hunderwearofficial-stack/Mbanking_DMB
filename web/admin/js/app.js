@@ -5,10 +5,10 @@
 let currentTab = 'dashboard';
 
 const ROLE_ALLOWED_TABS = {
-  SUPER_ADMIN: ['dashboard', 'customers', 'product-applications', 'deposit-disbursements', 'helpdesk', 'content', 'terms', 'push', 'approvals', 'audit', 'admin-users', 'settings'],
-  CS: ['dashboard', 'customers', 'product-applications', 'deposit-disbursements', 'helpdesk', 'terms'],
+  SUPER_ADMIN: ['dashboard', 'customers', 'ekyc', 'product-applications', 'deposit-disbursements', 'helpdesk', 'cs-calls', 'content', 'terms', 'push', 'approvals', 'audit', 'admin-users', 'settings'],
+  CS: ['dashboard', 'customers', 'ekyc', 'product-applications', 'deposit-disbursements', 'helpdesk', 'cs-calls', 'terms'],
   MARKETING: ['dashboard', 'content', 'push', 'customers', 'product-applications', 'deposit-disbursements', 'helpdesk'],
-  COMPLIANCE: ['dashboard', 'customers', 'product-applications', 'deposit-disbursements', 'helpdesk', 'content', 'terms', 'push', 'approvals', 'audit'],
+  COMPLIANCE: ['dashboard', 'customers', 'ekyc', 'product-applications', 'deposit-disbursements', 'helpdesk', 'cs-calls', 'content', 'terms', 'push', 'approvals', 'audit'],
   AUDITOR: ['dashboard', 'customers', 'product-applications', 'deposit-disbursements', 'helpdesk', 'content', 'terms', 'push', 'audit']
 };
 
@@ -95,7 +95,7 @@ function applyRoleNavigation() {
   const user = getCurrentUser();
   const role = (user.role || 'SUPER_ADMIN').toUpperCase();
   const allowed = new Set(getAllowedTabsForRole(role));
-  const allTabs = ['dashboard', 'customers', 'product-applications', 'deposit-disbursements', 'helpdesk', 'content', 'terms', 'push', 'approvals', 'audit', 'admin-users', 'settings'];
+  const allTabs = ['dashboard', 'customers', 'ekyc', 'product-applications', 'deposit-disbursements', 'helpdesk', 'cs-calls', 'content', 'terms', 'push', 'approvals', 'audit', 'admin-users', 'settings'];
 
   allTabs.forEach(t => {
     const navBtn = document.getElementById(`nav-${t}`);
@@ -155,7 +155,7 @@ function switchTab(tabId) {
   }
 
   currentTab = tabId;
-  const tabs = ['dashboard', 'customers', 'product-applications', 'deposit-disbursements', 'helpdesk', 'approvals', 'audit', 'content', 'terms', 'push', 'admin-users', 'settings'];
+  const tabs = ['dashboard', 'customers', 'ekyc', 'product-applications', 'deposit-disbursements', 'helpdesk', 'cs-calls', 'approvals', 'audit', 'content', 'terms', 'push', 'admin-users', 'settings'];
 
   let matched = false;
   tabs.forEach(t => {
@@ -189,9 +189,11 @@ function switchTab(tabId) {
   const titleMap = {
     'dashboard': 'Dashboard Eksekutif',
     'customers': 'Nasabah & Perangkat',
+    'ekyc': 'Verifikasi e-KYC (e-KTP & Liveness)',
     'product-applications': 'Pengajuan Produk (Kredit, Deposito & Tabungan)',
     'deposit-disbursements': 'Pengajuan Pencairan Deposito',
     'helpdesk': 'Chatbot & FAQ Pusat Bantuan',
+    'cs-calls': 'Pusat Telepon CS (Gratis)',
     'audit': 'Audit Trail & Integritas Keamanan OJK',
     'content': 'Konten Aplikasi & Pratinjau Layar',
     'terms': 'Syarat & Ketentuan Layanan (Maker-Checker)',
@@ -216,9 +218,11 @@ function refreshCurrentTab() {
   try {
     if (currentTab === 'dashboard' && typeof loadDashboardStats === 'function') loadDashboardStats();
     if (currentTab === 'customers' && typeof loadCustomers === 'function') loadCustomers();
+    if (currentTab === 'ekyc' && typeof loadEkycSubmissions === 'function') loadEkycSubmissions();
     if (currentTab === 'product-applications' && typeof loadProductApplications === 'function') loadProductApplications();
     if (currentTab === 'deposit-disbursements' && typeof loadDepositDisbursements === 'function') loadDepositDisbursements();
     if (currentTab === 'helpdesk' && typeof loadHelpdeskAdmin === 'function') loadHelpdeskAdmin();
+    if (currentTab === 'cs-calls' && typeof loadCsVoiceHistory === 'function') loadCsVoiceHistory();
     if (currentTab === 'content' && typeof loadContent === 'function') loadContent();
     if (currentTab === 'terms' && typeof loadTermsVersions === 'function') loadTermsVersions();
     if (currentTab === 'push' && typeof loadPush === 'function') loadPush();

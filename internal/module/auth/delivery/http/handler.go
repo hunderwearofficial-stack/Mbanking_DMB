@@ -149,6 +149,20 @@ func (h *AuthHandler) VerifyActivationOTP(c *gin.Context) {
 	})
 }
 
+func (h *AuthHandler) SubmitActivationEKYC(c *gin.Context) {
+	var req domain.ActivateEKYCRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "Data verifikasi e-KTP dan selfie liveness wajib dilengkapi", nil)
+		return
+	}
+	res, err := h.authService.SubmitActivationEKYC(c.Request.Context(), req, clientInfo(c))
+	if err != nil {
+		writeAuthError(c, err, http.StatusBadRequest)
+		return
+	}
+	response.Success(c, "Verifikasi e-KTP & selfie diterima secara aman", res)
+}
+
 func (h *AuthHandler) CompleteActivation(c *gin.Context) {
 	var req domain.ActivateSetupRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -160,7 +174,48 @@ func (h *AuthHandler) CompleteActivation(c *gin.Context) {
 		writeAuthError(c, err, http.StatusBadRequest)
 		return
 	}
-	response.Success(c, "Aktivasi Mobile Banking Bank DMB berhasil diselesaikan!", res)
+	response.Success(c, "Aktivasi layanan DMB Bank DMB berhasil diselesaikan!", res)
+}
+
+func (h *AuthHandler) RequestOnboardingOTP(c *gin.Context) {
+	var req domain.OnboardingRequestOTPRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "Nomor handphone dan produk tabungan wajib diisi", nil)
+		return
+	}
+	res, err := h.authService.RequestOnboardingOTP(c.Request.Context(), req, clientInfo(c))
+	if err != nil {
+		writeAuthError(c, err, http.StatusBadRequest)
+		return
+	}
+	response.Success(c, "Kode OTP telah dikirimkan ke nomor handphone Anda", res)
+}
+
+func (h *AuthHandler) VerifyOnboardingOTP(c *gin.Context) {
+	var req domain.OnboardingVerifyOTPRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "Sesi dan kode OTP wajib diisi", nil)
+		return
+	}
+	if err := h.authService.VerifyOnboardingOTP(c.Request.Context(), req, clientInfo(c)); err != nil {
+		writeAuthError(c, err, http.StatusBadRequest)
+		return
+	}
+	response.Success(c, "Kode OTP berhasil diverifikasi", gin.H{"verified": true})
+}
+
+func (h *AuthHandler) SubmitNewAccountOnboarding(c *gin.Context) {
+	var req domain.OnboardingSubmitRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "Data pendaftaran pembukaan rekening belum lengkap", nil)
+		return
+	}
+	res, err := h.authService.SubmitNewAccountOnboarding(c.Request.Context(), req, clientInfo(c))
+	if err != nil {
+		writeAuthError(c, err, http.StatusBadRequest)
+		return
+	}
+	response.Success(c, "Jadwal pembukaan rekening berhasil dibuat! Silakan kunjungi kantor Bank DMB sesuai jadwal.", res)
 }
 
 func (h *AuthHandler) RequestForgotPassword(c *gin.Context) {

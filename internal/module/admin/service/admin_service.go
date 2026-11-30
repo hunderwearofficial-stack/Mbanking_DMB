@@ -155,6 +155,9 @@ type AdminService interface {
 
 	ListAllApplications(ctx context.Context, productType string, limit int) ([]model.ProductApplication, error)
 	UpdateApplicationStatus(ctx context.Context, id string, status string, adminNotes string) (*model.ProductApplication, error)
+	ListEkycSubmissions(ctx context.Context, status string, limit int) ([]model.EkycSubmission, error)
+	GetEkycImages(ctx context.Context, id string) (ktpImage string, selfieImage string, err error)
+	ReviewEkycSubmission(ctx context.Context, id, status, reviewedBy, notes string) (*model.EkycSubmission, error)
 }
 
 type adminService struct {
@@ -1373,4 +1376,54 @@ func (s *adminService) UpdateApplicationStatus(ctx context.Context, id string, s
 	s.audit(ctx, "UPDATE_APPLICATION_STATUS", app.FullName+" - "+app.ProductName, "SUCCESS", fmt.Sprintf("Status pengajuan diubah menjadi %s", app.Status))
 	notification.CreateAndPush(ctx, s.repo.DB(), app.UserID, "Update Pengajuan "+app.ProductName, msg, "INFO")
 	return app, nil
+}
+
+func (s *adminService) ListEkycSubmissions(ctx context.Context, status string, limit int) ([]model.EkycSubmission, error) {
+	return s.repo.ListEkycSubmissions(ctx, status, limit)
+}
+
+func (s *adminService) GetEkycImages(ctx context.Context, id string) (string, string, error) {
+	sub, err := s.repo.GetEkycSubmission(ctx, id)
+	if err != nil {
+		return "", "", err
+	}
+	if !sub.HasImages || sub.KtpImageEnc == nil || sub.SelfieImageEnc == nil {
+		return "", "", fmt.Errorf("%w: foto e-KTP & selfie sudah dihapus permanen setelah verifikasi atau melewati masa retensi 24 jam", ErrValidation)
+	}
+	ktpPlain, err := crypto.DecryptString(*sub.KtpImageEnc)
+	if err != nil {
+		return "", "", err
+	}
+	selfiePlain, err := crypto.DecryptString(*sub.SelfieImageEnc)
+	if err != nil {
+		return "", "", err
+	}
+	return ktpPlain, selfiePlain, nil
+}
+
+func (s *adminService) ReviewEkycSubmission(ctx context.Context, id, status, reviewedBy, notes string) (*model.EkycSubmission, error) {
+	status = strings.ToUpper(strings.TrimSpace(status))
+	if status != "APPROVED" && status != "REJECTED" {
+		return nil, fmt.Errorf("%w: status tinjauan e-KYC harus APPROVED atau REJECTED", ErrValidation)
+	}
+	sub, err := s.repo.ReviewEkycSubmission(ctx, id, status, limitLen(reviewedBy, 100), limitLen(notes, 500))
+	if err != nil {
+		if errors.Is(err, repository.ErrApplicationFinalStatus) {
+			return nil, fmt.Errorf("%w: %s", ErrValidation, err.Error())
+		}
+		return nil, err
+	}
+	s.audit(ctx, "EKYC_REVIEW", sub.FullName+" ("+sub.NikMasked+")", "SUCCESS",
+		fmt.Sprintf("e-KYC diputuskan %s; foto e-KTP & selfie dihapus permanen", sub.Status))
+	if strings.TrimSpace(sub.UserID) != "" {
+		msg := "Verifikasi e-KTP & wajah Anda telah disetujui oleh petugas Bank DMB."
+		if sub.Status == "REJECTED" {
+			msg = "Verifikasi e-KTP & wajah Anda perlu ditinjau ulang. Silakan hubungi layanan nasabah Bank DMB."
+			if sub.ReviewNotes != "" {
+				msg += " Catatan: " + sub.ReviewNotes
+			}
+		}
+		notification.CreateAndPush(ctx, s.repo.DB(), sub.UserID, "Hasil Verifikasi Identitas Bank DMB", msg, "SECURITY")
+	}
+	return sub, nil
 }

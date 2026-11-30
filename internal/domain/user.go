@@ -110,6 +110,7 @@ type ActivateVerifyResponse struct {
 	CIFNumber         string `json:"cif_number"`
 	AccountNo         string `json:"account_no"`
 	SuggestedUsername string `json:"suggested_username,omitempty"`
+	IsReactivation    bool   `json:"is_reactivation,omitempty"`
 }
 
 type ActivateOTPRequest struct {
@@ -121,9 +122,73 @@ type ActivateSetupRequest struct {
 	SessionID         string `json:"session_id" binding:"required"`
 	Username          string `json:"username"`
 	Password          string `json:"password" binding:"required"`
-	PIN               string `json:"pin" binding:"required"`
+	PIN               string `json:"pin"`
+	IsReactivation    bool   `json:"is_reactivation"`
 	DeviceID          string `json:"device_id"`
 	TermsAcceptanceID string `json:"terms_acceptance_id"`
+}
+
+type ActivateEKYCRequest struct {
+	SessionID         string `json:"session_id" binding:"required"`
+	DeviceID          string `json:"device_id"`
+	NikOCR            string `json:"nik_ocr"`
+	OcrName           string `json:"ocr_name"`
+	LivenessPassed    bool   `json:"liveness_passed"`
+	LivenessPrompt    string `json:"liveness_prompt"`
+	KtpImageBase64    string `json:"ktp_image_base64" binding:"required"`
+	SelfieImageBase64 string `json:"selfie_image_base64" binding:"required"`
+}
+
+type ActivateEKYCResponse struct {
+	ID        string `json:"id"`
+	Status    string `json:"status"`
+	NikMasked string `json:"nik_masked"`
+	ExpiresAt string `json:"expires_at"`
+}
+
+type OnboardingRequestOTPRequest struct {
+	PhoneNumber string `json:"phone_number" binding:"required"`
+	Email       string `json:"email"`
+	ProductCode string `json:"product_code"`
+	ProductName string `json:"product_name" binding:"required"`
+	DeviceID    string `json:"device_id"`
+}
+
+type OnboardingVerifyOTPRequest struct {
+	SessionID string `json:"session_id" binding:"required"`
+	OTPCode   string `json:"otp_code" binding:"required"`
+}
+
+type OnboardingSubmitRequest struct {
+	SessionID         string `json:"session_id" binding:"required"`
+	DeviceID          string `json:"device_id"`
+	ProductCode       string `json:"product_code"`
+	ProductName       string `json:"product_name" binding:"required"`
+	Email             string `json:"email"`
+	NikOCR            string `json:"nik_ocr" binding:"required"`
+	OcrName           string `json:"ocr_name" binding:"required"`
+	KycJob            string `json:"kyc_job" binding:"required"`
+	KycIncome         string `json:"kyc_income" binding:"required"`
+	KycSource         string `json:"kyc_source" binding:"required"`
+	KycPurpose        string `json:"kyc_purpose" binding:"required"`
+	BranchName        string `json:"branch_name" binding:"required"`
+	VisitDate         string `json:"visit_date" binding:"required"`
+	VisitSlot         string `json:"visit_slot" binding:"required"`
+	LivenessPassed    bool   `json:"liveness_passed"`
+	LivenessPrompt    string `json:"liveness_prompt"`
+	KtpImageBase64    string `json:"ktp_image_base64" binding:"required"`
+	SelfieImageBase64 string `json:"selfie_image_base64" binding:"required"`
+	TermsAcceptanceID string `json:"terms_acceptance_id"`
+}
+
+type OnboardingSubmitResponse struct {
+	ID          string `json:"id"`
+	BookingCode string `json:"booking_code"`
+	Status      string `json:"status"`
+	ProductName string `json:"product_name"`
+	BranchName  string `json:"branch_name"`
+	VisitDate   string `json:"visit_date"`
+	VisitSlot   string `json:"visit_slot"`
 }
 
 type RefreshTokenRequest struct {

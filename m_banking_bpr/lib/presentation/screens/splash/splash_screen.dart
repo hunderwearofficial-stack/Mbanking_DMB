@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/content/app_content.dart';
 import '../../../core/security/security_hardening_service.dart';
@@ -14,13 +15,14 @@ import '../../../core/services/terms_consent_store.dart';
 import '../../blocs/auth/auth_cubit.dart';
 import '../../blocs/auth/auth_state.dart';
 import '../../widgets/app_loading_overlay.dart';
+import '../auth/login_screen.dart';
 import '../home/home_screen.dart';
 import '../onboarding/onboarding_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
-  static const String hasSeenOnboardingKey = 'has_seen_onboarding';
+  static const String hasSeenOnboardingKey = 'dmb_onboarding_done';
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -28,6 +30,7 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  bool _onboardingDone = false;
   bool _canNavigate = false;
   bool _hasNavigated = false;
   bool _isCheckingMaintenance = false;
@@ -71,6 +74,11 @@ class _SplashScreenState extends State<SplashScreen>
 
     try {
       await TermsConsentStore.instance.restore();
+    } catch (_) {}
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _onboardingDone = prefs.getBool(SplashScreen.hasSeenOnboardingKey) ?? false;
     } catch (_) {}
 
     try {
@@ -203,7 +211,7 @@ class _SplashScreenState extends State<SplashScreen>
 
     final Widget destination = state is AuthAuthenticated
         ? const HomeScreen()
-        : const OnboardingScreen();
+        : (_onboardingDone ? const LoginScreen() : const OnboardingScreen());
 
     final rootWarning = _rootResult;
     Navigator.of(context).pushReplacement(

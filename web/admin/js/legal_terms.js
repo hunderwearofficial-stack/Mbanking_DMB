@@ -85,9 +85,9 @@ async function loadTermsVersions() {
     const actions = [];
     if (v.status === 'DRAFT') {
       if (canMutate) {
-        actions.push(`<label class="px-2.5 py-1 rounded-lg bg-[#0A2A66] text-white font-bold hover:bg-[#0D3882] cursor-pointer inline-flex items-center gap-1">Unggah PDF Draf<input type="file" accept="application/pdf,.pdf" class="hidden" onchange="uploadTermsPdf(${id}, this)"></label>`);
-        actions.push(`<button type="button" onclick="openTermsEditor(${id})" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold hover:bg-slate-50">Ubah Persetujuan / Isi</button>`);
-        actions.push(`<button type="button" onclick="generateTermsPdf(${id})" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold hover:bg-slate-50">Buat PDF Otomatis</button>`);
+        actions.push(`<button type="button" onclick="openTermsEditor(${id})" class="px-2.5 py-1 rounded-lg bg-[#0A2A66] text-white font-bold hover:bg-[#0D3882]">Ubah Teks &amp; Persetujuan</button>`);
+        actions.push(`<button type="button" onclick="generateTermsPdf(${id})" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold hover:bg-slate-50">Finalisasi Draf</button>`);
+        actions.push(`<label class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 cursor-pointer inline-flex items-center gap-1">Unggah Arsip PDF<input type="file" accept="application/pdf,.pdf" class="hidden" onchange="uploadTermsPdf(${id}, this)"></label>`);
       }
       if (v.draft_pdf_sha256) {
         actions.push(`<button type="button" onclick="openTermsPdf(${id}, 'draft')" class="px-2.5 py-1 rounded-lg bg-[#EFF6FF] border border-blue-200 text-[#033172] font-bold hover:bg-blue-100">Unduh PDF Draf</button>`);

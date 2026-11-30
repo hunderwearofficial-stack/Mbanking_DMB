@@ -259,7 +259,7 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
                   _infoRow('Plafon Awal', CurrencyFormatter.formatRupiah(plafon)),
                   _infoRow('Sisa Tagihan', CurrencyFormatter.formatRupiah(sisaTagihan)),
                   if (angsuran != null) _infoRow('Angsuran Berikutnya', CurrencyFormatter.formatRupiah(angsuran)),
-                  _infoRow('Jatuh Tempo Berikutnya', _formatDate(_detail['jatuh_tempo_berikutnya'])),
+                  _infoRow('Jatuh Tempo Angsuran Berikutnya', _formatDate(_detail['jatuh_tempo_berikutnya'])),
                   _infoRow('Jatuh Tempo Akhir', _formatDate(_detail['tanggal_jatuh_tempo'])),
                   _infoRow('Tenor', '${_detail['jangka_waktu'] ?? '-'} ${_detail['satuan_waktu'] ?? 'bulan'}'),
                   _infoRow('Suku Bunga', '${_detail['suku_bunga_tahunan'] ?? '-'}% p.a. (${_detail['metode_bunga'] ?? '-'})'),

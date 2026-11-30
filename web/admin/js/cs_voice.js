@@ -1,0 +1,429 @@
+// Multi-operator WebRTC CS Voice Call + Mixed Audio Recorder + Call History
+let csVoicePeer = null;
+let csVoiceLocalStream = null;
+let csVoiceActiveCallId = null;
+let csVoiceLastEndedCallId = null;
+let csVoiceNextCandIdx = 0;
+let csVoiceMuted = false;
+let csVoiceQueueTimer = null;
+let csVoicePollTimer = null;
+let csVoiceLastRingAt = 0;
+
+// Recording state
+let csVoiceRecorder = null;
+let csVoiceRecordedChunks = [];
+let csVoiceMixCtx = null;
+
+function playCsRingtoneOnce() {
+  const now = Date.now();
+  if (now - csVoiceLastRingAt < 2800) return;
+  csVoiceLastRingAt = now;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(660, ctx.currentTime);
+    osc.frequency.setValueAtTime(880, ctx.currentTime + 0.14);
+    gain.gain.setValueAtTime(0.06, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.36);
+  } catch (_) {}
+}
+
+function startCsVoiceQueuePolling() {
+  if (csVoiceQueueTimer) return;
+  pollCsVoiceQueue();
+  csVoiceQueueTimer = setInterval(pollCsVoiceQueue, 2500);
+}
+
+function updateCsFloatingPopup(calls, iceServers) {
+  const box = document.getElementById('csVoiceFloatingPopup');
+  const badgeEl = document.getElementById('csVoiceFloatBadge');
+  const callerEl = document.getElementById('csVoiceFloatCaller');
+  const metaEl = document.getElementById('csVoiceFloatMeta');
+  const actionsEl = document.getElementById('csVoiceFloatActions');
+  const navBadge = document.getElementById('navCsCallsBadge');
+  const ringingCalls = calls.filter((c) => c.status === 'RINGING');
+
+  if (navBadge) {
+    if (ringingCalls.length > 0) {
+      navBadge.textContent = String(ringingCalls.length);
+      navBadge.classList.remove('hidden');
+    } else {
+      navBadge.classList.add('hidden');
+    }
+  }
+  if (!box || !badgeEl || !callerEl || !metaEl || !actionsEl) return;
+
+  if (csVoiceActiveCallId) {
+    const activeCall = calls.find((c) => c.id === csVoiceActiveCallId);
+    box.classList.remove('hidden');
+    badgeEl.textContent = 'PANGGILAN AKTIF';
+    badgeEl.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-700';
+    callerEl.textContent = activeCall ? (activeCall.customer_name || 'Nasabah Bank DMB') : 'Nasabah Bank DMB';
+    metaEl.textContent = ringingCalls.length > 0 ? `Merekam • ${ringingCalls.length} antrian menunggu` : 'Terhubung & merekam audio';
+    actionsEl.innerHTML = `
+      <button type="button" onclick="switchTab('cs-calls')" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">Buka</button>
+      <button type="button" onclick="toggleCsVoiceMute()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">${csVoiceMuted ? 'Unmute' : 'Mute'}</button>
+      <button type="button" onclick="endCsVoiceCall()" class="flex-1 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Akhiri</button>
+    `;
+    return;
+  }
+
+  if (ringingCalls.length > 0) {
+    const first = ringingCalls[0];
+    playCsRingtoneOnce();
+    box.classList.remove('hidden');
+    badgeEl.textContent = ringingCalls.length > 1 ? `PANGGILAN MASUK (${ringingCalls.length} ANTRIAN)` : 'PANGGILAN MASUK';
+    badgeEl.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-700 animate-pulse';
+    callerEl.textContent = first.customer_name || 'Nasabah Bank DMB';
+    metaEl.textContent = `CIF: ${first.customer_cif || '-'} • Antrian #1`;
+    actionsEl.innerHTML = `
+      <button type="button" onclick='acceptCsVoiceCall("${esc(first.id)}", ${JSON.stringify(iceServers)})' class="flex-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Terima</button>
+      <button type="button" onclick="rejectCsVoiceCall('${esc(first.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">Tolak</button>
+    `;
+    return;
+  }
+
+  box.classList.add('hidden');
+}
+
+async function pollCsVoiceQueue() {
+  if (!localStorage.getItem('admin_token')) return;
+  try {
+    const { ok, json } = await safeFetch('/admin/cs/calls', { headers: getAuthHeaders() });
+    if (!ok || !json) return;
+    const calls = Array.isArray(json.calls) ? json.calls : [];
+    const iceServers = Array.isArray(json.ice_servers) ? json.ice_servers : [{ urls: ['stun:stun.l.google.com:19302'] }];
+    updateCsFloatingPopup(calls, iceServers);
+
+    const queueEl = document.getElementById('csVoiceQueue');
+    if (!queueEl) return;
+    if (calls.length === 0) {
+      queueEl.innerHTML = '<div class="text-xs text-slate-400">Belum ada panggilan masuk saat ini.</div>';
+      return;
+    }
+
+    let ringIndex = 0;
+    queueEl.innerHTML = calls.map((c) => {
+      const isMine = csVoiceActiveCallId === c.id;
+      if (c.status === 'RINGING') ringIndex++;
+      const queueLabel = c.status === 'RINGING' ? ` • Antrian #${ringIndex}` : '';
+      const handlerLabel = c.status === 'ACTIVE' && c.answered_by_name ? ` • Ditangani: ${esc(c.answered_by_name)}` : '';
+      return `
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl border ${isMine ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 bg-slate-50'}">
+          <div>
+            <div class="text-xs font-extrabold text-slate-800">${esc(c.customer_name || 'Nasabah Bank DMB')}</div>
+            <div class="text-[11px] text-slate-500">CIF: ${esc(c.customer_cif || '-')} • Status: <span class="font-bold">${esc(c.status)}</span>${queueLabel}${handlerLabel}</div>
+          </div>
+          <div class="flex items-center gap-2">
+            ${c.status === 'RINGING' && !csVoiceActiveCallId ? `<button type="button" onclick='acceptCsVoiceCall("${esc(c.id)}", ${JSON.stringify(iceServers)})' class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Terima</button>` : ''}
+            ${c.status === 'RINGING' && !csVoiceActiveCallId ? `<button type="button" onclick="rejectCsVoiceCall('${esc(c.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">Tolak</button>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (_) {}
+}
+
+function startMixedRecorder(localStream, remoteStream) {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx || typeof MediaRecorder === 'undefined') return;
+    csVoiceMixCtx = new AudioCtx();
+    const dest = csVoiceMixCtx.createMediaStreamDestination();
+    if (localStream && localStream.getAudioTracks().length > 0) {
+      csVoiceMixCtx.createMediaStreamSource(localStream).connect(dest);
+    }
+    if (remoteStream && remoteStream.getAudioTracks().length > 0) {
+      csVoiceMixCtx.createMediaStreamSource(remoteStream).connect(dest);
+    }
+    csVoiceRecordedChunks = [];
+    const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : 'audio/webm';
+    csVoiceRecorder = new MediaRecorder(dest.stream, { mimeType: mime });
+    csVoiceRecorder.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) csVoiceRecordedChunks.push(ev.data);
+    };
+    csVoiceRecorder.start(1000);
+    const recBadge = document.getElementById('csVoiceRecBadge');
+    if (recBadge) recBadge.classList.remove('hidden');
+  } catch (_) {}
+}
+
+async function stopAndUploadRecording(callId) {
+  const recBadge = document.getElementById('csVoiceRecBadge');
+  if (recBadge) recBadge.classList.add('hidden');
+  if (!csVoiceRecorder || !callId) return;
+
+  const recorder = csVoiceRecorder;
+  csVoiceRecorder = null;
+
+  await new Promise((resolve) => {
+    recorder.onstop = resolve;
+    try {
+      if (recorder.state !== 'inactive') recorder.stop();
+      else resolve();
+    } catch (_) {
+      resolve();
+    }
+  });
+
+  if (csVoiceMixCtx) {
+    try { await csVoiceMixCtx.close(); } catch (_) {}
+    csVoiceMixCtx = null;
+  }
+
+  if (csVoiceRecordedChunks.length === 0) return;
+  const blob = new Blob(csVoiceRecordedChunks, { type: 'audio/webm' });
+  csVoiceRecordedChunks = [];
+
+  try {
+    const fd = new FormData();
+    fd.append('recording', blob, `${callId}.webm`);
+    await fetch(`${API_BASE}/admin/cs/calls/${encodeURIComponent(callId)}/recording`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: fd,
+    });
+    loadCsVoiceHistory();
+  } catch (_) {}
+}
+
+async function acceptCsVoiceCall(callId, iceServers) {
+  const statusEl = document.getElementById('csVoiceStatus');
+  const muteBtn = document.getElementById('csVoiceMuteBtn');
+  const endBtn = document.getElementById('csVoiceEndBtn');
+  const noteBox = document.getElementById('csVoiceNoteBox');
+  const noteInput = document.getElementById('csVoiceNoteInput');
+
+  try {
+    if (typeof switchTab === 'function') switchTab('cs-calls');
+    if (statusEl) statusEl.textContent = 'Mengakses mikrofon & menghubungkan panggilan...';
+    csVoiceLocalStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    csVoiceActiveCallId = callId;
+    csVoiceLastEndedCallId = callId;
+    csVoiceNextCandIdx = 0;
+    if (noteInput) noteInput.value = '';
+
+    csVoicePeer = new RTCPeerConnection({ iceServers });
+    csVoiceLocalStream.getTracks().forEach((t) => csVoicePeer.addTrack(t, csVoiceLocalStream));
+
+    csVoicePeer.ontrack = (ev) => {
+      const remoteStream = ev.streams[0];
+      const audioEl = document.getElementById('csVoiceRemoteAudio');
+      if (audioEl && remoteStream) {
+        audioEl.srcObject = remoteStream;
+      }
+      if (!csVoiceRecorder && remoteStream) {
+        startMixedRecorder(csVoiceLocalStream, remoteStream);
+      }
+    };
+
+    csVoicePeer.onicecandidate = async (ev) => {
+      if (ev.candidate && csVoiceActiveCallId) {
+        await safeFetch(`/admin/cs/calls/${encodeURIComponent(csVoiceActiveCallId)}/candidate`, {
+          method: 'POST',
+          headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            candidate: ev.candidate.candidate,
+            sdpMid: ev.candidate.sdpMid || '',
+            sdpMLineIndex: ev.candidate.sdpMLineIndex || 0,
+          }),
+        });
+      }
+    };
+
+    const pollInit = await safeFetch(`/admin/cs/calls/${encodeURIComponent(callId)}/poll?since=0`, { headers: getAuthHeaders() });
+    if (!pollInit.ok || !pollInit.json || !pollInit.json.offer) {
+      throw new Error('Offer panggilan tidak ditemukan');
+    }
+
+    await csVoicePeer.setRemoteDescription(new RTCSessionDescription(pollInit.json.offer));
+    if (Array.isArray(pollInit.json.candidates)) {
+      for (const cand of pollInit.json.candidates) {
+        await csVoicePeer.addIceCandidate(new RTCIceCandidate(cand));
+      }
+      csVoiceNextCandIdx = pollInit.json.next_idx || 0;
+    }
+
+    const answer = await csVoicePeer.createAnswer();
+    await csVoicePeer.setLocalDescription(answer);
+
+    const ansRes = await safeFetch(`/admin/cs/calls/${encodeURIComponent(callId)}/answer`, {
+      method: 'POST',
+      headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ answer: { type: answer.type, sdp: answer.sdp } }),
+    });
+    if (!ansRes.ok) {
+      throw new Error((ansRes.json && ansRes.json.error) || 'Panggilan sudah diangkat operator lain');
+    }
+
+    if (statusEl) statusEl.textContent = 'Panggilan aktif & sedang direkam.';
+    if (muteBtn) muteBtn.classList.remove('hidden');
+    if (endBtn) endBtn.classList.remove('hidden');
+    if (noteBox) noteBox.classList.remove('hidden');
+
+    if (csVoicePollTimer) clearInterval(csVoicePollTimer);
+    csVoicePollTimer = setInterval(pollActiveCsVoiceCall, 900);
+  } catch (e) {
+    if (statusEl) statusEl.textContent = `Gagal menghubungkan panggilan: ${e.message || e}`;
+    await cleanupCsVoiceCall();
+  }
+}
+
+async function pollActiveCsVoiceCall() {
+  if (!csVoiceActiveCallId || !csVoicePeer) return;
+  try {
+    const { ok, json } = await safeFetch(
+      `/admin/cs/calls/${encodeURIComponent(csVoiceActiveCallId)}/poll?since=${csVoiceNextCandIdx}`,
+      { headers: getAuthHeaders() }
+    );
+    if (!ok || !json || json.status === 'ENDED') {
+      const endedId = csVoiceActiveCallId;
+      await cleanupCsVoiceCall();
+      await stopAndUploadRecording(endedId);
+      const statusEl = document.getElementById('csVoiceStatus');
+      if (statusEl) statusEl.textContent = 'Panggilan ditutup oleh nasabah. Silakan lengkapi catatan jawaban lalu klik Simpan Catatan.';
+      loadCsVoiceHistory();
+      return;
+    }
+    if (Array.isArray(json.candidates)) {
+      for (const cand of json.candidates) {
+        await csVoicePeer.addIceCandidate(new RTCIceCandidate(cand));
+      }
+      csVoiceNextCandIdx = json.next_idx || csVoiceNextCandIdx;
+    }
+  } catch (_) {}
+}
+
+async function rejectCsVoiceCall(callId) {
+  await safeFetch(`/admin/cs/calls/${encodeURIComponent(callId)}/end`, {
+    method: 'POST',
+    headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ resolution_note: 'Ditolak oleh operator' }),
+  });
+  pollCsVoiceQueue();
+  loadCsVoiceHistory();
+}
+
+async function endCsVoiceCall() {
+  const id = csVoiceActiveCallId;
+  const noteInput = document.getElementById('csVoiceNoteInput');
+  const note = noteInput ? noteInput.value.trim() : '';
+
+  await cleanupCsVoiceCall();
+  if (id) {
+    await safeFetch(`/admin/cs/calls/${encodeURIComponent(id)}/end`, {
+      method: 'POST',
+      headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ resolution_note: note }),
+    });
+    await stopAndUploadRecording(id);
+  }
+  const statusEl = document.getElementById('csVoiceStatus');
+  if (statusEl) statusEl.textContent = 'Panggilan diakhiri & rekaman tersimpan.';
+  pollCsVoiceQueue();
+  loadCsVoiceHistory();
+}
+
+async function saveCsResolutionNote() {
+  const targetId = csVoiceActiveCallId || csVoiceLastEndedCallId;
+  const noteInput = document.getElementById('csVoiceNoteInput');
+  const note = noteInput ? noteInput.value.trim() : '';
+  if (!targetId || !note) return;
+
+  const { ok } = await safeFetch(`/admin/cs/calls/${encodeURIComponent(targetId)}/note`, {
+    method: 'POST',
+    headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ resolution_note: note }),
+  });
+  if (ok) {
+    const statusEl = document.getElementById('csVoiceStatus');
+    if (statusEl) statusEl.textContent = 'Catatan penyelesaian berhasil disimpan.';
+    loadCsVoiceHistory();
+  }
+}
+
+function toggleCsVoiceMute() {
+  if (!csVoiceLocalStream) return;
+  csVoiceMuted = !csVoiceMuted;
+  csVoiceLocalStream.getAudioTracks().forEach((t) => { t.enabled = !csVoiceMuted; });
+  const muteBtn = document.getElementById('csVoiceMuteBtn');
+  if (muteBtn) muteBtn.textContent = csVoiceMuted ? 'Unmute' : 'Mute';
+}
+
+async function cleanupCsVoiceCall() {
+  if (csVoicePollTimer) { clearInterval(csVoicePollTimer); csVoicePollTimer = null; }
+  if (csVoicePeer) { try { csVoicePeer.close(); } catch (_) {} csVoicePeer = null; }
+  if (csVoiceLocalStream) {
+    csVoiceLocalStream.getTracks().forEach((t) => t.stop());
+    csVoiceLocalStream = null;
+  }
+  csVoiceActiveCallId = null;
+  csVoiceMuted = false;
+  const muteBtn = document.getElementById('csVoiceMuteBtn');
+  const endBtn = document.getElementById('csVoiceEndBtn');
+  if (muteBtn) { muteBtn.classList.add('hidden'); muteBtn.textContent = 'Mute'; }
+  if (endBtn) endBtn.classList.add('hidden');
+}
+
+async function loadCsVoiceHistory() {
+  const tbody = document.getElementById('csVoiceHistoryBody');
+  if (!tbody || !localStorage.getItem('admin_token')) return;
+  try {
+    const { ok, json } = await safeFetch('/admin/cs/calls/history', { headers: getAuthHeaders() });
+    if (!ok || !json) return;
+    const list = Array.isArray(json.history) ? json.history : [];
+    if (list.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Belum ada riwayat panggilan.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map((r) => {
+      const dt = r.started_at ? new Date(r.started_at).toLocaleString('id-ID') : '-';
+      const dur = `${r.duration_seconds || 0} dtk`;
+      const recBtn = r.has_recording
+        ? `<button type="button" onclick="playCsRecording('${esc(r.id)}', '${esc(r.customer_name || 'Nasabah')}')" class="px-2.5 py-1 rounded-lg bg-[#033172] text-white text-[11px] font-bold">Putar</button>`
+        : '<span class="text-slate-400 text-[11px]">Tidak ada</span>';
+      return `
+        <tr>
+          <td class="px-4 py-3 text-slate-600"><div>${esc(dt)}</div><div class="text-[10.5px] text-slate-400">Durasi: ${esc(dur)}</div></td>
+          <td class="px-4 py-3"><div class="font-bold text-slate-800">${esc(r.customer_name || '-')}</div><div class="text-[10.5px] text-slate-500">CIF: ${esc(r.customer_cif || '-')}</div></td>
+          <td class="px-4 py-3 font-semibold text-slate-700">${esc(r.answered_by_name || '-')}</td>
+          <td class="px-4 py-3 font-semibold text-slate-700">${esc(r.closed_by_name || '-')}</td>
+          <td class="px-4 py-3 text-slate-600 max-w-xs">${esc(r.resolution_note || '-')}</td>
+          <td class="px-4 py-3 text-right">${recBtn}</td>
+        </tr>
+      `;
+    }).join('');
+  } catch (_) {}
+}
+
+async function playCsRecording(callId, callerName) {
+  const wrap = document.getElementById('csVoiceAudioPlayerWrap');
+  const label = document.getElementById('csVoiceAudioLabel');
+  const player = document.getElementById('csVoiceHistoryPlayer');
+  if (!wrap || !player) return;
+
+  try {
+    const res = await fetch(`${API_BASE}/admin/cs/calls/${encodeURIComponent(callId)}/recording`, {
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) return;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    wrap.classList.remove('hidden');
+    if (label) label.textContent = `Rekaman: ${callerName}`;
+    player.src = url;
+    player.play();
+  } catch (_) {}
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  startCsVoiceQueuePolling();
+});

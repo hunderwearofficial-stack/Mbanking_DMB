@@ -91,25 +91,25 @@ class _DepositApplicationBottomSheetState extends State<DepositApplicationBottom
     final maxRate = ProductRates.depositoAnnualBps / 100.0;
     return [
       DepositProductOption(
-        name: 'Deposito Berjangka DMB 1 Bulan',
+        name: 'Deposito 1 Bulan',
         tenorMonths: 1,
         ratePercent: (maxRate - 1.25).clamp(2.5, maxRate),
         description: 'Tenor singkat dengan fleksibilitas likuiditas tinggi.',
       ),
       DepositProductOption(
-        name: 'Deposito Berjangka DMB 3 Bulan',
+        name: 'Deposito 3 Bulan',
         tenorMonths: 3,
         ratePercent: (maxRate - 0.75).clamp(3.0, maxRate),
         description: 'Pilihan favorit untuk penempatan dana jangka menengah.',
       ),
       DepositProductOption(
-        name: 'Deposito Berjangka DMB 6 Bulan',
+        name: 'Deposito 6 Bulan',
         tenorMonths: 6,
         ratePercent: (maxRate - 0.25).clamp(3.5, maxRate),
         description: 'Imbal hasil optimal di atas suku bunga rata-rata pasar.',
       ),
       DepositProductOption(
-        name: 'Deposito Berjangka DMB 12 Bulan',
+        name: 'Deposito 12 Bulan',
         tenorMonths: 12,
         ratePercent: maxRate,
         description: 'Imbal hasil tertinggi dengan perlindungan penjaminan LPS.',
@@ -147,25 +147,25 @@ class _DepositApplicationBottomSheetState extends State<DepositApplicationBottom
           setState(() {
             _products = [
               DepositProductOption(
-                name: '$firstName (1 Bulan)',
+                name: 'Deposito 1 Bulan',
                 tenorMonths: 1,
                 ratePercent: (maxRate - 1.25).clamp(2.5, maxRate),
                 description: 'Tenor singkat dengan fleksibilitas likuiditas tinggi.',
               ),
               DepositProductOption(
-                name: '$firstName (3 Bulan)',
+                name: 'Deposito 3 Bulan',
                 tenorMonths: 3,
                 ratePercent: (maxRate - 0.75).clamp(3.0, maxRate),
                 description: 'Pilihan favorit untuk penempatan dana jangka menengah.',
               ),
               DepositProductOption(
-                name: '$firstName (6 Bulan)',
+                name: 'Deposito 6 Bulan',
                 tenorMonths: 6,
                 ratePercent: (maxRate - 0.25).clamp(3.5, maxRate),
                 description: 'Imbal hasil optimal di atas suku bunga rata-rata pasar.',
               ),
               DepositProductOption(
-                name: '$firstName (12 Bulan)',
+                name: 'Deposito 12 Bulan',
                 tenorMonths: 12,
                 ratePercent: maxRate,
                 description: 'Imbal hasil tertinggi dengan perlindungan penjaminan LPS.',

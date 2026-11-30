@@ -31,6 +31,7 @@ import (
 	"mbanking-bpr/internal/ownership"
 	"mbanking-bpr/internal/push"
 	"mbanking-bpr/internal/session"
+	"mbanking-bpr/internal/voicecall"
 	"mbanking-bpr/pkg/logger"
 	"mbanking-bpr/pkg/middleware"
 	"mbanking-bpr/pkg/redis"
@@ -159,6 +160,7 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 	{
 		v1.GET("/banners", rl(60, 60, "public", middleware.ByIP), adminHandler.GetPublicBanners)
 		v1.GET("/config", rl(60, 60, "public", middleware.ByIP), adminHandler.GetPublicConfig)
+		v1.GET("/products", rl(60, 60, "public_products", middleware.ByIP), accHandler.GetProducts)
 		v1.GET("/content", rl(60, 60, "content", middleware.ByIP), contentHandler.Public)
 		v1.GET("/terms/active", rl(60, 60, "terms", middleware.ByIP), termsHandler.Active)
 		v1.GET("/terms/versions/:id/pdf", rl(30, 60, "terms_pdf", middleware.ByIP), termsHandler.PublicPDF)
@@ -172,11 +174,17 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 			authGroup.POST("/device-challenge", rl(20, 60, "devchal_ip", middleware.ByIP), rl(10, 300, "devchal_id", byIdentity), authHandler.DeviceChallenge)
 			authGroup.POST("/activate/verify", otpRL(5, 600, "act_ip", middleware.ByIP), otpRL(3, 900, "act_cif", byCIF), otpRL(3, 900, "act_phone", byIdentity), authHandler.VerifyActivation)
 			authGroup.POST("/activate/otp", otpRL(10, 60, "otp_ip", middleware.ByIP), otpRL(5, 600, "otp_session", bySession), authHandler.VerifyActivationOTP)
+			authGroup.POST("/activate/ekyc", rl(10, 600, "act_ekyc_ip", middleware.ByIP), authHandler.SubmitActivationEKYC)
 			authGroup.POST("/activate/setup", rl(10, 60, "setup_ip", middleware.ByIP), authHandler.CompleteActivation)
+			authGroup.POST("/onboarding/request-otp", otpRL(5, 600, "onb_ip", middleware.ByIP), otpRL(3, 900, "onb_phone", byIdentity), authHandler.RequestOnboardingOTP)
+			authGroup.POST("/onboarding/verify-otp", otpRL(10, 60, "otp_ip", middleware.ByIP), otpRL(5, 600, "otp_session", bySession), authHandler.VerifyOnboardingOTP)
+			authGroup.POST("/onboarding/submit", rl(10, 600, "onb_sub_ip", middleware.ByIP), authHandler.SubmitNewAccountOnboarding)
 			authGroup.POST("/forgot-password/request", otpRL(5, 600, "fp_ip", middleware.ByIP), otpRL(3, 900, "fp_phone", byIdentity), authHandler.RequestForgotPassword)
 			authGroup.POST("/forgot-password/otp", otpRL(10, 60, "otp_ip", middleware.ByIP), otpRL(5, 600, "otp_session", bySession), authHandler.VerifyForgotPasswordOTP)
 			authGroup.POST("/forgot-password/reset", rl(10, 60, "setup_ip", middleware.ByIP), authHandler.ResetForgotPassword)
 		}
+
+		voiceHub := voicecall.NewHubWithDB(db)
 
 		adminGroup := v1.Group("/admin")
 		{
@@ -200,6 +208,15 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 					CO = model.AdminRoleCompliance
 				)
 				a.POST("/logout", roles(SA, CS, MK, CO), adminHandler.Logout)
+				a.GET("/cs/calls", roles(SA, CS), voiceHub.AdminListCalls)
+				a.GET("/cs/calls/history", roles(SA, CS, CO), voiceHub.AdminCallHistory)
+				a.POST("/cs/calls/:id/answer", roles(SA, CS), voiceHub.AdminAnswerCall)
+				a.POST("/cs/calls/:id/candidate", roles(SA, CS), voiceHub.AdminAddCandidate)
+				a.GET("/cs/calls/:id/poll", roles(SA, CS), voiceHub.AdminPoll)
+				a.POST("/cs/calls/:id/end", roles(SA, CS), voiceHub.AdminEndCall)
+				a.POST("/cs/calls/:id/note", roles(SA, CS), voiceHub.AdminSaveNote)
+				a.POST("/cs/calls/:id/recording", roles(SA, CS), voiceHub.AdminUploadRecording)
+				a.GET("/cs/calls/:id/recording", roles(SA, CS, CO), voiceHub.AdminGetRecording)
 				a.POST("/change-password", roles(SA, CS, MK, CO), adminHandler.ChangeOwnPassword)
 				a.POST("/users/:id/reset-mfa", roles(SA), adminHandler.ResetAdminMFA)
 				a.GET("/approvals", roles(SA, CO), adminHandler.ListApprovals)
@@ -227,6 +244,9 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 				a.GET("/push/campaigns/:id/deliveries", roles(SA, MK, CO), pushHandler.Deliveries)
 				a.GET("/applications", roles(SA, CS, MK, CO), adminHandler.ListAllApplicationsAdmin)
 				a.PUT("/applications/:id/status", roles(SA, CS, MK), adminHandler.UpdateApplicationStatusAdmin)
+				a.GET("/ekyc", roles(SA, CS, CO), adminHandler.ListEkycSubmissionsAdmin)
+				a.GET("/ekyc/:id/images", roles(SA, CS), adminHandler.GetEkycImagesAdmin)
+				a.PUT("/ekyc/:id/review", roles(SA, CS), adminHandler.ReviewEkycSubmissionAdmin)
 				a.GET("/helpdesk/faqs", roles(SA, CS, MK, CO), helpdeskHandler.AdminListFAQs)
 				a.POST("/helpdesk/faqs", roles(SA, CS, MK), helpdeskHandler.AdminCreateFAQ)
 				a.POST("/helpdesk/faqs/import", roles(SA, CS, MK), helpdeskHandler.AdminImportFAQs)
@@ -289,6 +309,10 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 			p.POST("/applications", rl(5, 3600, "applications", middleware.ByUser), customerHandler.CreateProductApplication)
 			p.GET("/helpdesk/faqs", helpdeskHandler.ListActiveFAQs)
 			p.POST("/helpdesk/inquiries", rl(30, 3600, "helpdesk_inquiry", middleware.ByUser), helpdeskHandler.CreateInquiry)
+			p.POST("/cs/call/start", rl(15, 3600, "cs_call_start", middleware.ByUser), voiceHub.CustomerStartCall)
+			p.POST("/cs/call/:id/candidate", voiceHub.CustomerAddCandidate)
+			p.GET("/cs/call/:id/poll", voiceHub.CustomerPoll)
+			p.POST("/cs/call/:id/end", voiceHub.CustomerEndCall)
 
 			acc := p.Group("/account")
 			{

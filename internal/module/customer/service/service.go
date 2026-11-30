@@ -103,6 +103,11 @@ func (s *customerService) CreateProductApplication(ctx context.Context, userID s
 	if name == "" {
 		return nil, fmt.Errorf("%w: nama produk wajib diisi", ErrValidation)
 	}
+	// Pembatasan pengajuan maksimal 2 kali dalam satu hari (di-reset setiap hari WIB).
+	todayCount, countErr := s.repo.CountTodayProductApplications(ctx, user.ID)
+	if countErr == nil && todayCount >= 2 {
+		return nil, fmt.Errorf("%w: batas pengajuan maksimal 2 kali dalam sehari telah tercapai. Silakan ajukan kembali besok", ErrValidation)
+	}
 	app := &model.ProductApplication{
 		UserID: user.ID, CIF: user.CIF, FullName: user.FullName, PhoneNumber: user.PhoneNumber,
 		ProductType: ptype, ProductName: name, Amount: in.Amount, TenorMonths: in.TenorMonths,

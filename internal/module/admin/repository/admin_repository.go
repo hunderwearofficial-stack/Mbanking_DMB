@@ -86,6 +86,9 @@ type AdminRepository interface {
 	ListAuditLogs(ctx context.Context, f AuditLogFilter) ([]model.AuditLog, error)
 	ListAllApplications(ctx context.Context, productType string, limit int) ([]model.ProductApplication, error)
 	UpdateApplicationStatus(ctx context.Context, id string, status string, adminNotes string) (*model.ProductApplication, error)
+	ListEkycSubmissions(ctx context.Context, status string, limit int) ([]model.EkycSubmission, error)
+	GetEkycSubmission(ctx context.Context, id string) (*model.EkycSubmission, error)
+	ReviewEkycSubmission(ctx context.Context, id, status, reviewedBy, notes string) (*model.EkycSubmission, error)
 }
 
 type adminRepository struct {
@@ -736,4 +739,97 @@ func (r *adminRepository) UpdateApplicationStatus(ctx context.Context, id string
 		return nil, err
 	}
 	return &app, nil
+}
+
+func (r *adminRepository) PurgeExpiredEkycImages(ctx context.Context) {
+	db, err := r.q(ctx)
+	if err != nil {
+		return
+	}
+	now := time.Now()
+	_ = db.Model(&model.EkycSubmission{}).
+		Where("expires_at < ? AND (ktp_image_enc IS NOT NULL OR selfie_image_enc IS NOT NULL)", now).
+		Updates(map[string]interface{}{
+			"ktp_image_enc":    nil,
+			"selfie_image_enc": nil,
+			"images_purged_at": now,
+			"updated_at":       now,
+		}).Error
+}
+
+func (r *adminRepository) ListEkycSubmissions(ctx context.Context, status string, limit int) ([]model.EkycSubmission, error) {
+	r.PurgeExpiredEkycImages(ctx)
+	db, err := r.q(ctx)
+	if err != nil {
+		return nil, err
+	}
+	limit = clampLimit(limit, 50, 200)
+	var list []model.EkycSubmission
+	q := db.Order("created_at DESC").Limit(limit)
+	st := strings.ToUpper(strings.TrimSpace(status))
+	if st != "" && st != "ALL" {
+		q = q.Where("status = ?", st)
+	}
+	if err := q.Find(&list).Error; err != nil {
+		return nil, err
+	}
+	for i := range list {
+		list[i].HasImages = list[i].KtpImageEnc != nil && *list[i].KtpImageEnc != "" &&
+			list[i].SelfieImageEnc != nil && *list[i].SelfieImageEnc != ""
+	}
+	return list, nil
+}
+
+func (r *adminRepository) GetEkycSubmission(ctx context.Context, id string) (*model.EkycSubmission, error) {
+	r.PurgeExpiredEkycImages(ctx)
+	db, err := r.q(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var sub model.EkycSubmission
+	if err := db.Where("id = ?", id).First(&sub).Error; err != nil {
+		return nil, err
+	}
+	sub.HasImages = sub.KtpImageEnc != nil && *sub.KtpImageEnc != "" &&
+		sub.SelfieImageEnc != nil && *sub.SelfieImageEnc != ""
+	return &sub, nil
+}
+
+func (r *adminRepository) ReviewEkycSubmission(ctx context.Context, id, status, reviewedBy, notes string) (*model.EkycSubmission, error) {
+	db, err := r.q(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var sub model.EkycSubmission
+	if err := db.Where("id = ?", id).First(&sub).Error; err != nil {
+		return nil, err
+	}
+	existing := strings.ToUpper(strings.TrimSpace(sub.Status))
+	if existing == "APPROVED" || existing == "REJECTED" {
+		return nil, ErrApplicationFinalStatus
+	}
+	now := time.Now()
+	sub.Status = strings.ToUpper(strings.TrimSpace(status))
+	sub.ReviewedBy = reviewedBy
+	sub.ReviewedAt = &now
+	sub.ReviewNotes = notes
+	// Permanently purge KTP and selfie images immediately after CS review.
+	sub.KtpImageEnc = nil
+	sub.SelfieImageEnc = nil
+	sub.ImagesPurgedAt = &now
+	sub.UpdatedAt = now
+	if err := db.Model(&sub).Updates(map[string]interface{}{
+		"status":           sub.Status,
+		"reviewed_by":      sub.ReviewedBy,
+		"reviewed_at":      sub.ReviewedAt,
+		"review_notes":     sub.ReviewNotes,
+		"ktp_image_enc":    nil,
+		"selfie_image_enc": nil,
+		"images_purged_at": sub.ImagesPurgedAt,
+		"updated_at":       sub.UpdatedAt,
+	}).Error; err != nil {
+		return nil, err
+	}
+	sub.HasImages = false
+	return &sub, nil
 }

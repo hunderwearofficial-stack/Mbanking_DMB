@@ -447,7 +447,7 @@ class _LoanScreenState extends State<LoanScreen> {
                   _buildDetailRow('Sisa Pokok (Baki Debet)', CurrencyFormatter.formatRupiah(bakiDebet), isBold: true),
                   _buildDetailRow('Pokok Terbayar', CurrencyFormatter.formatRupiah(pokokTerbayar)),
                   if (rate != null) _buildDetailRow('Suku Bunga', rate),
-                  if (jatuhTempo != '-') _buildDetailRow('Tanggal Jatuh Tempo', jatuhTempo),
+                  if (jatuhTempo != '-') _buildDetailRow('Jatuh Tempo Angsuran Berikutnya', jatuhTempo),
                   _buildDetailRow('Status Kolektibilitas', kolLabel, isGreen: isLancar),
 
                   const SizedBox(height: 22),
@@ -748,40 +748,6 @@ class _LoanScreenState extends State<LoanScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          '${_loans.length} Fasilitas Aktif • $bankName',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: GoogleFonts.plusJakartaSans(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                            color: Colors.white.withOpacity(0.82),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white.withOpacity(0.16),
-                                          borderRadius: BorderRadius.circular(6),
-                                        ),
-                                        child: Text(
-                                          'DIAWASI OJK',
-                                          style: GoogleFonts.plusJakartaSans(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w800,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 14),
                                   Text(
                                     'Sisa pokok',
                                     style: GoogleFonts.plusJakartaSans(
@@ -1106,7 +1072,16 @@ class _LoanScreenState extends State<LoanScreen> {
                   width: double.infinity,
                   height: 52,
                   child: ElevatedButton.icon(
-                    onPressed: () => LoanApplicationBottomSheet.show(context, onSuccess: _fetchLoanData),
+                    onPressed: () {
+                      final primaryName = _loans.isNotEmpty
+                          ? (_loans.first['nama_produk'] ?? _loans.first['jenis_kredit'] ?? '').toString().trim()
+                          : '';
+                      LoanApplicationBottomSheet.show(
+                        context,
+                        onSuccess: _fetchLoanData,
+                        initialProductName: primaryName.isNotEmpty ? primaryName : null,
+                      );
+                    },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF033172),
                       foregroundColor: Colors.white,

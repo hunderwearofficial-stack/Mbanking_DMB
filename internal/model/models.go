@@ -399,3 +399,43 @@ type HelpdeskInquiry struct {
 	Status       string    `json:"status" gorm:"type:varchar(20);default:'OPEN'"`
 	CreatedAt    time.Time `json:"created_at" gorm:"autoCreateTime;index"`
 }
+
+// EkycSubmission stores temporary encrypted e-KTP and selfie liveness images
+// during Assisted e-KYC review. KtpImageEnc and SelfieImageEnc are permanently
+// wiped (set to nil) as soon as CS approves or rejects, or after ExpiresAt.
+type EkycSubmission struct {
+	ID             string                 `json:"id" gorm:"primaryKey;type:uuid"`
+	SessionID      string                 `json:"session_id" gorm:"type:varchar(64);uniqueIndex;not null"`
+	SubmissionType string                 `json:"submission_type" gorm:"type:varchar(24);default:'ACTIVATION'"` // ACTIVATION | NEW_ACCOUNT
+	BookingCode    string                 `json:"booking_code" gorm:"type:varchar(32)"`
+	ProductCode    string                 `json:"product_code" gorm:"type:varchar(32)"`
+	ProductName    string                 `json:"product_name" gorm:"type:varchar(120)"`
+	BranchName     string                 `json:"branch_name" gorm:"type:varchar(120)"`
+	VisitDate      string                 `json:"visit_date" gorm:"type:varchar(32)"`
+	VisitSlot      string                 `json:"visit_slot" gorm:"type:varchar(48)"`
+	Email          string                 `json:"email" gorm:"type:varchar(120)"`
+	KycJob         string                 `json:"kyc_job" gorm:"type:varchar(80)"`
+	KycIncome      string                 `json:"kyc_income" gorm:"type:varchar(80)"`
+	KycSource      string                 `json:"kyc_source" gorm:"type:varchar(80)"`
+	KycPurpose     string                 `json:"kyc_purpose" gorm:"type:varchar(120)"`
+	UserID         string                 `json:"user_id" gorm:"type:varchar(60);index"`
+	CIF            string                `json:"cif" gorm:"type:varchar(30)"`
+	FullName       string                `json:"full_name" gorm:"type:varchar(100);not null"`
+	PhoneNumber    string                `json:"phone_number" gorm:"type:varchar(30);not null"`
+	NikOcrEnc      crypto.EncryptedString `json:"-" gorm:"column:nik_ocr_enc;type:text"`
+	NikMasked      string                `json:"nik_masked" gorm:"type:varchar(32)"`
+	OcrName        string                `json:"ocr_name" gorm:"type:varchar(120)"`
+	LivenessPassed bool                  `json:"liveness_passed" gorm:"default:false"`
+	LivenessPrompt string                `json:"liveness_prompt" gorm:"type:varchar(64)"`
+	KtpImageEnc    *string               `json:"-" gorm:"column:ktp_image_enc;type:text"`
+	SelfieImageEnc *string               `json:"-" gorm:"column:selfie_image_enc;type:text"`
+	Status         string                `json:"status" gorm:"type:varchar(20);default:'PENDING'"`
+	ReviewedBy     string                `json:"reviewed_by" gorm:"type:varchar(100)"`
+	ReviewedAt     *time.Time            `json:"reviewed_at"`
+	ReviewNotes    string                `json:"review_notes" gorm:"type:varchar(500)"`
+	ImagesPurgedAt *time.Time            `json:"images_purged_at"`
+	ExpiresAt      time.Time             `json:"expires_at"`
+	CreatedAt      time.Time             `json:"created_at" gorm:"autoCreateTime"`
+	UpdatedAt      time.Time             `json:"updated_at" gorm:"autoUpdateTime"`
+	HasImages      bool                  `json:"has_images" gorm:"-"`
+}

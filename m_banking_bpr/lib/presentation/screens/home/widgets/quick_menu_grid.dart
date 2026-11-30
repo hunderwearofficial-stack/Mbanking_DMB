@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../account/balance_summary_screen.dart';
 import '../../deposit/deposit_application_bottom_sheet.dart';
 import '../../deposit/deposit_screen.dart';
+import '../../helpdesk/chatbot_screen.dart';
 import '../../loan/loan_application_bottom_sheet.dart';
 import '../../loan/loan_schedule_list_screen.dart';
 import '../../loan/loan_screen.dart';
@@ -9,6 +10,8 @@ import '../../mutation/mutation_screen.dart';
 import '../../product/application_status_screen.dart';
 import '../../product/apply_hub_screen.dart';
 import '../../product/product_catalog_screen.dart';
+import '../../product/simulation_screen.dart';
+import '../../profile/company_profile_screen.dart';
 
 /// 4-column clean banking quick menu grid with duotone fintech icons
 /// matching Bank DMB brand palette.
@@ -23,6 +26,9 @@ enum _DmbMenuIconType {
   status,
   attendance,
   catalog,
+  bank,
+  simulation,
+  chatbot,
 }
 
 class FigmaMenuGrid extends StatelessWidget {
@@ -105,21 +111,79 @@ class FigmaMenuGrid extends StatelessWidget {
           MaterialPageRoute(builder: (_) => const ProductCatalogScreen()),
         ),
       ),
+      (
+        label: 'Simulasi\nKredit/Dep.',
+        iconType: _DmbMenuIconType.simulation,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const SimulationScreen()),
+        ),
+      ),
+      (
+        label: 'Menu\nDMB',
+        iconType: _DmbMenuIconType.bank,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const CompanyProfileScreen()),
+        ),
+      ),
+      (
+        label: 'Asisten\nDMB',
+        iconType: _DmbMenuIconType.chatbot,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const ChatbotScreen()),
+        ),
+      ),
     ];
+
+    final overflowItems = items.sublist(7);
+    final primaryItems = items.take(7).toList();
 
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       padding: EdgeInsets.zero,
-      itemCount: items.length,
+      itemCount: primaryItems.length + 1,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 4,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 8,
-        mainAxisExtent: 88,
+        mainAxisSpacing: 14,
+        crossAxisSpacing: 10,
+        mainAxisExtent: 84,
       ),
       itemBuilder: (_, index) {
-        final item = items[index];
+        if (index == primaryItems.length) {
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _showMoreMenusSheet(context, overflowItems),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 50,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF6FF),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Center(
+                    child: Icon(Icons.grid_view_rounded, color: _navy, size: 22),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Semua Menu',
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: _navy,
+                    height: 1.18,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+        final item = primaryItems[index];
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: item.onTap,
@@ -127,24 +191,16 @@ class FigmaMenuGrid extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 52,
-                height: 52,
+                width: 50,
+                height: 50,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFAFCFF),
+                  color: const Color(0xFFF4F8FF),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFEBF1F8)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: _navy.withValues(alpha: 0.06),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
                 ),
                 child: Center(
                   child: SizedBox(
-                    width: 26,
-                    height: 26,
+                    width: 24,
+                    height: 24,
                     child: CustomPaint(
                       painter: _DuotoneMenuIconPainter(
                         type: item.iconType,
@@ -172,6 +228,105 @@ class FigmaMenuGrid extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  void _showMoreMenusSheet(
+    BuildContext context,
+    List<({String label, _DmbMenuIconType iconType, VoidCallback onTap})> overflowItems,
+  ) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE2E8F0),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Semua Menu',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+              ),
+              const SizedBox(height: 16),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: overflowItems.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  mainAxisSpacing: 14,
+                  crossAxisSpacing: 10,
+                  mainAxisExtent: 90,
+                ),
+                itemBuilder: (_, idx) {
+                  final item = overflowItems[idx];
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      Navigator.of(sheetCtx).pop();
+                      item.onTap();
+                    },
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 52,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF4F8FF),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Center(
+                            child: SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CustomPaint(
+                                painter: _DuotoneMenuIconPainter(
+                                  type: item.iconType,
+                                  strokeColor: _navy,
+                                  fillColor: _skyFill,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          item.label,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF0F172A),
+                            height: 1.2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -359,6 +514,45 @@ class _DuotoneMenuIconPainter extends CustomPainter {
         canvas.drawRRect(r2, stroke);
         canvas.drawRRect(r3, stroke);
         canvas.drawRRect(r4, stroke);
+        break;
+
+      case _DmbMenuIconType.bank:
+        final roof = Path()
+          ..moveTo(w * 0.12, h * 0.38)
+          ..lineTo(w * 0.50, h * 0.14)
+          ..lineTo(w * 0.88, h * 0.38)
+          ..close();
+        canvas.drawPath(roof, fill);
+        canvas.drawPath(roof, stroke);
+        canvas.drawRect(Rect.fromLTWH(w * 0.22, h * 0.46, w * 0.56, h * 0.32), fill);
+        canvas.drawLine(Offset(w * 0.26, h * 0.42), Offset(w * 0.26, h * 0.78), stroke);
+        canvas.drawLine(Offset(w * 0.50, h * 0.42), Offset(w * 0.50, h * 0.78), stroke);
+        canvas.drawLine(Offset(w * 0.74, h * 0.42), Offset(w * 0.74, h * 0.78), stroke);
+        canvas.drawLine(Offset(w * 0.14, h * 0.84), Offset(w * 0.86, h * 0.84), stroke);
+        break;
+
+      case _DmbMenuIconType.simulation:
+        final calc = RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.20, h * 0.14, w * 0.60, h * 0.72), const Radius.circular(5));
+        canvas.drawRRect(calc, fill);
+        canvas.drawRRect(calc, stroke);
+        canvas.drawRect(Rect.fromLTWH(w * 0.30, h * 0.24, w * 0.40, h * 0.14), stroke);
+        canvas.drawCircle(Offset(w * 0.36, h * 0.54), 1.6, stroke);
+        canvas.drawCircle(Offset(w * 0.50, h * 0.54), 1.6, stroke);
+        canvas.drawCircle(Offset(w * 0.64, h * 0.54), 1.6, stroke);
+        canvas.drawCircle(Offset(w * 0.36, h * 0.70), 1.6, stroke);
+        canvas.drawCircle(Offset(w * 0.50, h * 0.70), 1.6, stroke);
+        canvas.drawCircle(Offset(w * 0.64, h * 0.70), 1.6, stroke);
+        break;
+
+      case _DmbMenuIconType.chatbot:
+        final bubble = RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.14, h * 0.18, w * 0.72, h * 0.54), const Radius.circular(6));
+        canvas.drawRRect(bubble, fill);
+        canvas.drawRRect(bubble, stroke);
+        canvas.drawLine(Offset(w * 0.32, h * 0.72), Offset(w * 0.24, h * 0.86), stroke);
+        canvas.drawLine(Offset(w * 0.24, h * 0.86), Offset(w * 0.48, h * 0.72), stroke);
+        canvas.drawCircle(Offset(w * 0.38, h * 0.45), 1.6, stroke);
+        canvas.drawCircle(Offset(w * 0.50, h * 0.45), 1.6, stroke);
+        canvas.drawCircle(Offset(w * 0.62, h * 0.45), 1.6, stroke);
         break;
     }
   }

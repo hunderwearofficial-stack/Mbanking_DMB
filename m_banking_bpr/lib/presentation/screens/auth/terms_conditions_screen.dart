@@ -76,37 +76,16 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
     });
     try {
       final doc = await _repo.fetchActive();
-      final bytes = await _repo.fetchPdf(doc);
-      final pages = <Uint8List>[];
-      if (widget.pdfViewBuilder == null) {
-        final pdfDoc = await PdfDocument.openData(bytes);
-        try {
-          for (var i = 1; i <= pdfDoc.pagesCount; i++) {
-            final page = await pdfDoc.getPage(i);
-            try {
-              final img = await page.render(
-                width: page.width * 2,
-                height: page.height * 2,
-                format: PdfPageImageFormat.png,
-                backgroundColor: '#FFFFFF',
-              );
-              if (img != null) {
-                pages.add(img.bytes);
-              }
-            } finally {
-              await page.close();
-            }
-          }
-        } finally {
-          await pdfDoc.close();
-        }
+      Uint8List? bytes;
+      if (widget.pdfViewBuilder != null) {
+        bytes = await _repo.fetchPdf(doc);
       }
       if (!mounted) return;
       setState(() {
         _doc = doc;
         _pdfBytes = bytes;
-        _renderedPages = pages;
-        _pdfReady = widget.pdfViewBuilder == null ? pages.isNotEmpty : false;
+        _renderedPages = const [];
+        _pdfReady = widget.pdfViewBuilder == null ? true : false;
         _checks = List<bool>.filled(doc.consentStatements.length, false);
         _loading = false;
       });
@@ -161,10 +140,6 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
         acceptanceId: acceptanceId,
         versionId: doc.versionId,
       );
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setBool(SplashScreen.hasSeenOnboardingKey, true);
-      } catch (_) {}
       if (!mounted) return;
       if (widget.onAccepted != null) {
         setState(() => _submitting = false);
@@ -293,7 +268,11 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    _buildPdfArea(context),
+                    _buildTextTermsSection(),
+                    if (widget.pdfViewBuilder != null) ...[
+                      const SizedBox(height: 12),
+                      _buildPdfArea(context),
+                    ],
                     if (!widget.readOnly && doc != null)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
@@ -417,6 +396,179 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildTextTermsSection() {
+    Widget metaRow(String label, String value) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 112,
+              child: Text(
+                label,
+                style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.4),
+              ),
+            ),
+            const Text(': ', style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+            Expanded(
+              child: Text(
+                value,
+                style: const TextStyle(fontSize: 12.5, color: AppColors.titleDark, height: 1.4),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    Widget sectionHeading(String text) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 16, bottom: 8),
+        child: Text(
+          text,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF0E7490),
+          ),
+        ),
+      );
+    }
+
+    Widget numberedItem(String numLabel, String text) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 22,
+              child: Text(
+                numLabel,
+                style: const TextStyle(fontSize: 12.5, color: AppColors.titleDark, height: 1.45),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                text,
+                style: const TextStyle(fontSize: 12.5, color: AppColors.titleDark, height: 1.45),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    Widget letterItem(String letter, String text) {
+      return Padding(
+        padding: const EdgeInsets.only(left: 22, bottom: 5),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 20,
+              child: Text(
+                letter,
+                style: const TextStyle(fontSize: 12.5, color: AppColors.titleDark, height: 1.4),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                text,
+                style: const TextStyle(fontSize: 12.5, color: AppColors.titleDark, height: 1.4),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Center(
+            child: Text(
+              'Ringkasan Informasi Produk dan Layanan (RIPLAY) Versi Personal',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF0E7490),
+                height: 1.35,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          metaRow('Nama Penerbit', 'PT BPR Dana Mitra Bersama (Bank DMB)'),
+          metaRow('Nama Produk', 'DMB Mobile'),
+          metaRow('Jenis Produk', 'Mobile Banking'),
+          metaRow(
+            'Deskripsi',
+            'Fasilitas layanan perbankan elektronik Bank DMB yang dapat diakses melalui smartphone untuk pemantauan rekening, mutasi, simulasi, dan pengajuan produk.',
+          ),
+
+          sectionHeading('I. Fitur Utama'),
+          numberedItem('1.', 'Informasi & Pengajuan Produk meliputi:'),
+          letterItem('a.', 'Tabungan Bank DMB'),
+          letterItem('b.', 'Deposito Berjangka'),
+          letterItem('c.', 'Fasilitas Kredit / Pinjaman'),
+          letterItem('d.', 'Simulasi Kredit & Simulasi Deposito'),
+          letterItem('e.', 'Informasi Saldo & Mutasi Rekening'),
+
+          sectionHeading('II. Persyaratan & Tata Cara'),
+          numberedItem(
+            '1.',
+            'Pembukaan rekening baru atau aktivasi akun dapat dilakukan oleh Nasabah berusia minimal 17 tahun dan memiliki e-KTP yang sah.',
+          ),
+          numberedItem(
+            '2.',
+            'Nasabah yang telah memiliki rekening Bank DMB dapat langsung melakukan aktivasi melalui aplikasi dengan memasukkan nomor rekening, nomor HP terdaftar, OTP, verifikasi e-KTP, pemindaian wajah (liveness), kata sandi, dan PIN transaksi.',
+          ),
+          numberedItem(
+            '3.',
+            'Calon nasabah yang belum memiliki rekening dapat mengajukan pembukaan rekening melalui aplikasi dan menjadwalkan kunjungan ke kantor cabang dengan membawa e-KTP asli.',
+          ),
+          numberedItem(
+            '4.',
+            'Memiliki nomor handphone aktif dan alamat email yang valid untuk penerimaan kode verifikasi serta notifikasi layanan.',
+          ),
+
+          sectionHeading('III. Keamanan & Ketentuan Layanan'),
+          numberedItem(
+            '1.',
+            'Nasabah wajib menjaga kerahasiaan kata sandi, PIN transaksi, dan kode OTP serta tidak memberitahukannya kepada pihak mana pun termasuk petugas Bank.',
+          ),
+          numberedItem(
+            '2.',
+            'Pengajuan produk kredit, tabungan, dan deposito melalui aplikasi dibatasi maksimal 2 (dua) kali dalam satu hari dan akan di-reset otomatis pada hari berikutnya.',
+          ),
+          numberedItem(
+            '3.',
+            'Bank DMB berizin dan diawasi oleh Otoritas Jasa Keuangan (OJK) serta merupakan peserta penjaminan Lembaga Penjamin Simpanan (LPS).',
+          ),
+
+          sectionHeading('IV. Layanan Informasi & Pengaduan'),
+          const Text(
+            'Nasabah dapat menyampaikan pertanyaan dan/atau pengaduan melalui:',
+            style: TextStyle(fontSize: 12.5, color: AppColors.titleDark, height: 1.45),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            '• Pusat Bantuan & Telepon CS Gratis langsung di dalam aplikasi DMB',
+            style: TextStyle(fontSize: 12.5, color: AppColors.titleDark, height: 1.45),
+          ),
+          const Text(
+            '• Kantor Pusat & Kantor Cabang Resmi Bank DMB terdekat',
+            style: TextStyle(fontSize: 12.5, color: AppColors.titleDark, height: 1.45),
+          ),
+        ],
       ),
     );
   }

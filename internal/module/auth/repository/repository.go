@@ -41,6 +41,8 @@ type AuthRepository interface {
 	IncrementFailedPIN(ctx context.Context, userID string, maxAttempts int) (int, bool, error)
 	ResetFailedPIN(ctx context.Context, userID string) error
 	UpsertCBSUserAndAccount(ctx context.Context, nasabah *domain.CBSNasabahData, bal *domain.BalanceResponse) (*model.User, *model.Account, error)
+	UpsertActivationEKYC(ctx context.Context, sub *model.EkycSubmission) error
+	LinkActivationEKYCUser(ctx context.Context, sessionID, userID, cif, fullName string) error
 }
 
 type authRepository struct {
@@ -491,4 +493,52 @@ func (r *authRepository) UpsertCBSUserAndAccount(ctx context.Context, nasabah *d
 		}
 	}
 	return &user, &acc, nil
+}
+
+func (r *authRepository) UpsertActivationEKYC(ctx context.Context, sub *model.EkycSubmission) error {
+	if r.db == nil {
+		return gorm.ErrInvalidDB
+	}
+	var existing model.EkycSubmission
+	err := r.db.WithContext(ctx).Where("session_id = ?", sub.SessionID).First(&existing).Error
+	if err == nil {
+		return r.db.WithContext(ctx).Model(&existing).Updates(map[string]interface{}{
+			"user_id":          sub.UserID,
+			"cif":              sub.CIF,
+			"full_name":        sub.FullName,
+			"phone_number":     sub.PhoneNumber,
+			"nik_ocr_enc":      sub.NikOcrEnc,
+			"nik_masked":       sub.NikMasked,
+			"ocr_name":         sub.OcrName,
+			"liveness_passed":  sub.LivenessPassed,
+			"liveness_prompt":  sub.LivenessPrompt,
+			"ktp_image_enc":    sub.KtpImageEnc,
+			"selfie_image_enc": sub.SelfieImageEnc,
+			"status":           "PENDING",
+			"images_purged_at": nil,
+			"expires_at":       sub.ExpiresAt,
+			"updated_at":       time.Now(),
+		}).Error
+	}
+	if sub.ID == "" {
+		sub.ID = uuid.NewString()
+	}
+	return r.db.WithContext(ctx).Create(sub).Error
+}
+
+func (r *authRepository) LinkActivationEKYCUser(ctx context.Context, sessionID, userID, cif, fullName string) error {
+	if r.db == nil || strings.TrimSpace(sessionID) == "" {
+		return nil
+	}
+	updates := map[string]interface{}{
+		"user_id":    userID,
+		"updated_at": time.Now(),
+	}
+	if strings.TrimSpace(cif) != "" {
+		updates["cif"] = cif
+	}
+	if strings.TrimSpace(fullName) != "" {
+		updates["full_name"] = fullName
+	}
+	return r.db.WithContext(ctx).Model(&model.EkycSubmission{}).Where("session_id = ?", sessionID).Updates(updates).Error
 }

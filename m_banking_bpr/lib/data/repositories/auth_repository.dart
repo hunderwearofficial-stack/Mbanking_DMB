@@ -242,11 +242,138 @@ class AuthRepository {
     return <String, dynamic>{};
   }
 
+  Future<Map<String, dynamic>> submitActivationEKYC({
+    required String sessionId,
+    required String nikOcr,
+    required String ocrName,
+    required bool livenessPassed,
+    required String livenessPrompt,
+    required String ktpImageBase64,
+    required String selfieImageBase64,
+  }) async {
+    final devId = await secureStorage.getDeviceID();
+    final response = await apiClient.post(
+      ApiEndpoints.activateEkyc,
+      data: {
+        'session_id': sessionId,
+        'device_id': devId,
+        'nik_ocr': nikOcr,
+        'ocr_name': ocrName,
+        'liveness_passed': livenessPassed,
+        'liveness_prompt': livenessPrompt,
+        'ktp_image_base64': ktpImageBase64,
+        'selfie_image_base64': selfieImageBase64,
+      },
+    );
+    if (response is Map<String, dynamic>) {
+      return response;
+    }
+    return <String, dynamic>{};
+  }
+
+  Future<List<Map<String, dynamic>>> getPublicSavingsProducts() async {
+    final response = await apiClient.get(ApiEndpoints.publicProducts);
+    if (response is Map<String, dynamic>) {
+      final tabungan = response['tabungan'];
+      if (tabungan is List) {
+        return tabungan.whereType<Map<String, dynamic>>().toList();
+      }
+    }
+    return <Map<String, dynamic>>[];
+  }
+
+  Future<Map<String, dynamic>> requestOnboardingOtp({
+    required String phoneNumber,
+    required String email,
+    required String productCode,
+    required String productName,
+  }) async {
+    final devId = await secureStorage.getDeviceID();
+    final response = await apiClient.post(
+      ApiEndpoints.onboardingRequestOtp,
+      data: {
+        'phone_number': phoneNumber,
+        'email': email,
+        'product_code': productCode,
+        'product_name': productName,
+        'device_id': devId,
+      },
+    );
+    if (response is Map<String, dynamic>) {
+      return response;
+    }
+    return <String, dynamic>{};
+  }
+
+  Future<void> verifyOnboardingOtp({
+    required String sessionId,
+    required String otpCode,
+  }) async {
+    await apiClient.post(
+      ApiEndpoints.onboardingVerifyOtp,
+      data: {
+        'session_id': sessionId,
+        'otp_code': otpCode,
+      },
+    );
+  }
+
+  Future<Map<String, dynamic>> submitNewAccountOnboarding({
+    required String sessionId,
+    required String productCode,
+    required String productName,
+    required String email,
+    required String nikOcr,
+    required String ocrName,
+    required String kycJob,
+    required String kycIncome,
+    required String kycSource,
+    required String kycPurpose,
+    required String branchName,
+    required String visitDate,
+    required String visitSlot,
+    required bool livenessPassed,
+    required String livenessPrompt,
+    required String ktpImageBase64,
+    required String selfieImageBase64,
+  }) async {
+    final devId = await secureStorage.getDeviceID();
+    final response = await apiClient.post(
+      ApiEndpoints.onboardingSubmit,
+      data: {
+        'session_id': sessionId,
+        'device_id': devId,
+        'product_code': productCode,
+        'product_name': productName,
+        'email': email,
+        'nik_ocr': nikOcr,
+        'ocr_name': ocrName,
+        'kyc_job': kycJob,
+        'kyc_income': kycIncome,
+        'kyc_source': kycSource,
+        'kyc_purpose': kycPurpose,
+        'branch_name': branchName,
+        'visit_date': visitDate,
+        'visit_slot': visitSlot,
+        'liveness_passed': livenessPassed,
+        'liveness_prompt': livenessPrompt,
+        'ktp_image_base64': ktpImageBase64,
+        'selfie_image_base64': selfieImageBase64,
+        'terms_acceptance_id': TermsConsentStore.instance.acceptanceId ?? '',
+      },
+    );
+    if (response is Map<String, dynamic>) {
+      return response;
+    }
+    return <String, dynamic>{};
+  }
+
   Future<AuthResponseModel> completeActivation({
     required String sessionId,
     String username = '',
     required String password,
-    required String pin,
+    String pin = '',
+    bool isReactivation = false,
   }) {
     return AuthSessionLock.instance.run(() async {
       final devId = await secureStorage.getDeviceID();
@@ -255,6 +382,7 @@ class AuthRepository {
         'username': username,
         'password': password,
         'pin': pin,
+        'is_reactivation': isReactivation,
         'device_id': devId,
         'terms_acceptance_id': TermsConsentStore.instance.acceptanceId ?? '',
       });

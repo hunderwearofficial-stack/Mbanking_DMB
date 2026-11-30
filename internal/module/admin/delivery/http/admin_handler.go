@@ -931,3 +931,51 @@ func (h *AdminHandler) UpdateApplicationStatusAdmin(c *gin.Context) {
 	}
 	response.Success(c, "Status pengajuan nasabah berhasil diperbarui", app)
 }
+
+func (h *AdminHandler) ListEkycSubmissionsAdmin(c *gin.Context) {
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "100"))
+	list, err := h.adminService.ListEkycSubmissions(c.Request.Context(), c.DefaultQuery("status", "ALL"), limit)
+	if err != nil {
+		fail(c, err, "Gagal memuat antrean verifikasi e-KYC")
+		return
+	}
+	response.Success(c, "Daftar verifikasi e-KYC berhasil dimuat", list)
+}
+
+func (h *AdminHandler) GetEkycImagesAdmin(c *gin.Context) {
+	ktpImg, selfieImg, err := h.adminService.GetEkycImages(c.Request.Context(), c.Param("id"))
+	if err != nil {
+		fail(c, err, "Foto e-KYC tidak tersedia")
+		return
+	}
+	response.Success(c, "Foto verifikasi e-KYC dimuat sementara", gin.H{
+		"ktp_image":    ktpImg,
+		"selfie_image": selfieImg,
+	})
+}
+
+type ReviewEkycRequest struct {
+	Status      string `json:"status" binding:"required"`
+	ReviewNotes string `json:"review_notes"`
+}
+
+func (h *AdminHandler) ReviewEkycSubmissionAdmin(c *gin.Context) {
+	var req ReviewEkycRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusBadRequest, "Status keputusan e-KYC wajib diisi", "01", nil)
+		return
+	}
+	reviewer := c.GetString("admin_username")
+	if reviewer == "" {
+		reviewer = c.GetString("username")
+	}
+	if reviewer == "" {
+		reviewer = "Petugas CS"
+	}
+	sub, err := h.adminService.ReviewEkycSubmission(c.Request.Context(), c.Param("id"), req.Status, reviewer, req.ReviewNotes)
+	if err != nil {
+		fail(c, err, "Gagal memproses keputusan e-KYC")
+		return
+	}
+	response.Success(c, "Keputusan e-KYC tersimpan & foto telah dihapus permanen", sub)
+}

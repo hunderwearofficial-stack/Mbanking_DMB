@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"crypto/rand"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"math/big"
@@ -20,6 +21,8 @@ import (
 	"mbanking-bpr/internal/notification"
 	"mbanking-bpr/internal/otp"
 	"mbanking-bpr/internal/session"
+	"mbanking-bpr/internal/tilaka"
+	"mbanking-bpr/pkg/crypto"
 	"mbanking-bpr/pkg/logger"
 	"mbanking-bpr/pkg/middleware"
 	"mbanking-bpr/pkg/security"
@@ -61,7 +64,11 @@ type AuthService interface {
 	Logout(ctx context.Context, userID string, client ClientInfo) error
 	VerifyActivation(ctx context.Context, req domain.ActivateVerifyRequest, client ClientInfo) (*domain.ActivateVerifyResponse, error)
 	VerifyActivationOTP(ctx context.Context, req domain.ActivateOTPRequest, client ClientInfo) (*domain.ActivateVerifyResponse, error)
+	SubmitActivationEKYC(ctx context.Context, req domain.ActivateEKYCRequest, client ClientInfo) (*domain.ActivateEKYCResponse, error)
 	CompleteActivation(ctx context.Context, req domain.ActivateSetupRequest, client ClientInfo) (*domain.LoginResponse, error)
+	RequestOnboardingOTP(ctx context.Context, req domain.OnboardingRequestOTPRequest, client ClientInfo) (*domain.ActivateVerifyResponse, error)
+	VerifyOnboardingOTP(ctx context.Context, req domain.OnboardingVerifyOTPRequest, client ClientInfo) error
+	SubmitNewAccountOnboarding(ctx context.Context, req domain.OnboardingSubmitRequest, client ClientInfo) (*domain.OnboardingSubmitResponse, error)
 	RequestForgotPassword(ctx context.Context, req domain.ForgotPasswordRequest, client ClientInfo) (*domain.ActivateVerifyResponse, error)
 	VerifyForgotPasswordOTP(ctx context.Context, req domain.ForgotPasswordVerifyOTPRequest, client ClientInfo) error
 	ResetForgotPassword(ctx context.Context, req domain.ForgotPasswordResetRequest, client ClientInfo) error
@@ -456,10 +463,9 @@ func (s *authService) VerifyActivation(ctx context.Context, req domain.ActivateV
 	}
 
 	const (
-		errAccountNotFound   = "nomor rekening tidak ditemukan. Pastikan nomor rekening tabungan Anda benar"
-		errAlreadyRegistered = "rekening ini sudah terdaftar di layanan Mobile Banking. Silakan langsung masuk atau gunakan menu Lupa Password"
-		errNoPhoneOnFile     = "nomor handphone belum terdaftar pada rekening ini di bank. Silakan hubungi kantor cabang Bank DMB terdekat"
-		errPhoneMismatch     = "nomor handphone tidak sesuai dengan data rekening yang terdaftar di bank"
+		errAccountNotFound = "nomor rekening tidak ditemukan. Pastikan nomor rekening tabungan Anda benar"
+		errNoPhoneOnFile   = "nomor handphone belum terdaftar pada rekening ini di bank. Silakan hubungi kantor cabang Bank DMB terdekat"
+		errPhoneMismatch   = "nomor handphone tidak sesuai dengan data rekening yang terdaftar di bank"
 	)
 
 	var targetUserID string
@@ -472,15 +478,6 @@ func (s *authService) VerifyActivation(ctx context.Context, req domain.ActivateV
 		if regErr != nil || regCheck == nil || strings.TrimSpace(regCheck.CIF) == "" {
 			audit.Record(ctx, s.repo.DB(), "NASABAH", identifier, "", "ACTIVATION_ACCOUNT_NOT_FOUND", maskPhoneNumber(normInputPhone), "WARNING", deviceID, "Aktivasi ditolak: rekening tidak ditemukan di CBS")
 			return nil, errors.New(errAccountNotFound)
-		}
-		if regCheck.Terdaftar {
-			audit.Record(ctx, s.repo.DB(), "NASABAH", regCheck.CIF, "", "ACTIVATION_ALREADY_REGISTERED", maskPhoneNumber(normInputPhone), "WARNING", deviceID, "Aktivasi ditolak: rekening sudah terdaftar di CBS")
-			return nil, errors.New(errAlreadyRegistered)
-		}
-		// L-02: ensure local account is not already active even if CBS flag is out of sync.
-		if existing, fErr := s.repo.FindByCIF(ctx, regCheck.CIF); fErr == nil && existing != nil && existing.PasswordHash != "" {
-			audit.Record(ctx, s.repo.DB(), "NASABAH", existing.ID, existing.FullName, "ACTIVATION_LOCAL_ALREADY_ACTIVE", maskPhoneNumber(normInputPhone), "WARNING", deviceID, "Aktivasi ulang ditolak: akun lokal sudah aktif")
-			return nil, errors.New(errAlreadyRegistered)
 		}
 		cbsPhone := normalizePhone(regCheck.NoHP)
 		if cbsPhone == "" || cbsPhone == "0" {
@@ -512,10 +509,6 @@ func (s *authService) VerifyActivation(ctx context.Context, req domain.ActivateV
 		if u == nil {
 			audit.Record(ctx, s.repo.DB(), "NASABAH", identifier, "", "ACTIVATION_ACCOUNT_NOT_FOUND", maskPhoneNumber(normInputPhone), "WARNING", deviceID, "Aktivasi ditolak: rekening/CIF tidak ditemukan di DB lokal")
 			return nil, errors.New(errAccountNotFound)
-		}
-		if u.PasswordHash != "" {
-			audit.Record(ctx, s.repo.DB(), "NASABAH", u.ID, u.FullName, "ACTIVATION_LOCAL_ALREADY_ACTIVE", maskPhoneNumber(normInputPhone), "WARNING", deviceID, "Aktivasi ulang ditolak: akun lokal sudah aktif")
-			return nil, errors.New(errAlreadyRegistered)
 		}
 		dbPhone := normalizePhone(u.PhoneNumber)
 		if repository.IsPendingPhone(u.PhoneNumber) || dbPhone == "" || dbPhone != normInputPhone {
@@ -590,6 +583,7 @@ func (s *authService) VerifyActivationOTP(ctx context.Context, req domain.Activa
 			res.CIFNumber = user.CIF
 			res.FullName = user.FullName
 			res.SuggestedUsername = s.generateSuggestedUsername(ctx, user.FullName)
+			res.IsReactivation = strings.TrimSpace(user.PasswordHash) != "" && strings.TrimSpace(user.PINHash) != ""
 		}
 	} else if s.cfg.UseLiveCBS() && sess.CIF != "" {
 		if nas, nErr := s.cbsProv.GetCustomerByCIF(ctx, sess.CIF); nErr == nil && nas != nil && strings.TrimSpace(nas.Nama) != "" {
@@ -604,16 +598,240 @@ func (s *authService) VerifyActivationOTP(ctx context.Context, req domain.Activa
 	return res, nil
 }
 
-func (s *authService) CompleteActivation(ctx context.Context, req domain.ActivateSetupRequest, client ClientInfo) (*domain.LoginResponse, error) {
+func stripBase64DataURI(raw string) (string, []byte, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "", nil, errors.New("gambar wajib dilampirkan")
+	}
+	payload := trimmed
+	prefix := "data:image/jpeg;base64,"
+	if idx := strings.Index(trimmed, ";base64,"); idx > 0 {
+		prefix = trimmed[:idx+8]
+		payload = trimmed[idx+8:]
+	}
+	decoded, err := base64.StdEncoding.DecodeString(payload)
+	if err != nil {
+		return "", nil, errors.New("format gambar tidak valid")
+	}
+	const maxImageBytes = 2 * 1024 * 1024
+	if len(decoded) == 0 || len(decoded) > maxImageBytes {
+		return "", nil, errors.New("ukuran gambar e-KYC maksimal 2 MB")
+	}
+	return prefix + payload, decoded, nil
+}
+
+func maskNIKValue(nik string) string {
+	clean := strings.TrimSpace(nik)
+	if len(clean) <= 6 {
+		return clean
+	}
+	return clean[:4] + strings.Repeat("•", len(clean)-8) + clean[len(clean)-4:]
+}
+
+func (s *authService) SubmitActivationEKYC(ctx context.Context, req domain.ActivateEKYCRequest, client ClientInfo) (*domain.ActivateEKYCResponse, error) {
 	deviceID, err := validDevice(firstNonEmpty(client.DeviceID, req.DeviceID))
 	if err != nil {
 		return nil, err
 	}
-	if err := security.ValidateNewPassword(req.Password); err != nil {
+	sess, err := s.otpStore.PeekVerified(ctx, req.SessionID, otp.PurposeActivation, deviceID)
+	if err != nil {
 		return nil, err
 	}
-	pin := strings.TrimSpace(req.PIN)
-	if err := security.ValidateNewPIN(pin); err != nil {
+	ktpDataURI, _, err := stripBase64DataURI(req.KtpImageBase64)
+	if err != nil {
+		return nil, fmt.Errorf("foto e-KTP: %w", err)
+	}
+	selfieDataURI, _, err := stripBase64DataURI(req.SelfieImageBase64)
+	if err != nil {
+		return nil, fmt.Errorf("foto selfie liveness: %w", err)
+	}
+	ktpEnc, err := crypto.EncryptString(ktpDataURI)
+	if err != nil {
+		return nil, ErrServiceUnavailable
+	}
+	selfieEnc, err := crypto.EncryptString(selfieDataURI)
+	if err != nil {
+		return nil, ErrServiceUnavailable
+	}
+	nikClean := strings.TrimSpace(req.NikOCR)
+	nikMasked := maskNIKValue(nikClean)
+	expiresAt := time.Now().Add(24 * time.Hour)
+
+	tilakaClient := tilaka.NewClientFromEnv()
+	tilakaRes, tilakaErr := tilakaClient.VerifyKTPAndSelfie(ctx, tilaka.VerifyRequest{
+		NIK:               nikClean,
+		FullName:          firstNonEmpty(strings.TrimSpace(req.OcrName), strings.TrimSpace(sess.FullName)),
+		KTPImageBase64:    ktpDataURI,
+		SelfieImageBase64: selfieDataURI,
+	})
+	if tilakaErr != nil {
+		logger.GetLogger().Warn("Verifikasi Tilaka/Dukcapil gagal", map[string]interface{}{"error": tilakaErr.Error(), "nik": nikMasked})
+		return nil, tilakaErr
+	}
+	if tilakaClient.IsLive() && tilakaRes != nil && !tilakaRes.DukcapilMatched {
+		return nil, errors.New("data e-KTP dan wajah tidak sesuai dengan data Dukcapil (Tilaka)")
+	}
+
+	sub := &model.EkycSubmission{
+		ID:             uuid.NewString(),
+		SessionID:      req.SessionID,
+		SubmissionType: "ACTIVATION",
+		UserID:         sess.UserID,
+		CIF:            sess.CIF,
+		FullName:       firstNonEmpty(strings.TrimSpace(sess.FullName), strings.TrimSpace(req.OcrName), "Nasabah Bank DMB"),
+		PhoneNumber:    sess.PhoneNumber,
+		NikOcrEnc:      crypto.EncryptedString(nikClean),
+		NikMasked:      nikMasked,
+		OcrName:        strings.TrimSpace(req.OcrName),
+		LivenessPassed: req.LivenessPassed,
+		LivenessPrompt: strings.TrimSpace(req.LivenessPrompt),
+		KtpImageEnc:    &ktpEnc,
+		SelfieImageEnc: &selfieEnc,
+		Status:         "PENDING",
+		ExpiresAt:      expiresAt,
+	}
+	if err := s.repo.UpsertActivationEKYC(ctx, sub); err != nil {
+		logger.GetLogger().Error("Gagal menyimpan e-KYC sementara", map[string]interface{}{"error": err.Error()})
+		return nil, ErrServiceUnavailable
+	}
+	tilakaNote := ""
+	if tilakaRes != nil {
+		tilakaNote = fmt.Sprintf(" [%s ref=%s]", tilakaRes.Provider, tilakaRes.ReferenceID)
+	}
+	audit.Record(ctx, s.repo.DB(), "NASABAH", sess.UserID, sub.FullName, "EKYC_SUBMITTED", nikMasked, "SUCCESS", deviceID, "Foto e-KTP dan selfie liveness dikirim terenkripsi untuk verifikasi CS"+tilakaNote)
+	return &domain.ActivateEKYCResponse{
+		ID:        sub.ID,
+		Status:    sub.Status,
+		NikMasked: nikMasked,
+		ExpiresAt: expiresAt.Format(time.RFC3339),
+	}, nil
+}
+
+func (s *authService) RequestOnboardingOTP(ctx context.Context, req domain.OnboardingRequestOTPRequest, client ClientInfo) (*domain.ActivateVerifyResponse, error) {
+	deviceID, err := validDevice(firstNonEmpty(client.DeviceID, req.DeviceID))
+	if err != nil {
+		return nil, err
+	}
+	normPhone := normalizePhone(req.PhoneNumber)
+	if len(normPhone) < 9 {
+		return nil, errors.New("nomor handphone tidak valid")
+	}
+	if existing, err := s.repo.FindByIdentifier(ctx, normPhone); err == nil && existing != nil && existing.PasswordHash != "" {
+		return nil, errors.New("nomor handphone sudah terdaftar di Bank DMB. Silakan gunakan jalur Nasabah dengan Rekening atau menu Masuk")
+	}
+	code, err := otp.Send(ctx, s.repo.DB(), normPhone, "Calon Nasabah Bank DMB", "Pembukaan Rekening Baru")
+	if err != nil {
+		logger.GetLogger().Error("Gagal mengirim OTP pembukaan rekening baru", map[string]interface{}{"error": err.Error()})
+		return nil, ErrServiceUnavailable
+	}
+	sessionID, err := s.otpStore.Create(ctx, otp.Session{
+		Purpose:     otp.PurposeOnboarding,
+		PhoneNumber: normPhone,
+		DeviceID:    deviceID,
+		FullName:    strings.TrimSpace(req.ProductName),
+	}, code)
+	if err != nil {
+		return nil, ErrServiceUnavailable
+	}
+	audit.Record(ctx, s.repo.DB(), "CALON_NASABAH", normPhone, req.ProductName, "ONBOARDING_OTP_REQUEST", maskPhoneNumber(normPhone), "SUCCESS", deviceID, "OTP pembukaan rekening baru dikirim")
+	return &domain.ActivateVerifyResponse{
+		SessionID:   sessionID,
+		MaskedPhone: maskPhoneNumber(normPhone),
+	}, nil
+}
+
+func (s *authService) VerifyOnboardingOTP(ctx context.Context, req domain.OnboardingVerifyOTPRequest, client ClientInfo) error {
+	deviceID, err := validDevice(client.DeviceID)
+	if err != nil {
+		return err
+	}
+	_, err = s.otpStore.Verify(ctx, req.SessionID, otp.PurposeOnboarding, deviceID, req.OTPCode)
+	return err
+}
+
+func (s *authService) SubmitNewAccountOnboarding(ctx context.Context, req domain.OnboardingSubmitRequest, client ClientInfo) (*domain.OnboardingSubmitResponse, error) {
+	deviceID, err := validDevice(firstNonEmpty(client.DeviceID, req.DeviceID))
+	if err != nil {
+		return nil, err
+	}
+	if err := s.consent.ValidatePreLogin(ctx, deviceID, strings.TrimSpace(req.TermsAcceptanceID)); err != nil {
+		return nil, err
+	}
+	nikClean := strings.TrimSpace(req.NikOCR)
+	if len(nikClean) != 16 {
+		return nil, errors.New("NIK e-KTP harus terdiri dari 16 digit angka")
+	}
+	sess, err := s.otpStore.Consume(ctx, req.SessionID, otp.PurposeOnboarding, deviceID)
+	if err != nil {
+		return nil, err
+	}
+	ktpDataURI, _, err := stripBase64DataURI(req.KtpImageBase64)
+	if err != nil {
+		return nil, fmt.Errorf("foto e-KTP: %w", err)
+	}
+	selfieDataURI, _, err := stripBase64DataURI(req.SelfieImageBase64)
+	if err != nil {
+		return nil, fmt.Errorf("foto selfie liveness: %w", err)
+	}
+	ktpEnc, err := crypto.EncryptString(ktpDataURI)
+	if err != nil {
+		return nil, ErrServiceUnavailable
+	}
+	selfieEnc, err := crypto.EncryptString(selfieDataURI)
+	if err != nil {
+		return nil, ErrServiceUnavailable
+	}
+	randNum, _ := rand.Int(rand.Reader, big.NewInt(9000))
+	bookingCode := fmt.Sprintf("DMB-%s-%04d", time.Now().Format("20060102"), 1000+randNum.Int64())
+	nikMasked := maskNIKValue(nikClean)
+	expiresAt := time.Now().Add(72 * time.Hour)
+
+	sub := &model.EkycSubmission{
+		ID:             uuid.NewString(),
+		SessionID:      req.SessionID,
+		SubmissionType: "NEW_ACCOUNT",
+		BookingCode:    bookingCode,
+		ProductCode:    strings.TrimSpace(req.ProductCode),
+		ProductName:    strings.TrimSpace(req.ProductName),
+		BranchName:     strings.TrimSpace(req.BranchName),
+		VisitDate:      strings.TrimSpace(req.VisitDate),
+		VisitSlot:      strings.TrimSpace(req.VisitSlot),
+		Email:          strings.TrimSpace(req.Email),
+		KycJob:         strings.TrimSpace(req.KycJob),
+		KycIncome:      strings.TrimSpace(req.KycIncome),
+		KycSource:      strings.TrimSpace(req.KycSource),
+		KycPurpose:     strings.TrimSpace(req.KycPurpose),
+		FullName:       strings.TrimSpace(req.OcrName),
+		PhoneNumber:    sess.PhoneNumber,
+		NikOcrEnc:      crypto.EncryptedString(nikClean),
+		NikMasked:      nikMasked,
+		OcrName:        strings.TrimSpace(req.OcrName),
+		LivenessPassed: req.LivenessPassed,
+		LivenessPrompt: strings.TrimSpace(req.LivenessPrompt),
+		KtpImageEnc:    &ktpEnc,
+		SelfieImageEnc: &selfieEnc,
+		Status:         "PENDING",
+		ExpiresAt:      expiresAt,
+	}
+	if err := s.repo.UpsertActivationEKYC(ctx, sub); err != nil {
+		logger.GetLogger().Error("Gagal menyimpan jadwal pembukaan rekening baru", map[string]interface{}{"error": err.Error()})
+		return nil, ErrServiceUnavailable
+	}
+	audit.Record(ctx, s.repo.DB(), "CALON_NASABAH", bookingCode, sub.FullName, "NEW_ACCOUNT_BOOKING_CREATED", sub.BranchName+" | "+sub.VisitDate, "SUCCESS", deviceID, "Pendaftaran pembukaan rekening baru dijadwalkan ke kantor Bank DMB")
+	return &domain.OnboardingSubmitResponse{
+		ID:          sub.ID,
+		BookingCode: bookingCode,
+		Status:      sub.Status,
+		ProductName: sub.ProductName,
+		BranchName:  sub.BranchName,
+		VisitDate:   sub.VisitDate,
+		VisitSlot:   sub.VisitSlot,
+	}, nil
+}
+
+func (s *authService) CompleteActivation(ctx context.Context, req domain.ActivateSetupRequest, client ClientInfo) (*domain.LoginResponse, error) {
+	deviceID, err := validDevice(firstNonEmpty(client.DeviceID, req.DeviceID))
+	if err != nil {
 		return nil, err
 	}
 	acceptanceID := strings.TrimSpace(req.TermsAcceptanceID)
@@ -625,15 +843,56 @@ func (s *authService) CompleteActivation(ctx context.Context, req domain.Activat
 		return nil, err
 	}
 
-	username := strings.ToLower(strings.TrimSpace(req.Username))
-	if username != "" {
-		if err := validateUsername(username); err != nil {
+	pin := strings.TrimSpace(req.PIN)
+	var existingUser *model.User
+	if sess.UserID != "" {
+		existingUser, _ = s.repo.FindByID(ctx, sess.UserID)
+	}
+	alreadyHasCreds := existingUser != nil &&
+		strings.TrimSpace(existingUser.PasswordHash) != "" &&
+		strings.TrimSpace(existingUser.PINHash) != ""
+	isReactivation := req.IsReactivation || (alreadyHasCreds && pin == "")
+
+	var username string
+	var pwHash string
+	var pinHash string
+
+	if isReactivation {
+		if !alreadyHasCreds {
+			return nil, errors.New("akun belum memiliki kata sandi dan PIN, silakan lengkapi aktivasi awal")
+		}
+		if !security.CheckPassword(existingUser.PasswordHash, req.Password) {
+			audit.Record(ctx, s.repo.DB(), "NASABAH", existingUser.ID, existingUser.FullName, "REACTIVATION_WRONG_PASSWORD", maskPhoneNumber(sess.PhoneNumber), "WARNING", deviceID, "Kata sandi lama tidak sesuai saat re-aktivasi perangkat")
+			return nil, errors.New("kata sandi tidak sesuai. Gunakan menu Lupa Kata Sandi jika Anda lupa")
+		}
+		pwHash = existingUser.PasswordHash
+		pinHash = existingUser.PINHash
+		username = strings.TrimSpace(existingUser.Username)
+	} else {
+		if err := security.ValidateNewPassword(req.Password); err != nil {
 			return nil, err
 		}
-		if taken, err := s.repo.IsUsernameTaken(ctx, username, sess.UserID); err != nil {
-			return nil, ErrServiceUnavailable
-		} else if taken {
-			return nil, errors.New("username sudah digunakan nasabah lain. Silakan pilih username yang berbeda")
+		if err := security.ValidateNewPIN(pin); err != nil {
+			return nil, err
+		}
+		username = strings.ToLower(strings.TrimSpace(req.Username))
+		if username != "" {
+			if err := validateUsername(username); err != nil {
+				return nil, err
+			}
+			if taken, err := s.repo.IsUsernameTaken(ctx, username, sess.UserID); err != nil {
+				return nil, ErrServiceUnavailable
+			} else if taken {
+				return nil, errors.New("username sudah digunakan nasabah lain. Silakan pilih username yang berbeda")
+			}
+		}
+		pwHash, err = security.HashPassword(req.Password)
+		if err != nil {
+			return nil, err
+		}
+		pinHash, err = security.HashPIN(pin)
+		if err != nil {
+			return nil, err
 		}
 	}
 
@@ -681,24 +940,21 @@ func (s *authService) CompleteActivation(ctx context.Context, req domain.Activat
 		}
 	}
 
-	pwHash, err := security.HashPassword(req.Password)
-	if err != nil {
-		return nil, err
-	}
-	pinHash, err := security.HashPIN(pin)
-	if err != nil {
-		return nil, err
-	}
-
 	// D-1: call idempotent CBS RegistrationComplete BEFORE opening the DB transaction so
 	// database connections and row locks are not held during the external HTTP call.
 	cbsCompleted := false
 	if s.cfg.UseLiveCBS() && s.cbsProv != nil && primary != "" {
 		if _, regErr := s.cbsProv.RegistrationComplete(ctx, primary); regErr != nil {
-			logger.GetLogger().Error("Gagal mencatat registrasi selesai ke CBS", map[string]interface{}{"error": regErr.Error(), "account": maskPhoneNumber(primary)})
-			return nil, ErrServiceUnavailable
+			// Allow seamless re-activation if CBS already marks this account as registered.
+			if rc, rcErr := s.cbsProv.RegistrationCheck(ctx, primary); rcErr == nil && rc != nil && rc.Terdaftar {
+				cbsCompleted = true
+			} else {
+				logger.GetLogger().Error("Gagal mencatat registrasi selesai ke CBS", map[string]interface{}{"error": regErr.Error(), "account": maskPhoneNumber(primary)})
+				return nil, ErrServiceUnavailable
+			}
+		} else {
+			cbsCompleted = true
 		}
-		cbsCompleted = true
 	}
 
 	var user *model.User
@@ -758,9 +1014,10 @@ func (s *authService) CompleteActivation(ctx context.Context, req domain.Activat
 	if err != nil {
 		return nil, err
 	}
-	audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "ACTIVATION_COMPLETE", user.CIF, "SUCCESS", deviceID, "Aktivasi M-Banking berhasil dan perangkat terikat")
-	notification.CreateAndPush(ctx, s.repo.DB(), user.ID, "Selamat Datang di Mobile DMB!",
-		fmt.Sprintf("Halo %s, akun M-Banking Anda telah aktif dan terikat pada perangkat ini.", user.FullName), "SECURITY")
+	_ = s.repo.LinkActivationEKYCUser(ctx, req.SessionID, user.ID, user.CIF, user.FullName)
+	audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "ACTIVATION_COMPLETE", user.CIF, "SUCCESS", deviceID, "Aktivasi DMB berhasil dan perangkat terikat")
+	notification.CreateAndPush(ctx, s.repo.DB(), user.ID, "Selamat Datang di Bank DMB!",
+		fmt.Sprintf("Halo %s, akun DMB Anda telah aktif dan terikat pada perangkat ini.", user.FullName), "SECURITY")
 	return resp, nil
 }
 
