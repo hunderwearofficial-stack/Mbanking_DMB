@@ -193,7 +193,7 @@ function switchTab(tabId) {
     'product-applications': 'Pengajuan Produk (Kredit, Deposito & Tabungan)',
     'deposit-disbursements': 'Pengajuan Pencairan Deposito',
     'helpdesk': 'Chatbot & FAQ Pusat Bantuan',
-    'cs-calls': 'Pusat Telepon CS (Gratis)',
+    'cs-calls': 'Pusat Telepon CS',
     'audit': 'Audit Trail & Integritas Keamanan OJK',
     'content': 'Konten Aplikasi & Pratinjau Layar',
     'terms': 'Syarat & Ketentuan Layanan (Maker-Checker)',

@@ -312,6 +312,7 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 			p.POST("/applications", rl(5, 3600, "applications", middleware.ByUser), customerHandler.CreateProductApplication)
 			p.GET("/helpdesk/faqs", helpdeskHandler.ListActiveFAQs)
 			p.POST("/helpdesk/inquiries", rl(30, 3600, "helpdesk_inquiry", middleware.ByUser), helpdeskHandler.CreateInquiry)
+			p.GET("/cs/call/ice-servers", voiceHub.CustomerICEServers)
 			p.POST("/cs/call/start", rl(15, 3600, "cs_call_start", middleware.ByUser), voiceHub.CustomerStartCall)
 			p.POST("/cs/call/:id/candidate", voiceHub.CustomerAddCandidate)
 			p.GET("/cs/call/:id/poll", voiceHub.CustomerPoll)

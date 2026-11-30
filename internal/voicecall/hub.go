@@ -175,6 +175,13 @@ func (h *Hub) queuePositionLocked(target *CallSession) int {
 	return pos
 }
 
+// CustomerICEServers: GET /api/v1/cs/call/ice-servers
+func (h *Hub) CustomerICEServers(c *gin.Context) {
+	response.Success(c, "Konfigurasi ICE", gin.H{
+		"ice_servers": iceServersFromEnv(),
+	})
+}
+
 // CustomerStartCall: POST /api/v1/cs/call/start
 func (h *Hub) CustomerStartCall(c *gin.Context) {
 	var req struct {

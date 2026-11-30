@@ -66,12 +66,22 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
         await Helper.setSpeakerphoneOn(_isSpeaker);
       } catch (_) {}
 
-      final peer = await createPeerConnection({
-        'iceServers': [
-          {'urls': 'stun:stun.l.google.com:19302'},
-          {'urls': 'stun:stun1.l.google.com:19302'},
-        ],
-      });
+      List<Map<String, dynamic>> iceServers = [
+        {'urls': 'stun:stun.l.google.com:19302'},
+        {'urls': 'stun:stun1.l.google.com:19302'},
+      ];
+      try {
+        final iceRes = await authRepo.apiClient.get('/api/v1/cs/call/ice-servers');
+        if (iceRes is Map<String, dynamic> && iceRes['ice_servers'] is List) {
+          final parsed = (iceRes['ice_servers'] as List)
+              .whereType<Map>()
+              .map((m) => Map<String, dynamic>.from(m))
+              .toList();
+          if (parsed.isNotEmpty) iceServers = parsed;
+        }
+      } catch (_) {}
+
+      final peer = await createPeerConnection({'iceServers': iceServers});
       _peer = peer;
 
       for (final track in _localStream!.getTracks()) {
