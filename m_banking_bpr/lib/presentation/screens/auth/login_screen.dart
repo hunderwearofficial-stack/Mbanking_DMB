@@ -15,6 +15,7 @@ import '../home/home_screen.dart';
 import '../profile/company_profile_screen.dart';
 import 'activation_screen.dart';
 import 'forgot_password_screen.dart';
+import 'login_password_screen.dart';
 import 'terms_conditions_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -59,19 +60,16 @@ class _LoginScreenState extends State<LoginScreen> {
       final storage = context.read<AuthCubit>().authRepository.secureStorage;
       final prefs = await SharedPreferences.getInstance();
       final remember = prefs.getBool(_rememberMePrefKey) ?? false;
-      String? savedUser;
-      if (remember) {
-        savedUser = prefs.getString(_savedIdentifierPrefKey);
-        if (savedUser == null || savedUser.isEmpty) {
-          savedUser = await storage.getUsername() ?? await storage.getPhoneNumber();
-        }
+      String? savedUser = prefs.getString(_savedIdentifierPrefKey);
+      if (savedUser == null || savedUser.isEmpty) {
+        savedUser = await storage.getPhoneNumber() ?? await storage.getUsername();
       }
       final bioCap = await BiometricAuthService.checkCapability();
 
       if (mounted) {
         setState(() {
           _rememberMe = remember;
-          if (remember && savedUser != null && savedUser.isNotEmpty && _usernameController.text.isEmpty) {
+          if (savedUser != null && savedUser.isNotEmpty && _usernameController.text.isEmpty) {
             _usernameController.text = savedUser;
           }
           _biometricCapability = bioCap;
@@ -323,7 +321,17 @@ class _LoginScreenState extends State<LoginScreen> {
                         AuthGradientButton(
                           label: isLoading ? 'Memproses...' : 'Masuk',
                           isLoading: isLoading,
-                          onPressed: isLoading ? null : () => _openLoginSheet(showBiometricButton),
+                          onPressed: isLoading
+                              ? null
+                              : () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => LoginPasswordScreen(
+                                        savedIdentifier: _usernameController.text.trim(),
+                                      ),
+                                    ),
+                                  );
+                                },
                         ),
                         const SizedBox(height: 14),
                         Text(
