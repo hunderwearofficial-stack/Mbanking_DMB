@@ -205,6 +205,9 @@ async function acceptCsVoiceCall(callId, iceServers) {
 
   try {
     if (typeof switchTab === 'function') switchTab('cs-calls');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error('Browser memblokir akses mikrofon pada alamat HTTP. Buka lewat HTTPS atau tambahkan origin ini ke chrome://flags/#unsafely-treat-insecure-origin-as-secure');
+    }
     if (statusEl) statusEl.textContent = 'Mengakses mikrofon & menghubungkan panggilan...';
     csVoiceLocalStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
     csVoiceActiveCallId = callId;

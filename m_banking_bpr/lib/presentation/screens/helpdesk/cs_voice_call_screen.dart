@@ -82,7 +82,7 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
         if (callId == null || cand.candidate == null) return;
         try {
           await authRepo.apiClient.post(
-            '/cs/call/$callId/candidate',
+            '/api/v1/cs/call/$callId/candidate',
             data: {
               'candidate': cand.candidate,
               'sdpMid': cand.sdpMid ?? '',
@@ -110,7 +110,7 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
       await peer.setLocalDescription(offer);
 
       final res = await authRepo.apiClient.post(
-        '/cs/call/start',
+        '/api/v1/cs/call/start',
         data: {
           'customer_name': customerName,
           'customer_cif': customerCif,
@@ -151,7 +151,7 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
     if (callId == null || peer == null || _isEnded) return;
     try {
       final api = context.read<AuthCubit>().authRepository.apiClient;
-      final res = await api.get('/cs/call/$callId/poll?since=$_nextCandidateIdx');
+      final res = await api.get('/api/v1/cs/call/$callId/poll?since=$_nextCandidateIdx');
       if (!mounted || res is! Map<String, dynamic>) return;
 
       final status = (res['status'] ?? '').toString();
@@ -241,7 +241,7 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
     final callId = _callId;
     if (notifyServer && callId != null) {
       try {
-        await context.read<AuthCubit>().authRepository.apiClient.post('/cs/call/$callId/end', data: {});
+        await context.read<AuthCubit>().authRepository.apiClient.post('/api/v1/cs/call/$callId/end', data: {});
       } catch (_) {}
     }
     await _disposeMedia();
@@ -270,7 +270,7 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
     _durationTimer?.cancel();
     final callId = _callId;
     if (!_isEnded && callId != null) {
-      context.read<AuthCubit>().authRepository.apiClient.post('/cs/call/$callId/end', data: {}).catchError((_) {});
+      context.read<AuthCubit>().authRepository.apiClient.post('/api/v1/cs/call/$callId/end', data: {}).catchError((_) {});
     }
     _disposeMedia();
     super.dispose();
