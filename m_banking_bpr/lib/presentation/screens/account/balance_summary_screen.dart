@@ -121,12 +121,19 @@ class _BalanceSummaryScreenState extends State<BalanceSummaryScreen> {
                 : ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
-                      // Summary Header Panel
+                      // Summary Header Panel (seragam dengan Rekening Utama)
                       Container(
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
                           color: primaryNavy,
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: primaryNavy.withValues(alpha: 0.24),
+                              blurRadius: 20,
+                              offset: const Offset(0, 10),
+                            ),
+                          ],
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

@@ -406,22 +406,18 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
                       ),
                     ],
 
-                    // Summary Total Saldo & CIF Card (Livin'-style header card)
+                    // Summary Total Saldo & CIF Card (seragam dengan Rekening Utama)
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [Color(0xFF033172), Color(0xFF0550A6)],
-                        ),
-                        borderRadius: BorderRadius.circular(22),
+                        color: AuthUiTokens.deepCobalt,
+                        borderRadius: BorderRadius.circular(20),
                         boxShadow: [
                           BoxShadow(
-                            color: AuthUiTokens.deepCobalt.withOpacity(0.24),
-                            blurRadius: 18,
-                            offset: const Offset(0, 8),
+                            color: AuthUiTokens.deepCobalt.withValues(alpha: 0.24),
+                            blurRadius: 20,
+                            offset: const Offset(0, 10),
                           ),
                         ],
                       ),

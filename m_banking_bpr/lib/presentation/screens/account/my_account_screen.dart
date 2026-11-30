@@ -148,21 +148,17 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
                     children: [
-                      // Livin'-style Portfolio & Identity Hero Card
+                      // Portfolio & Identity Hero Card (seragam dengan Rekening Utama)
                       Container(
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [AppColors.primaryNavy, AppColors.royalBlue],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(22),
+                          color: AppColors.primaryNavy,
+                          borderRadius: BorderRadius.circular(20),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.primaryNavy.withValues(alpha: 0.22),
-                              blurRadius: 16,
-                              offset: const Offset(0, 8),
+                              color: AppColors.primaryNavy.withValues(alpha: 0.24),
+                              blurRadius: 20,
+                              offset: const Offset(0, 10),
                             ),
                           ],
                         ),
