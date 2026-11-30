@@ -1092,7 +1092,16 @@
                 <h3 class="text-sm font-extrabold text-slate-800">Antrian &amp; Panggilan Berlangsung</h3>
                 <p id="csVoiceStatus" class="text-xs text-slate-500 mt-0.5">Menunggu panggilan masuk dari aplikasi nasabah...</p>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="csVoiceRingtoneSelect" onchange="setCsRingtone(this.value)" title="Pilih Nada Dering"
+                  class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 outline-none">
+                  <option value="classic">Dering: Klasik</option>
+                  <option value="modern">Dering: Modern</option>
+                  <option value="urgent">Dering: Prioritas</option>
+                  <option value="silent">Dering: Senyap</option>
+                </select>
+                <button type="button" onclick="playCsRingtoneOnce(true)" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">Tes Dering</button>
+                <button type="button" id="csVoiceNotifBtn" onclick="requestCsNotifPermission()" class="px-2.5 py-1.5 rounded-xl border border-blue-200 bg-blue-50 text-xs font-bold text-[#033172] hover:bg-blue-100">Aktifkan Notifikasi</button>
                 <span id="csVoiceRecBadge" class="hidden px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-[11px] font-extrabold animate-pulse">● Merekam Audio</span>
                 <button type="button" id="csVoiceMuteBtn" onclick="toggleCsVoiceMute()" class="hidden px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">Mute</button>
                 <button type="button" id="csVoiceEndBtn" onclick="endCsVoiceCall()" class="hidden px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Akhiri &amp; Simpan</button>
@@ -2433,7 +2442,7 @@
   <script src="js/customers.js?v=20261119_02"></script>
   <script src="js/ekyc.js?v=20261130_01"></script>
   <script src="js/helpdesk.js?v=20261127_01"></script>
-  <script src="js/cs_voice.js?v=20261130_02"></script>
+  <script src="js/cs_voice.js?v=20261130_03"></script>
   <script src="js/audit_logs.js?v=20261120_01"></script>
   <script src="js/approvals.js?v=20261120_03"></script>
   <script src="js/admin_users.js?v=20261120_03"></script>

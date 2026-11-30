@@ -8,35 +8,130 @@ let csVoiceMuted = false;
 let csVoiceQueueTimer = null;
 let csVoicePollTimer = null;
 let csVoiceLastRingAt = 0;
+let csVoiceAudioCtx = null;
+const csVoiceNotifiedIds = new Set();
+const csVoiceOrigTitle = document.title;
 
 // Recording state
 let csVoiceRecorder = null;
 let csVoiceRecordedChunks = [];
 let csVoiceMixCtx = null;
 
-function playCsRingtoneOnce() {
+function getCsRingtone() {
+  return localStorage.getItem('dmb_cs_ringtone') || 'classic';
+}
+
+function setCsRingtone(val) {
+  localStorage.setItem('dmb_cs_ringtone', val || 'classic');
+  if (val && val !== 'silent') playCsRingtoneOnce(true);
+}
+
+function syncCsRingtoneUi() {
+  const sel = document.getElementById('csVoiceRingtoneSelect');
+  if (sel) sel.value = getCsRingtone();
+  const notifBtn = document.getElementById('csVoiceNotifBtn');
+  if (notifBtn && typeof Notification !== 'undefined') {
+    if (Notification.permission === 'granted') {
+      notifBtn.textContent = 'Notifikasi Aktif ✓';
+      notifBtn.className = 'px-2.5 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-xs font-bold text-emerald-700';
+    } else if (Notification.permission === 'denied') {
+      notifBtn.textContent = 'Notif Diblokir Browser';
+      notifBtn.className = 'px-2.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 text-xs font-bold text-rose-700';
+    }
+  }
+}
+
+async function requestCsNotifPermission() {
+  if (typeof Notification === 'undefined') {
+    if (typeof showToast === 'function') showToast('Browser tidak mendukung notifikasi desktop', 'warning');
+    return;
+  }
+  try {
+    const perm = await Notification.requestPermission();
+    syncCsRingtoneUi();
+    if (perm === 'granted' && typeof showToast === 'function') {
+      showToast('Notifikasi panggilan masuk CS diaktifkan', 'success');
+    }
+  } catch (_) {}
+}
+
+function notifyIncomingCsCall(call) {
+  if (!call || !call.id || csVoiceNotifiedIds.has(call.id)) return;
+  csVoiceNotifiedIds.add(call.id);
+  const caller = call.customer_name || 'Nasabah Bank DMB';
+  const cif = call.customer_cif || '-';
+  if (typeof showToast === 'function') {
+    showToast(`Panggilan masuk dari ${caller} (CIF: ${cif})`, 'info');
+  }
+  if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+    try {
+      const n = new Notification('Panggilan Masuk CS Bank DMB', {
+        body: `${caller} (CIF: ${cif}) sedang menelepon Customer Service.`,
+        tag: `cs-call-${call.id}`,
+        requireInteraction: true,
+      });
+      n.onclick = () => {
+        window.focus();
+        if (typeof switchTab === 'function') switchTab('cs-calls');
+        n.close();
+      };
+    } catch (_) {}
+  }
+}
+
+function _playTonePulse(ctx, freq, startOffset, dur, vol, type = 'triangle') {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
+  gain.gain.setValueAtTime(0.001, ctx.currentTime + startOffset);
+  gain.gain.linearRampToValueAtTime(vol, ctx.currentTime + startOffset + 0.02);
+  gain.gain.setValueAtTime(vol, ctx.currentTime + startOffset + Math.max(0.03, dur - 0.04));
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + dur);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(ctx.currentTime + startOffset);
+  osc.stop(ctx.currentTime + startOffset + dur + 0.02);
+}
+
+function playCsRingtoneOnce(force = false) {
+  const style = getCsRingtone();
+  if (style === 'silent') return;
   const now = Date.now();
-  if (now - csVoiceLastRingAt < 2800) return;
+  if (!force && now - csVoiceLastRingAt < 2500) return;
   csVoiceLastRingAt = now;
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(660, ctx.currentTime);
-    osc.frequency.setValueAtTime(880, ctx.currentTime + 0.14);
-    gain.gain.setValueAtTime(0.06, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.36);
+    if (!csVoiceAudioCtx || csVoiceAudioCtx.state === 'closed') {
+      csVoiceAudioCtx = new AudioCtx();
+    }
+    if (csVoiceAudioCtx.state === 'suspended') {
+      csVoiceAudioCtx.resume().catch(() => {});
+    }
+    const ctx = csVoiceAudioCtx;
+    if (style === 'modern') {
+      _playTonePulse(ctx, 587.33, 0.00, 0.16, 0.45, 'sine');
+      _playTonePulse(ctx, 783.99, 0.15, 0.16, 0.48, 'sine');
+      _playTonePulse(ctx, 987.77, 0.30, 0.22, 0.50, 'sine');
+      _playTonePulse(ctx, 1174.66, 0.52, 0.34, 0.50, 'triangle');
+    } else if (style === 'urgent') {
+      _playTonePulse(ctx, 880, 0.00, 0.18, 0.55, 'sawtooth');
+      _playTonePulse(ctx, 1108.73, 0.20, 0.18, 0.55, 'sawtooth');
+      _playTonePulse(ctx, 880, 0.44, 0.18, 0.55, 'sawtooth');
+      _playTonePulse(ctx, 1108.73, 0.64, 0.26, 0.55, 'sawtooth');
+    } else {
+      // Classic loud dual-tone telephone ring ("trrring-trrring")
+      _playTonePulse(ctx, 440, 0.00, 0.34, 0.42, 'triangle');
+      _playTonePulse(ctx, 480, 0.00, 0.34, 0.38, 'sine');
+      _playTonePulse(ctx, 440, 0.44, 0.38, 0.42, 'triangle');
+      _playTonePulse(ctx, 480, 0.44, 0.38, 0.38, 'sine');
+    }
   } catch (_) {}
 }
 
 function startCsVoiceQueuePolling() {
+  syncCsRingtoneUi();
   if (csVoiceQueueTimer) return;
   pollCsVoiceQueue();
   csVoiceQueueTimer = setInterval(pollCsVoiceQueue, 2500);
@@ -78,6 +173,8 @@ function updateCsFloatingPopup(calls, iceServers) {
 
   if (ringingCalls.length > 0) {
     const first = ringingCalls[0];
+    document.title = `(${ringingCalls.length}) Panggilan Masuk CS • ${csVoiceOrigTitle}`;
+    notifyIncomingCsCall(first);
     playCsRingtoneOnce();
     box.classList.remove('hidden');
     badgeEl.textContent = ringingCalls.length > 1 ? `PANGGILAN MASUK (${ringingCalls.length} ANTRIAN)` : 'PANGGILAN MASUK';
@@ -91,6 +188,7 @@ function updateCsFloatingPopup(calls, iceServers) {
     return;
   }
 
+  document.title = csVoiceOrigTitle;
   box.classList.add('hidden');
 }
 
@@ -223,6 +321,9 @@ async function acceptCsVoiceCall(callId, iceServers) {
       const audioEl = document.getElementById('csVoiceRemoteAudio');
       if (audioEl && remoteStream) {
         audioEl.srcObject = remoteStream;
+        audioEl.volume = 1.0;
+        audioEl.muted = false;
+        audioEl.play().catch(() => {});
       }
       if (!csVoiceRecorder && remoteStream) {
         startMixedRecorder(csVoiceLocalStream, remoteStream);
