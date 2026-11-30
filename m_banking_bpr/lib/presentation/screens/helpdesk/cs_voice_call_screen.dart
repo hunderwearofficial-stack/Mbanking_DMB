@@ -34,6 +34,7 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
   int _elapsedSeconds = 0;
   bool _remoteDescSet = false;
   final List<RTCIceCandidate> _pendingRemoteCands = [];
+  final List<RTCIceCandidate> _pendingLocalCands = [];
 
   @override
   void initState() {
@@ -78,23 +79,19 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
       }
 
       peer.onIceCandidate = (RTCIceCandidate cand) async {
+        if (cand.candidate == null) return;
         final callId = _callId;
-        if (callId == null || cand.candidate == null) return;
-        try {
-          await authRepo.apiClient.post(
-            '/api/v1/cs/call/$callId/candidate',
-            data: {
-              'candidate': cand.candidate,
-              'sdpMid': cand.sdpMid ?? '',
-              'sdpMLineIndex': cand.sdpMLineIndex ?? 0,
-            },
-          );
-        } catch (_) {}
+        if (callId == null) {
+          _pendingLocalCands.add(cand);
+          return;
+        }
+        await _sendLocalCandidate(authRepo, callId, cand);
       };
 
       peer.onConnectionState = (RTCPeerConnectionState state) {
         if (!mounted) return;
         if (state == RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
+          Helper.setSpeakerphoneOn(_isSpeaker).catchError((_) {});
           setState(() {
             _isConnected = true;
             _statusText = 'Terhubung dengan Customer Service';
@@ -130,6 +127,13 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
       }
 
       _callId = callId;
+      if (_pendingLocalCands.isNotEmpty) {
+        final queued = List<RTCIceCandidate>.from(_pendingLocalCands);
+        _pendingLocalCands.clear();
+        for (final cand in queued) {
+          unawaited(_sendLocalCandidate(authRepo, callId, cand));
+        }
+      }
       final qPos = (data['queue_position'] as num?)?.toInt() ?? 1;
       setState(() => _statusText = _ringingStatusText(qPos));
       _pollTimer = Timer.periodic(const Duration(milliseconds: 900), (_) => _pollServer());
@@ -143,6 +147,19 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
         );
       });
     }
+  }
+
+  Future<void> _sendLocalCandidate(dynamic authRepo, String callId, RTCIceCandidate cand) async {
+    try {
+      await authRepo.apiClient.post(
+        '/api/v1/cs/call/$callId/candidate',
+        data: {
+          'candidate': cand.candidate,
+          'sdpMid': cand.sdpMid ?? '',
+          'sdpMLineIndex': cand.sdpMLineIndex ?? 0,
+        },
+      );
+    } catch (_) {}
   }
 
   Future<void> _pollServer() async {

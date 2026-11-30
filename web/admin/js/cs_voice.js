@@ -317,7 +317,7 @@ async function acceptCsVoiceCall(callId, iceServers) {
     csVoiceLocalStream.getTracks().forEach((t) => csVoicePeer.addTrack(t, csVoiceLocalStream));
 
     csVoicePeer.ontrack = (ev) => {
-      const remoteStream = ev.streams[0];
+      const remoteStream = (ev.streams && ev.streams[0]) ? ev.streams[0] : new MediaStream([ev.track]);
       const audioEl = document.getElementById('csVoiceRemoteAudio');
       if (audioEl && remoteStream) {
         audioEl.srcObject = remoteStream;
@@ -327,6 +327,16 @@ async function acceptCsVoiceCall(callId, iceServers) {
       }
       if (!csVoiceRecorder && remoteStream) {
         startMixedRecorder(csVoiceLocalStream, remoteStream);
+      }
+    };
+
+    csVoicePeer.oniceconnectionstatechange = () => {
+      if (!csVoicePeer || !statusEl) return;
+      const st = csVoicePeer.iceConnectionState;
+      if (st === 'connected' || st === 'completed') {
+        statusEl.textContent = 'Terhubung (audio aktif & sedang direkam).';
+      } else if (st === 'failed' || st === 'disconnected') {
+        statusEl.textContent = 'Koneksi audio terputus/terblokir firewall NAT (cek TURN server jika beda jaringan).';
       }
     };
 
