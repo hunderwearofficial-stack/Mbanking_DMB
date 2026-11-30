@@ -10,6 +10,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../data/repositories/account_repository.dart';
 import '../../widgets/auth_ui_kit.dart';
+import '../../widgets/transaction_pin_dialog.dart';
 
 class LoanApplicationBottomSheet extends StatefulWidget {
   final VoidCallback? onSuccess;
@@ -79,12 +80,10 @@ class _LoanApplicationBottomSheetState extends State<LoanApplicationBottomSheet>
 
   final TextEditingController _amountController = TextEditingController();
   final TextEditingController _usageController = TextEditingController();
-  final TextEditingController _pinController = TextEditingController();
   final NumberFormat _currencyFormat = NumberFormat('#,###', 'id_ID');
 
   int _nominal = 25000000;
   bool _agreedConsent = false;
-  bool _obscurePin = true;
   bool _isSubmitting = false;
   String? _errorMessage;
 
@@ -135,7 +134,6 @@ class _LoanApplicationBottomSheetState extends State<LoanApplicationBottomSheet>
   void dispose() {
     _amountController.dispose();
     _usageController.dispose();
-    _pinController.dispose();
     super.dispose();
   }
 
@@ -200,13 +198,8 @@ class _LoanApplicationBottomSheetState extends State<LoanApplicationBottomSheet>
       return;
     }
 
-    final pin = _pinController.text.trim();
-    if (pin.length != 6) {
-      setState(() {
-        _errorMessage = 'Masukkan 6 digit PIN transaksi untuk verifikasi pengajuan';
-      });
-      return;
-    }
+    final pinOk = await showTransactionPinDialog(context);
+    if (!pinOk || !mounted) return;
 
     setState(() {
       _isSubmitting = true;
@@ -215,8 +208,6 @@ class _LoanApplicationBottomSheetState extends State<LoanApplicationBottomSheet>
 
     try {
       final repo = context.read<AccountRepository>();
-      // Verifikasi PIN transaksi sebelum mengirim pengajuan pinjaman.
-      await repo.revealCustomerProfile(pin);
       final purposeDetail = 'Tujuan: $_selectedPurpose | Rincian: $usageText';
 
       await repo.submitProductApplication(
@@ -627,6 +618,70 @@ class _LoanApplicationBottomSheetState extends State<LoanApplicationBottomSheet>
                 ),
               ),
 
+              const SizedBox(height: 14),
+              // Simulasi Estimasi Angsuran Kredit (Suku bunga diatur dari Backoffice)
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AuthUiTokens.softBlueBg,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AuthUiTokens.softBlueBorder),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Simulasi Estimasi Angsuran',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: primaryNavy,
+                          ),
+                        ),
+                        Text(
+                          ProductRates.kreditLabel,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: royalBlue,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Estimasi Angsuran / Bulan',
+                          style: GoogleFonts.plusJakartaSans(fontSize: 12, color: textMuted),
+                        ),
+                        Text(
+                          CurrencyFormatter.formatRupiah(Money.rupiah(_estimatedMonthlyInstallment)),
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                            color: primaryNavy,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Simulasi ini hanya bersifat estimasi/ilustrasi. Nilai angsuran dan suku bunga aktual mengacu pada hasil analisis serta akad resmi Bank DMB yang berlaku.',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 10.5,
+                        color: textMuted,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
               const SizedBox(height: 12),
               InkWell(
                 onTap: () => setState(() => _agreedConsent = !_agreedConsent),
@@ -665,49 +720,6 @@ class _LoanApplicationBottomSheetState extends State<LoanApplicationBottomSheet>
                         ),
                       ),
                     ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'Verifikasi PIN Transaksi (6 Digit)',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: titleDark,
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _pinController,
-                obscureText: _obscurePin,
-                keyboardType: TextInputType.number,
-                maxLength: 6,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 8,
-                  color: titleDark,
-                ),
-                decoration: InputDecoration(
-                  hintText: '••••••',
-                  counterText: '',
-                  filled: true,
-                  fillColor: bgCanvas,
-                  prefixIcon: const Icon(Icons.pin_outlined, color: primaryNavy),
-                  suffixIcon: IconButton(
-                    icon: Icon(_obscurePin ? Icons.visibility_off_outlined : Icons.visibility_outlined),
-                    onPressed: () => setState(() => _obscurePin = !_obscurePin),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: borderLight),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: royalBlue, width: 1.5),
                   ),
                 ),
               ),

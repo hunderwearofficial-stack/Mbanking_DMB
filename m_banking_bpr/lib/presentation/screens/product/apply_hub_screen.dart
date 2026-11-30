@@ -8,6 +8,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../data/repositories/account_repository.dart';
 import '../../widgets/app_validation_feedback.dart';
 import '../../widgets/auth_ui_kit.dart';
+import '../../widgets/transaction_pin_dialog.dart';
 import '../deposit/deposit_application_bottom_sheet.dart';
 import '../loan/loan_application_bottom_sheet.dart';
 import 'application_status_screen.dart';
@@ -295,6 +296,8 @@ class _SavingsApplicationScreenState extends State<SavingsApplicationScreen> {
       AppToast.showError(context, 'Setoran awal minimal Rp 50.000');
       return;
     }
+    final pinOk = await showTransactionPinDialog(context);
+    if (!pinOk || !mounted) return;
     setState(() => _isSubmitting = true);
     try {
       await context.read<AccountRepository>().submitProductApplication(

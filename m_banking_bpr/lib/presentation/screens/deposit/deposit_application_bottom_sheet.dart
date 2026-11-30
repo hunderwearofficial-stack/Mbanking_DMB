@@ -10,6 +10,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../data/repositories/account_repository.dart';
 import '../../widgets/auth_ui_kit.dart';
+import '../../widgets/transaction_pin_dialog.dart';
 
 class DepositProductOption {
   final String name;
@@ -235,6 +236,9 @@ class _DepositApplicationBottomSheetState extends State<DepositApplicationBottom
       return;
     }
 
+    final pinOk = await showTransactionPinDialog(context);
+    if (!pinOk || !mounted) return;
+
     setState(() {
       _isSubmitting = true;
       _errorMessage = null;
@@ -247,8 +251,8 @@ class _DepositApplicationBottomSheetState extends State<DepositApplicationBottom
         productName: _selectedProduct.name,
         amount: Money.rupiah(_nominal),
         tenorMonths: _selectedProduct.tenorMonths,
-        interestRate: '',
-        estimatedReturn: Money.zero(),
+        interestRate: '${_selectedProduct.ratePercent.toStringAsFixed(2)}% p.a. (estimasi)',
+        estimatedReturn: Money.rupiah(_netReturn),
         purposeOrSource: '',
       );
 
@@ -557,6 +561,89 @@ class _DepositApplicationBottomSheetState extends State<DepositApplicationBottom
                       ),
                     );
                   }).toList(),
+                ),
+              ),
+
+              const SizedBox(height: 16),
+              // Simulasi Estimasi Bunga Deposito (Suku bunga diatur dari Backoffice)
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AuthUiTokens.softBlueBg,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AuthUiTokens.softBlueBorder),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Simulasi Estimasi Bunga',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: primaryNavy,
+                          ),
+                        ),
+                        Text(
+                          '${_selectedProduct.ratePercent.toStringAsFixed(2)}% p.a.',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            color: royalBlue,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Estimasi Bunga Kotor', style: GoogleFonts.plusJakartaSans(fontSize: 12, color: textMuted)),
+                        Text(
+                          CurrencyFormatter.formatRupiah(Money.rupiah(_grossReturn)),
+                          style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w700, color: titleDark),
+                        ),
+                      ],
+                    ),
+                    if (_isTaxable) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Pajak PPh (${ProductRates.depositoTaxPercent}%)',
+                            style: GoogleFonts.plusJakartaSans(fontSize: 12, color: textMuted),
+                          ),
+                          Text(
+                            '-${CurrencyFormatter.formatRupiah(Money.rupiah(_taxDeduction))}',
+                            style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.danger),
+                          ),
+                        ],
+                      ),
+                    ],
+                    const Divider(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Estimasi Bunga Bersih',
+                          style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w700, color: titleDark),
+                        ),
+                        Text(
+                          CurrencyFormatter.formatRupiah(Money.rupiah(_netReturn)),
+                          style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w900, color: primaryNavy),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Simulasi ini hanya bersifat estimasi/ilustrasi. Imbal hasil aktual mengikuti bilyet dan Syarat & Ketentuan Bank DMB yang berlaku serta tidak melebihi Tingkat Bunga Penjaminan (TBP) LPS.',
+                      style: GoogleFonts.plusJakartaSans(fontSize: 10.5, color: textMuted, height: 1.35),
+                    ),
+                  ],
                 ),
               ),
 
