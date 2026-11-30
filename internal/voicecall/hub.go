@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"mbanking-bpr/pkg/middleware"
+	"mbanking-bpr/pkg/response"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -182,7 +183,7 @@ func (h *Hub) CustomerStartCall(c *gin.Context) {
 		CustomerCIF  string     `json:"customer_cif"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil || strings.TrimSpace(req.Offer.SDP) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "offer SDP wajib diisi"})
+		response.BadRequest(c, "offer SDP wajib diisi", nil)
 		return
 	}
 	uid := c.GetString("userID")
@@ -219,7 +220,7 @@ func (h *Hub) CustomerStartCall(c *gin.Context) {
 	h.persistRecord(sess, "")
 	h.mu.Unlock()
 
-	c.JSON(http.StatusOK, gin.H{
+	response.Success(c, "Panggilan CS dimulai", gin.H{
 		"call_id":        sess.ID,
 		"status":         sess.Status,
 		"queue_position": qPos,
@@ -233,19 +234,19 @@ func (h *Hub) CustomerAddCandidate(c *gin.Context) {
 	uid := c.GetString("userID")
 	var cand ICECandidate
 	if err := c.ShouldBindJSON(&cand); err != nil || strings.TrimSpace(cand.Candidate) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "ICE candidate tidak valid"})
+		response.BadRequest(c, "ICE candidate tidak valid", nil)
 		return
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	sess, ok := h.calls[id]
 	if !ok || sess.CustomerUserID != uid {
-		c.JSON(http.StatusNotFound, gin.H{"error": "panggilan tidak ditemukan"})
+		response.Error(c, http.StatusNotFound, "panggilan tidak ditemukan", "", nil)
 		return
 	}
 	sess.CustomerCandidates = append(sess.CustomerCandidates, cand)
 	sess.UpdatedAt = time.Now()
-	c.JSON(http.StatusOK, gin.H{"ok": true})
+	response.Success(c, "Candidate diterima", gin.H{"ok": true})
 }
 
 // CustomerPoll: GET /api/v1/cs/call/:id/poll?since=0
@@ -261,14 +262,14 @@ func (h *Hub) CustomerPoll(c *gin.Context) {
 	defer h.mu.RUnlock()
 	sess, ok := h.calls[id]
 	if !ok || sess.CustomerUserID != uid {
-		c.JSON(http.StatusNotFound, gin.H{"error": "panggilan tidak ditemukan"})
+		response.Error(c, http.StatusNotFound, "panggilan tidak ditemukan", "", nil)
 		return
 	}
 	var newCands []ICECandidate
 	if since < len(sess.AgentCandidates) {
 		newCands = append(newCands, sess.AgentCandidates[since:]...)
 	}
-	c.JSON(http.StatusOK, gin.H{
+	response.Success(c, "Status panggilan", gin.H{
 		"status":         sess.Status,
 		"queue_position": h.queuePositionLocked(sess),
 		"answer":         sess.Answer,
@@ -292,7 +293,7 @@ func (h *Hub) CustomerEndCall(c *gin.Context) {
 		sess.UpdatedAt = now
 		h.persistRecord(sess, uid)
 	}
-	c.JSON(http.StatusOK, gin.H{"ok": true})
+	response.Success(c, "Panggilan diakhiri", gin.H{"ok": true})
 }
 
 // AdminListCalls: GET /api/v1/admin/cs/calls
@@ -383,7 +384,7 @@ func (h *Hub) AdminAddCandidate(c *gin.Context) {
 	}
 	sess.AgentCandidates = append(sess.AgentCandidates, cand)
 	sess.UpdatedAt = time.Now()
-	c.JSON(http.StatusOK, gin.H{"ok": true})
+	response.Success(c, "Panggilan diakhiri", gin.H{"ok": true})
 }
 
 // AdminPoll: GET /api/v1/admin/cs/calls/:id/poll?since=0
@@ -444,7 +445,7 @@ func (h *Hub) AdminEndCall(c *gin.Context) {
 		sess.UpdatedAt = now
 		h.persistRecord(sess, adminID)
 	}
-	c.JSON(http.StatusOK, gin.H{"ok": true})
+	response.Success(c, "Panggilan diakhiri", gin.H{"ok": true})
 }
 
 // AdminSaveNote: POST /api/v1/admin/cs/calls/:id/note
@@ -471,7 +472,7 @@ func (h *Hub) AdminSaveNote(c *gin.Context) {
 			"updated_at":      time.Now(),
 		}).Error
 	}
-	c.JSON(http.StatusOK, gin.H{"ok": true})
+	response.Success(c, "Panggilan diakhiri", gin.H{"ok": true})
 }
 
 // AdminUploadRecording: POST /api/v1/admin/cs/calls/:id/recording
@@ -516,7 +517,7 @@ func (h *Hub) AdminUploadRecording(c *gin.Context) {
 			"updated_at":     time.Now(),
 		}).Error
 	}
-	c.JSON(http.StatusOK, gin.H{"ok": true})
+	response.Success(c, "Panggilan diakhiri", gin.H{"ok": true})
 }
 
 // AdminGetRecording: GET /api/v1/admin/cs/calls/:id/recording

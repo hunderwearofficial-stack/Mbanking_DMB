@@ -40,9 +40,10 @@ async function loadDashboardTopMenus() {
 
   var days = daysEl ? parseInt(daysEl.value, 10) || 7 : 7;
   try {
-    var d = await safeFetch('/admin/analytics/menu-visits?days=' + encodeURIComponent(days), { headers: getAuthHeaders() });
-    var menus = (d && Array.isArray(d.menus)) ? d.menus : [];
-    var totalVisits = (d && typeof d.total_visits === 'number') ? d.total_visits : 0;
+    var res = await safeFetch('/admin/analytics/menu-visits?days=' + encodeURIComponent(days), { headers: getAuthHeaders() });
+    var d = (res && res.ok && res.json) ? (res.json.data || res.json) : {};
+    var menus = Array.isArray(d.menus) ? d.menus : [];
+    var totalVisits = (typeof d.total_visits === 'number') ? d.total_visits : 0;
 
     if (totalBadge) {
       totalBadge.textContent = totalVisits.toLocaleString('id-ID') + ' kunjungan';

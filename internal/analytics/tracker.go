@@ -70,7 +70,7 @@ func (t *Tracker) RecordVisit(c *gin.Context) {
 			CreatedAt: time.Now(),
 		}).Error
 	}
-	c.JSON(http.StatusOK, gin.H{"ok": true})
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": gin.H{"ok": true}})
 }
 
 // AdminTopMenus: GET /api/v1/admin/analytics/menu-visits?days=7
