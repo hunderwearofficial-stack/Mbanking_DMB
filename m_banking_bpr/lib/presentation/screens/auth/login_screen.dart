@@ -8,7 +8,6 @@ import '../../../core/content/app_content.dart';
 import '../../blocs/auth/auth_cubit.dart';
 import '../../blocs/auth/auth_state.dart';
 import '../../widgets/auth_ui_kit.dart';
-import '../home/home_screen.dart';
 import 'login_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -73,25 +72,7 @@ class _LoginScreenState extends State<LoginScreen> {
         systemNavigationBarColor: Colors.white,
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
-      child: BlocConsumer<AuthCubit, AuthState>(
-        listener: (context, state) async {
-          if (state is AuthAuthenticated) {
-            try {
-              final prefs = await SharedPreferences.getInstance();
-              await prefs.setBool('dmb_onboarding_done', true);
-            } catch (_) {}
-            if (!context.mounted) return;
-            Navigator.of(context).pushReplacement(
-              PageRouteBuilder(
-                pageBuilder: (_, __, ___) => const HomeScreen(),
-                transitionsBuilder: (_, animation, __, child) {
-                  return FadeTransition(opacity: animation, child: child);
-                },
-                transitionDuration: const Duration(milliseconds: 350),
-              ),
-            );
-          }
-        },
+      child: BlocBuilder<AuthCubit, AuthState>(
         builder: (context, state) {
           final isLoading = state is AuthLoading;
           final slides = _buildWondrSlides();
