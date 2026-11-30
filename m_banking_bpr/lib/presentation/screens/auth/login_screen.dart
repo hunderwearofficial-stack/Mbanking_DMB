@@ -260,47 +260,38 @@ class _LoginScreenState extends State<LoginScreen> {
                   }),
                 ),
 
-                // Floating CS Icon on Right
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 6, 22, 0),
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: InkWell(
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const CompanyProfileScreen()),
-                      ),
-                      borderRadius: BorderRadius.circular(24),
-                      child: Container(
-                        width: 42,
-                        height: 42,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFF1F5F9),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.headset_mic_rounded, color: AuthUiTokens.deepCobalt, size: 20),
-                      ),
-                    ),
-                  ),
-                ),
-
-                // 2. Centered Brand Logo (Pure White Canvas)
+                // 2. Centered Brand Logo (Pure White Canvas, official emblem on DMB navy squircle so white strokes are crisp)
                 Expanded(
                   child: Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Image.asset(
-                          'assets/images/mydmb_logo_light.png',
-                          height: 76,
-                          fit: BoxFit.contain,
+                        Container(
+                          width: 102,
+                          height: 102,
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            gradient: AuthUiTokens.cardGradient,
+                            borderRadius: BorderRadius.circular(28),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AuthUiTokens.deepCobalt.withValues(alpha: 0.22),
+                                blurRadius: 20,
+                                offset: const Offset(0, 10),
+                              ),
+                            ],
+                          ),
+                          child: const Center(
+                            child: MyDmbBrandLogo(height: 64, onDark: true),
+                          ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 14),
                         const Text(
                           'Bank DMB',
                           style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: AuthUiTokens.textMuted,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: AuthUiTokens.deepCobalt,
                             letterSpacing: 0.4,
                           ),
                         ),
@@ -309,7 +300,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
 
-                // 3. Bottom 4 Quick Squircles + Main Login Pill (wondr layout)
+                // 3. Bottom Main Login Pill (warna sesuai produk Bank DMB)
                 SafeArea(
                   top: false,
                   child: Padding(
@@ -317,69 +308,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            _wondrQuickTile(
-                              icon: Icons.person_add_alt_1_rounded,
-                              label: 'Daftar',
-                              bg: const Color(0xFFE0F7FA),
-                              iconColor: AuthUiTokens.deepCobalt,
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(builder: (_) => const ActivationScreen()),
-                              ),
-                            ),
-                            _wondrQuickTile(
-                              icon: Icons.location_city_rounded,
-                              label: 'Kantor',
-                              bg: const Color(0xFFEFF6FF),
-                              iconColor: AuthUiTokens.royalBlue,
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(builder: (_) => const CompanyProfileScreen()),
-                              ),
-                            ),
-                            _wondrQuickTile(
-                              icon: Icons.support_agent_rounded,
-                              label: 'Bantuan',
-                              bg: const Color(0xFFFEF3C7),
-                              iconColor: const Color(0xFFB45309),
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(builder: (_) => const CompanyProfileScreen()),
-                              ),
-                            ),
-                            _wondrQuickTile(
-                              icon: Icons.fingerprint_rounded,
-                              label: 'Biometrik',
-                              bg: const Color(0xFFECFDF5),
-                              iconColor: const Color(0xFF047857),
-                              onTap: isLoading ? () {} : _onBiometricLogin,
-                            ),
-                          ],
+                        AuthGradientButton(
+                          label: isLoading ? 'Memproses...' : 'Masuk',
+                          isLoading: isLoading,
+                          onPressed: isLoading ? null : () => _openLoginSheet(showBiometricButton),
                         ),
-                        const SizedBox(height: 22),
-
-                        // Main Pill CTA Button
-                        SizedBox(
-                          width: double.infinity,
-                          height: 52,
-                          child: ElevatedButton.icon(
-                            onPressed: isLoading ? null : () => _openLoginSheet(showBiometricButton),
-                            icon: const Icon(Icons.fingerprint_rounded, size: 22),
-                            label: Text(
-                              isLoading ? 'Memproses...' : 'Masuk',
-                              style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF57DDD3),
-                              foregroundColor: AuthUiTokens.deepCobalt,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(28),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 14),
                         const Text(
                           '1.0.0 • Bank DMB berizin & diawasi OJK serta peserta penjaminan LPS',
                           textAlign: TextAlign.center,
@@ -424,124 +358,82 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     return items.map((item) {
-      return Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [AuthUiTokens.deepCobalt, Color(0xFF0550A6), AuthUiTokens.royalBlue],
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            'assets/images/login_hero_banner.jpg',
+            fit: BoxFit.cover,
+            alignment: Alignment.centerRight,
           ),
-        ),
-        child: SafeArea(
-          bottom: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(22, 16, 22, 20),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (item.tag.trim().isNotEmpty)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF57DDD3).withValues(alpha: 0.22),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            item.tag,
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF57DDD3),
-                            ),
-                          ),
-                        ),
-                      const SizedBox(height: 10),
-                      Text(
-                        item.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                          height: 1.22,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        item.subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.white.withValues(alpha: 0.86),
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                ClipOval(
-                  child: Image.asset(
-                    'assets/images/dmb_mascot_welcome.jpg',
-                    width: 88,
-                    height: 88,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ],
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [
+                  AuthUiTokens.deepCobalt.withValues(alpha: 0.96),
+                  AuthUiTokens.deepCobalt.withValues(alpha: 0.82),
+                  AuthUiTokens.royalBlue.withValues(alpha: 0.25),
+                ],
+                stops: const [0.0, 0.55, 1.0],
+              ),
             ),
           ),
-        ),
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(22, 16, 80, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (item.tag.trim().isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF57DDD3).withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        item.tag,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF57DDD3),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 10),
+                  Text(
+                    item.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      height: 1.22,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    item.subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.white.withValues(alpha: 0.9),
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       );
     }).toList();
-  }
-
-  Widget _wondrQuickTile({
-    required IconData icon,
-    required String label,
-    required Color bg,
-    required Color iconColor,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: SizedBox(
-        width: 72,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 54,
-              height: 54,
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(icon, color: iconColor, size: 25),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                color: AuthUiTokens.titleDark,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   void _openLoginSheet(bool showBiometricButton) {
