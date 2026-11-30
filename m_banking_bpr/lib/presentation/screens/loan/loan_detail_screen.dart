@@ -10,6 +10,7 @@ import '../../blocs/auth/auth_cubit.dart';
 import '../../blocs/auth/auth_state.dart';
 import '../../widgets/app_validation_feedback.dart';
 import '../../widgets/auth_ui_kit.dart';
+import '../../widgets/dmb_robot_loading.dart';
 
 class LoanDetailScreen extends StatefulWidget {
   final Map<String, dynamic> initialLoan;
@@ -120,10 +121,9 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
               onAction: _fetchDetail,
             ),
             if (_isLoading)
-              const LinearProgressIndicator(
-                minHeight: 2,
-                color: AuthUiTokens.deepCobalt,
-                backgroundColor: borderLight,
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Center(child: DmbRobotLoading(size: 46)),
               ),
             Expanded(
               child: RefreshIndicator(

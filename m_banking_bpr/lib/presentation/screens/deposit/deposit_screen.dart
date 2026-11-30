@@ -213,11 +213,7 @@ class _DepositScreenState extends State<DepositScreen> {
                   ),
                   if (isLoadingDetail) ...[
                     const SizedBox(height: 12),
-                    const LinearProgressIndicator(
-                      minHeight: 2,
-                      color: royalBlue,
-                      backgroundColor: borderLight,
-                    ),
+                    const Center(child: DmbRobotLoading(size: 46)),
                   ],
                   const SizedBox(height: 18),
                   Container(
