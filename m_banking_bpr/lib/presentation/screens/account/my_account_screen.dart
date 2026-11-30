@@ -8,15 +8,15 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../blocs/account/account_cubit.dart';
 import '../../blocs/auth/auth_cubit.dart';
 import '../../blocs/auth/auth_state.dart';
+import '../../widgets/auth_ui_kit.dart';
 import '../../widgets/dmb_robot_loading.dart';
 import '../deposit/deposit_screen.dart';
 import '../loan/loan_screen.dart';
-import '../profile/profile_screen.dart';
 import 'balance_summary_screen.dart';
 
-/// Menu My Account (Pak Franky #4 & #11):
-/// Menampilkan Data Identitas Nasabah (termasuk Tanggal Lahir) dan
-/// seluruh produk aktif yang dimiliki nasabah: Tabungan, Pinjaman, dan Deposito.
+/// Menu My Account (Livin'-style portfolio & identity view, standar DmbNavyHeader):
+/// Menampilkan Data Identitas Nasabah (termasuk Tanggal Lahir) dan seluruh produk aktif
+/// yang dimiliki nasabah: Tabungan, Deposito, dan Pinjaman.
 class MyAccountScreen extends StatefulWidget {
   const MyAccountScreen({super.key, this.isTab = false});
   final bool isTab;
@@ -26,6 +26,8 @@ class MyAccountScreen extends StatefulWidget {
 }
 
 class _MyAccountScreenState extends State<MyAccountScreen> {
+  int _selectedFilter = 0; // 0: Semua, 1: Tabungan, 2: Deposito, 3: Pinjaman
+
   late Future<({
     Map<String, dynamic> profile,
     List<Map<String, dynamic>> savings,
@@ -86,220 +88,301 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.bgCanvas,
-      appBar: AppBar(
-        backgroundColor: AppColors.primaryNavy,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        automaticallyImplyLeading: !widget.isTab,
-        title: Text(
-          'My Account',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 18),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Detail Profil Lengkap',
-            icon: const Icon(Icons.badge_outlined),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ProfileScreen(isTab: false)),
-              );
-            },
+      body: Column(
+        children: [
+          DmbNavyHeader(
+            title: 'My Account',
+            subtitle: 'Portofolio rekening & produk aktif Bank DMB',
+            showBack: !widget.isTab,
           ),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          setState(() => _future = _loadAll());
-          await _future;
-        },
-        child: FutureBuilder(
-          future: _future,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: DmbRobotLoading(size: 64));
-            }
-            final data = snapshot.data ??
-                (
-                  profile: <String, dynamic>{},
-                  savings: <Map<String, dynamic>>[],
-                  loans: <Map<String, dynamic>>[],
-                  deposits: <Map<String, dynamic>>[],
-                );
+          Expanded(
+            child: RefreshIndicator(
+              color: AppColors.primaryNavy,
+              onRefresh: () async {
+                setState(() => _future = _loadAll());
+                await _future;
+              },
+              child: FutureBuilder(
+                future: _future,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: DmbRobotLoading(size: 64));
+                  }
+                  final data = snapshot.data ??
+                      (
+                        profile: <String, dynamic>{},
+                        savings: <Map<String, dynamic>>[],
+                        loans: <Map<String, dynamic>>[],
+                        deposits: <Map<String, dynamic>>[],
+                      );
 
-            final fullName = _pickField(
-              data.profile,
-              ['full_name', 'nama', 'nama_lengkap'],
-              fallback: authUser?.fullName ?? 'Nasabah Bank DMB',
-            );
-            final cif = _pickField(data.profile, ['cif', 'cif_number'], fallback: authUser?.cif ?? '-');
-            final dob = _pickField(
-              data.profile,
-              ['tgl_lahir', 'tanggal_lahir', 'birth_date'],
-              fallback: (authUser?.tglLahir.trim().isNotEmpty ?? false) ? authUser!.tglLahir : '-',
-            );
-            final phone = _pickField(
-              data.profile,
-              ['phone_number', 'nohp', 'no_hp'],
-              fallback: authUser?.phoneNumber ?? '-',
-            );
+                  final fullName = _pickField(
+                    data.profile,
+                    ['full_name', 'nama', 'nama_lengkap'],
+                    fallback: authUser?.fullName ?? 'Nasabah Bank DMB',
+                  );
+                  final cif = _pickField(data.profile, ['cif', 'cif_number'], fallback: authUser?.cif ?? '-');
+                  final dob = _pickField(
+                    data.profile,
+                    ['tgl_lahir', 'tanggal_lahir', 'birth_date'],
+                    fallback: (authUser?.tglLahir.trim().isNotEmpty ?? false) ? authUser!.tglLahir : '-',
+                  );
+                  final phone = _pickField(
+                    data.profile,
+                    ['phone_number', 'nohp', 'no_hp'],
+                    fallback: authUser?.phoneNumber ?? '-',
+                  );
 
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
-              children: [
-                // Identity Card with Tanggal Lahir (#11)
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppColors.primaryNavy, AppColors.royalBlue],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  Money totalSavings = Money.zero();
+                  for (final s in data.savings) {
+                    totalSavings = totalSavings + (Money.tryParse(s['saldo'] ?? s['balance']) ?? Money.zero());
+                  }
+                  Money totalDeposits = Money.zero();
+                  for (final d in data.deposits) {
+                    totalDeposits = totalDeposits + (Money.tryParse(d['nominal'] ?? d['saldo'] ?? d['balance']) ?? Money.zero());
+                  }
+                  final totalAssets = totalSavings + totalDeposits;
+
+                  return ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
                     children: [
-                      Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 24,
-                            backgroundColor: Colors.white.withValues(alpha: 0.18),
-                            child: const Icon(Icons.person_rounded, color: Colors.white, size: 28),
+                      // Livin'-style Portfolio & Identity Hero Card
+                      Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [AppColors.primaryNavy, AppColors.royalBlue],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
                           ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                          borderRadius: BorderRadius.circular(22),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primaryNavy.withValues(alpha: 0.22),
+                              blurRadius: 16,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
                               children: [
-                                Text(
-                                  fullName,
-                                  style: GoogleFonts.plusJakartaSans(
-                                    color: Colors.white,
-                                    fontSize: 16.5,
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                                CircleAvatar(
+                                  radius: 22,
+                                  backgroundColor: Colors.white.withValues(alpha: 0.18),
+                                  child: const Icon(Icons.person_rounded, color: Colors.white, size: 24),
                                 ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'CIF: $cif',
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.85),
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        fullName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.plusJakartaSans(
+                                          color: Colors.white,
+                                          fontSize: 15.5,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      Text(
+                                        'CIF $cif',
+                                        style: TextStyle(
+                                          color: Colors.white.withValues(alpha: 0.8),
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 16),
+                            Text(
+                              'Total Simpanan (Tabungan + Deposito)',
+                              style: TextStyle(color: Colors.white.withValues(alpha: 0.78), fontSize: 11.5),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              CurrencyFormatter.formatRupiah(totalAssets),
+                              style: GoogleFonts.plusJakartaSans(
+                                color: Colors.white,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -0.4,
+                              ),
+                            ),
+                            const Divider(height: 22, color: Colors.white24),
+                            Row(
+                              children: [
+                                Expanded(child: _identityMeta('Tanggal Lahir', dob, Icons.cake_outlined)),
+                                const SizedBox(width: 12),
+                                Expanded(child: _identityMeta('No. Handphone', phone, Icons.smartphone_rounded)),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                      const Divider(height: 24, color: Colors.white24),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _identityMeta('Tanggal Lahir', dob, Icons.cake_outlined),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _identityMeta('No. Handphone', phone, Icons.smartphone_rounded),
-                          ),
-                        ],
+
+                      const SizedBox(height: 16),
+
+                      // Livin'-style Segmented Product Pills
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            _filterChip(0, 'Semua (${data.savings.length + data.deposits.length + data.loans.length})'),
+                            const SizedBox(width: 8),
+                            _filterChip(1, 'Tabungan (${data.savings.length})'),
+                            const SizedBox(width: 8),
+                            _filterChip(2, 'Deposito (${data.deposits.length})'),
+                            const SizedBox(width: 8),
+                            _filterChip(3, 'Pinjaman (${data.loans.length})'),
+                          ],
+                        ),
                       ),
+
+                      const SizedBox(height: 14),
+
+                      if (_selectedFilter == 0 || _selectedFilter == 1) ...[
+                        _sectionHeader(
+                          title: 'Tabungan',
+                          onTapAll: () => Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const BalanceSummaryScreen()),
+                          ),
+                        ),
+                        if (data.savings.isEmpty)
+                          _emptyCard('Belum ada rekening tabungan aktif.')
+                        else
+                          ...data.savings.map((acc) {
+                            final no = _pickField(acc, ['nomor_rekening', 'account_number', 'no_rekening', 'rekening']);
+                            final name = _pickField(
+                              acc,
+                              ['nama_produk', 'product_name', 'jenis_tabungan'],
+                              fallback: 'Tabungan Bank DMB',
+                            );
+                            final bal = Money.tryParse(acc['saldo'] ?? acc['balance']) ?? Money.zero();
+                            return _productCard(
+                              title: name,
+                              subtitle: 'No. Rekening: $no',
+                              trailing: CurrencyFormatter.formatRupiah(bal),
+                              icon: Icons.account_balance_wallet_rounded,
+                              color: AppColors.primaryNavy,
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(builder: (_) => const BalanceSummaryScreen()),
+                              ),
+                            );
+                          }),
+                        const SizedBox(height: 14),
+                      ],
+
+                      if (_selectedFilter == 0 || _selectedFilter == 2) ...[
+                        _sectionHeader(
+                          title: 'Deposito',
+                          onTapAll: () => Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const DepositScreen()),
+                          ),
+                        ),
+                        if (data.deposits.isEmpty)
+                          _emptyCard('Anda belum memiliki rekening deposito.')
+                        else
+                          ...data.deposits.map((dep) {
+                            final bilyet = _pickField(
+                              dep,
+                              ['nomor_bilyet', 'no_bilyet', 'nomor_rekening', 'account_number'],
+                            );
+                            final name = _pickField(
+                              dep,
+                              ['nama_produk', 'product_name'],
+                              fallback: 'Deposito Berjangka',
+                            );
+                            final nominal = Money.tryParse(dep['nominal'] ?? dep['saldo'] ?? dep['balance']) ?? Money.zero();
+                            return _productCard(
+                              title: name,
+                              subtitle: 'No. Bilyet: $bilyet',
+                              trailing: CurrencyFormatter.formatRupiah(nominal),
+                              icon: Icons.savings_rounded,
+                              color: const Color(0xFF0E7490),
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(builder: (_) => const DepositScreen()),
+                              ),
+                            );
+                          }),
+                        const SizedBox(height: 14),
+                      ],
+
+                      if (_selectedFilter == 0 || _selectedFilter == 3) ...[
+                        _sectionHeader(
+                          title: 'Pinjaman / Kredit',
+                          onTapAll: () => Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const LoanScreen()),
+                          ),
+                        ),
+                        if (data.loans.isEmpty)
+                          _emptyCard('Anda tidak memiliki fasilitas pinjaman aktif.')
+                        else
+                          ...data.loans.map((loan) {
+                            final no = _pickField(
+                              loan,
+                              ['nomor_rekening', 'account_number', 'no_rekening', 'no_pinjaman'],
+                            );
+                            final name = _pickField(
+                              loan,
+                              ['nama_produk', 'product_name', 'jenis_kredit'],
+                              fallback: 'Fasilitas Kredit',
+                            );
+                            final outstanding = Money.tryParse(
+                                  loan['baki_debet'] ?? loan['outstanding_balance'] ?? loan['plafon'] ?? loan['plafond'],
+                                ) ??
+                                Money.zero();
+                            return _productCard(
+                              title: name,
+                              subtitle: 'No. Kredit: $no',
+                              trailing: CurrencyFormatter.formatRupiah(outstanding),
+                              icon: Icons.credit_score_rounded,
+                              color: const Color(0xFF1D4ED8),
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(builder: (_) => const LoanScreen()),
+                              ),
+                            );
+                          }),
+                      ],
                     ],
-                  ),
-                ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-                const SizedBox(height: 20),
-                _sectionHeader(
-                  title: 'Tabungan (${data.savings.length})',
-                  icon: Icons.account_balance_wallet_rounded,
-                  onTapAll: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const BalanceSummaryScreen()),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                if (data.savings.isEmpty)
-                  _emptyCard('Belum ada rekening tabungan aktif.')
-                else
-                  ...data.savings.map((acc) {
-                    final no = _pickField(acc, ['account_number', 'no_rekening', 'rekening']);
-                    final name = _pickField(acc, ['product_name', 'nama_produk', 'jenis_tabungan'],
-                        fallback: 'Tabungan Bank DMB');
-                    final bal = Money.tryParse(acc['balance'] ?? acc['saldo']) ?? Money.zero();
-                    return _productCard(
-                      title: name,
-                      subtitle: 'No. Rek: $no',
-                      trailing: CurrencyFormatter.formatRupiah(bal),
-                      icon: Icons.savings_rounded,
-                      color: AppColors.primaryNavy,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const BalanceSummaryScreen()),
-                      ),
-                    );
-                  }),
-
-                const SizedBox(height: 18),
-                _sectionHeader(
-                  title: 'Deposito (${data.deposits.length})',
-                  icon: Icons.account_balance_rounded,
-                  onTapAll: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const DepositScreen()),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                if (data.deposits.isEmpty)
-                  _emptyCard('Anda belum memiliki rekening deposito.')
-                else
-                  ...data.deposits.map((dep) {
-                    final no = _pickField(dep, ['account_number', 'no_bilyet', 'no_rekening']);
-                    final name = _pickField(dep, ['product_name', 'nama_produk'], fallback: 'Deposito Berjangka');
-                    final nominal = Money.tryParse(dep['nominal'] ?? dep['balance'] ?? dep['saldo']) ?? Money.zero();
-                    return _productCard(
-                      title: name,
-                      subtitle: 'No. Bilyet: $no',
-                      trailing: CurrencyFormatter.formatRupiah(nominal),
-                      icon: Icons.verified_rounded,
-                      color: const Color(0xFF0E7490),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const DepositScreen()),
-                      ),
-                    );
-                  }),
-
-                const SizedBox(height: 18),
-                _sectionHeader(
-                  title: 'Pinjaman / Kredit (${data.loans.length})',
-                  icon: Icons.credit_score_rounded,
-                  onTapAll: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const LoanScreen()),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                if (data.loans.isEmpty)
-                  _emptyCard('Anda tidak memiliki fasilitas pinjaman aktif.')
-                else
-                  ...data.loans.map((loan) {
-                    final no = _pickField(loan, ['account_number', 'no_rekening', 'no_pinjaman']);
-                    final name = _pickField(loan, ['product_name', 'nama_produk', 'jenis_kredit'],
-                        fallback: 'Fasilitas Kredit');
-                    final outstanding = Money.tryParse(
-                      loan['outstanding_balance'] ?? loan['baki_debet'] ?? loan['plafond'],
-                    ) ?? Money.zero();
-                    return _productCard(
-                      title: name,
-                      subtitle: 'No. Kredit: $no',
-                      trailing: CurrencyFormatter.formatRupiah(outstanding),
-                      icon: Icons.receipt_long_rounded,
-                      color: const Color(0xFF1D4ED8),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const LoanScreen()),
-                      ),
-                    );
-                  }),
-              ],
-            );
-          },
+  Widget _filterChip(int index, String label) {
+    final selected = _selectedFilter == index;
+    return GestureDetector(
+      onTap: () => setState(() => _selectedFilter = index),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primaryNavy : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: selected ? AppColors.primaryNavy : AppColors.borderLight),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: selected ? Colors.white : AppColors.textMuted,
+          ),
         ),
       ),
     );
@@ -308,21 +391,18 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
   Widget _identityMeta(String label, String value, IconData icon) {
     return Row(
       children: [
-        Icon(icon, color: const Color(0xFF57DDD3), size: 17),
+        Icon(icon, color: const Color(0xFF7DD3FC), size: 16),
         const SizedBox(width: 8),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                label,
-                style: TextStyle(color: Colors.white.withValues(alpha: 0.72), fontSize: 11),
-              ),
+              Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.72), fontSize: 10.5)),
               Text(
                 value,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
+                style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700),
               ),
             ],
           ),
@@ -331,33 +411,29 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
     );
   }
 
-  Widget _sectionHeader({
-    required String title,
-    required IconData icon,
-    required VoidCallback onTapAll,
-  }) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Row(
-          children: [
-            Icon(icon, size: 19, color: AppColors.primaryNavy),
-            const SizedBox(width: 8),
-            Text(
-              title,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-                color: AppColors.titleDark,
-              ),
+  Widget _sectionHeader({required String title, required VoidCallback onTapAll}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            title,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w800,
+              color: AppColors.titleDark,
             ),
-          ],
-        ),
-        TextButton(
-          onPressed: onTapAll,
-          child: const Text('Lihat Detail', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-        ),
-      ],
+          ),
+          InkWell(
+            onTap: onTapAll,
+            child: const Text(
+              'Lihat Semua',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.royalBlue),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -390,10 +466,17 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
           onTap: onTap,
           borderRadius: BorderRadius.circular(18),
           child: Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.borderLight),
+              border: Border.all(color: const Color(0xFFE8EEF6)),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primaryNavy.withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
             child: Row(
               children: [
@@ -402,9 +485,9 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                   height: 42,
                   decoration: BoxDecoration(
                     color: color.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(13),
                   ),
-                  child: Icon(icon, color: color, size: 22),
+                  child: Icon(icon, color: color, size: 21),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -413,7 +496,9 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.plusJakartaSans(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
                           color: AppColors.titleDark,
@@ -422,15 +507,15 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                        style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Text(
                   trailing,
-                  style: TextStyle(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
                     color: color,
