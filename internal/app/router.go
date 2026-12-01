@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"mbanking-bpr/config"
+	"mbanking-bpr/internal/adminnotif"
 	"mbanking-bpr/internal/analytics"
 	"mbanking-bpr/internal/audit"
 	"mbanking-bpr/internal/cbsprovider"
@@ -199,11 +200,11 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 			authGroup.POST("/device-challenge", rl(20, 60, "devchal_ip", middleware.ByIP), rl(10, 300, "devchal_id", byIdentity), authHandler.DeviceChallenge)
 			authGroup.POST("/activate/verify", otpRL(5, 600, "act_ip", middleware.ByIP), otpRL(3, 900, "act_cif", byCIF), otpRL(3, 900, "act_phone", byIdentity), authHandler.VerifyActivation)
 			authGroup.POST("/activate/otp", otpRL(10, 60, "otp_ip", middleware.ByIP), otpRL(5, 600, "otp_session", bySession), authHandler.VerifyActivationOTP)
-			authGroup.POST("/activate/ekyc", rl(10, 600, "act_ekyc_ip", middleware.ByIP), authHandler.SubmitActivationEKYC)
+			authGroup.POST("/activate/ekyc", rl(10, 600, "act_ekyc_ip", middleware.ByIP), adminnotif.NotifyOnSuccess(db, "Verifikasi e-KYC Baru", "Ada pengajuan verifikasi e-KYC nasabah yang menunggu review di Backoffice.", "ekyc"), authHandler.SubmitActivationEKYC)
 			authGroup.POST("/activate/setup", rl(10, 60, "setup_ip", middleware.ByIP), authHandler.CompleteActivation)
 			authGroup.POST("/onboarding/request-otp", otpRL(5, 600, "onb_ip", middleware.ByIP), otpRL(3, 900, "onb_phone", byIdentity), authHandler.RequestOnboardingOTP)
 			authGroup.POST("/onboarding/verify-otp", otpRL(10, 60, "otp_ip", middleware.ByIP), otpRL(5, 600, "otp_session", bySession), authHandler.VerifyOnboardingOTP)
-			authGroup.POST("/onboarding/submit", rl(10, 600, "onb_sub_ip", middleware.ByIP), authHandler.SubmitNewAccountOnboarding)
+			authGroup.POST("/onboarding/submit", rl(10, 600, "onb_sub_ip", middleware.ByIP), adminnotif.NotifyOnSuccess(db, "Pembukaan Rekening Baru", "Ada pengajuan pembukaan rekening nasabah baru di antrean e-KYC.", "ekyc"), authHandler.SubmitNewAccountOnboarding)
 			authGroup.POST("/forgot-password/request", otpRL(5, 600, "fp_ip", middleware.ByIP), otpRL(3, 900, "fp_phone", byIdentity), authHandler.RequestForgotPassword)
 			authGroup.POST("/forgot-password/otp", otpRL(10, 60, "otp_ip", middleware.ByIP), otpRL(5, 600, "otp_session", bySession), authHandler.VerifyForgotPasswordOTP)
 			authGroup.POST("/forgot-password/reset", rl(10, 60, "setup_ip", middleware.ByIP), authHandler.ResetForgotPassword)
@@ -227,6 +228,7 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 			Shared:           sharedCallState(redisClient),
 		})
 		analyticsTracker := analytics.NewTracker(db)
+		adminNotifHandler := adminnotif.NewHandler(db)
 
 		adminGroup := v1.Group("/admin")
 		{
@@ -266,6 +268,8 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 				a.POST("/approvals/:id/reject", roles(SA, CO), adminHandler.RejectRequest)
 				a.GET("/stats", roles(SA, CS, MK, CO), adminHandler.GetDashboardStats)
 				a.GET("/analytics/menu-visits", roles(SA, CS, MK, CO), analyticsTracker.AdminTopMenus)
+				a.GET("/notifications/feed", roles(SA, CS, MK, CO), adminNotifHandler.Feed)
+				a.POST("/notifications/fcm-token", roles(SA, CS, MK, CO), adminNotifHandler.RegisterFCMToken)
 				a.GET("/customers", roles(SA, CS, CO), adminHandler.ListCustomers)
 				a.POST("/customers/:id/reset-device", roles(SA, CS), adminHandler.ResetCustomerDevice)
 				a.GET("/device-binding/summary", roles(SA, CS, CO), binder.SummaryHandler)
@@ -349,9 +353,9 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 			p.POST("/auth/change-pin", rl(5, 300, "chg_pin", middleware.ByUser), authHandler.ChangePIN)
 
 			p.GET("/applications", customerHandler.ListProductApplications)
-			p.POST("/applications", rl(5, 3600, "applications", middleware.ByUser), customerHandler.CreateProductApplication)
+			p.POST("/applications", rl(5, 3600, "applications", middleware.ByUser), adminnotif.NotifyOnSuccess(db, "Pengajuan Produk Baru", "Ada pengajuan produk / pencairan baru dari nasabah di Backoffice.", "product-applications"), customerHandler.CreateProductApplication)
 			p.GET("/helpdesk/faqs", helpdeskHandler.ListActiveFAQs)
-			p.POST("/helpdesk/inquiries", rl(30, 3600, "helpdesk_inquiry", middleware.ByUser), helpdeskHandler.CreateInquiry)
+			p.POST("/helpdesk/inquiries", rl(30, 3600, "helpdesk_inquiry", middleware.ByUser), adminnotif.NotifyOnSuccess(db, "Pertanyaan Helpdesk Baru", "Ada pertanyaan baru dari nasabah yang menunggu jawaban CS.", "helpdesk"), helpdeskHandler.CreateInquiry)
 			p.GET("/cs/call/ice-servers", voiceHub.CustomerICEServers)
 			p.POST("/cs/call/start", rl(15, 3600, "cs_call_start", middleware.ByUser), voiceHub.CustomerStartCall)
 			p.POST("/cs/call/:id/candidate", voiceHub.CustomerAddCandidate)
