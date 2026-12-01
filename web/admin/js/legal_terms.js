@@ -85,29 +85,29 @@ async function loadTermsVersions() {
     const actions = [];
     if (v.status === 'DRAFT') {
       if (canMutate) {
-        actions.push(`<button type="button" onclick="openTermsEditor(${id})" class="px-2.5 py-1 rounded-lg bg-[#0A2A66] text-white font-bold hover:bg-[#0D3882]">Ubah Teks &amp; Persetujuan</button>`);
-        actions.push(`<button type="button" onclick="generateTermsPdf(${id})" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold hover:bg-slate-50">Finalisasi Draf</button>`);
-        actions.push(`<label class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 cursor-pointer inline-flex items-center gap-1">Unggah Arsip PDF<input type="file" accept="application/pdf,.pdf" class="hidden" onchange="uploadTermsPdf(${id}, this)"></label>`);
+        actions.push(`<button type="button" data-click="openTermsEditor" data-click-args="[${id}]" class="px-2.5 py-1 rounded-lg bg-[#0A2A66] text-white font-bold hover:bg-[#0D3882]">Ubah Teks &amp; Persetujuan</button>`);
+        actions.push(`<button type="button" data-click="generateTermsPdf" data-click-args="[${id}]" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold hover:bg-slate-50">Finalisasi Draf</button>`);
+        actions.push(`<label class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 cursor-pointer inline-flex items-center gap-1">Unggah Arsip PDF<input type="file" accept="application/pdf,.pdf" class="hidden" data-change="uploadTermsPdf" data-change-args="[${id}, &quot;$el&quot;]"></label>`);
       }
       if (v.draft_pdf_sha256) {
-        actions.push(`<button type="button" onclick="openTermsPdf(${id}, 'draft')" class="px-2.5 py-1 rounded-lg bg-[#EFF6FF] border border-blue-200 text-[#033172] font-bold hover:bg-blue-100">Unduh PDF Draf</button>`);
+        actions.push(`<button type="button" data-click="openTermsPdf" data-click-args="[${id}, &quot;draft&quot;]" class="px-2.5 py-1 rounded-lg bg-[#EFF6FF] border border-blue-200 text-[#033172] font-bold hover:bg-blue-100">Unduh PDF Draf</button>`);
         if (canMutate) {
-          actions.push(`<button type="button" onclick="submitTerms(${id}, ${jsArg(v.version_number)})" class="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 font-bold hover:bg-blue-100">Ajukan Persetujuan</button>`);
+          actions.push(`<button type="button" data-click="submitTerms" data-click-args="[${id}, ${jsArg(v.version_number)}]" class="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 font-bold hover:bg-blue-100">Ajukan Persetujuan</button>`);
         }
       }
     }
     if (v.status === 'PENDING_APPROVAL') {
-      actions.push(`<button type="button" onclick="openTermsPdf(${id}, 'draft')" class="px-2.5 py-1 rounded-lg bg-[#EFF6FF] border border-blue-200 text-[#033172] font-bold hover:bg-blue-100">Unduh PDF Draf</button>`);
+      actions.push(`<button type="button" data-click="openTermsPdf" data-click-args="[${id}, &quot;draft&quot;]" class="px-2.5 py-1 rounded-lg bg-[#EFF6FF] border border-blue-200 text-[#033172] font-bold hover:bg-blue-100">Unduh PDF Draf</button>`);
       if (canMutate) {
-        actions.push(`<button type="button" onclick="approveTerms(${id}, ${jsArg(v.version_number)})" class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold hover:bg-emerald-100">Setujui &amp; Terbitkan</button>`);
-        actions.push(`<button type="button" onclick="rejectTerms(${id})" class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 font-bold hover:bg-rose-100">Kembalikan ke Draf</button>`);
+        actions.push(`<button type="button" data-click="approveTerms" data-click-args="[${id}, ${jsArg(v.version_number)}]" class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold hover:bg-emerald-100">Setujui &amp; Terbitkan</button>`);
+        actions.push(`<button type="button" data-click="rejectTerms" data-click-args="[${id}]" class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 font-bold hover:bg-rose-100">Kembalikan ke Draf</button>`);
       }
     }
     if (v.status === 'PUBLISHED' || v.status === 'ARCHIVED') {
-      actions.push(`<button type="button" onclick="openTermsPdf(${id}, 'final')" class="px-2.5 py-1 rounded-lg bg-[#EFF6FF] border border-blue-200 text-[#033172] font-bold hover:bg-blue-100">Unduh PDF Resmi</button>`);
+      actions.push(`<button type="button" data-click="openTermsPdf" data-click-args="[${id}, &quot;final&quot;]" class="px-2.5 py-1 rounded-lg bg-[#EFF6FF] border border-blue-200 text-[#033172] font-bold hover:bg-blue-100">Unduh PDF Resmi</button>`);
     }
     if (v.status === 'PUBLISHED' && !v.is_active && canMutate) {
-      actions.push(`<button type="button" onclick="archiveTerms(${id}, ${jsArg(v.version_number)})" class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-600 font-bold hover:bg-slate-200">Arsipkan</button>`);
+      actions.push(`<button type="button" data-click="archiveTerms" data-click-args="[${id}, ${jsArg(v.version_number)}]" class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-600 font-bold hover:bg-slate-200">Arsipkan</button>`);
     }
     return `<div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-1.5">
       <div class="flex flex-wrap items-center gap-2">
@@ -311,16 +311,16 @@ function renderTermsVisualBuilder() {
       <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
         <div class="sm:col-span-4">
           <input type="text" value="${esc(f.label)}" placeholder="Label (contoh: Nama Produk)"
-            oninput="termsVisualData.sections[${sIdx}].fields[${fIdx}].label = this.value"
+            data-input="dmbSetTermsValue" data-input-args="[&quot;$value&quot;, &quot;sections&quot;, ${sIdx}, &quot;fields&quot;, ${fIdx}, &quot;label&quot;]"
             class="w-full px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-[#033172]">
         </div>
         <div class="sm:col-span-7">
           <input type="text" value="${esc(f.value)}" placeholder="Nilai / Keterangan"
-            oninput="termsVisualData.sections[${sIdx}].fields[${fIdx}].value = this.value"
+            data-input="dmbSetTermsValue" data-input-args="[&quot;$value&quot;, &quot;sections&quot;, ${sIdx}, &quot;fields&quot;, ${fIdx}, &quot;value&quot;]"
             class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-[#033172]">
         </div>
         <div class="sm:col-span-1 flex justify-end">
-          <button type="button" onclick="removeTermsField(${sIdx}, ${fIdx})" title="Hapus Baris"
+          <button type="button" data-click="removeTermsField" data-click-args="[${sIdx}, ${fIdx}]" title="Hapus Baris"
             class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
           </button>
@@ -336,7 +336,7 @@ function renderTermsVisualBuilder() {
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-extrabold">Butir ${bIdx + 1}</span>
-              <select onchange="changeTermsBlockType(${sIdx}, ${bIdx}, this.value)"
+              <select data-change="changeTermsBlockType" data-change-args="[${sIdx}, ${bIdx}, &quot;$value&quot;]"
                 class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700">
                 <option value="paragraph" ${b.type === 'paragraph' ? 'selected' : ''}>Paragraf Klausul</option>
                 <option value="numbered" ${b.type === 'numbered' ? 'selected' : ''}>Daftar Bernomor (1, 2, 3...)</option>
@@ -346,11 +346,11 @@ function renderTermsVisualBuilder() {
               </select>
             </div>
             <div class="flex items-center gap-1">
-              <button type="button" onclick="moveTermsBlock(${sIdx}, ${bIdx}, -1)" ${bIdx === 0 ? 'disabled' : ''}
+              <button type="button" data-click="moveTermsBlock" data-click-args="[${sIdx}, ${bIdx}, -1]" ${bIdx === 0 ? 'disabled' : ''}
                 class="px-2 py-1 rounded text-[10px] font-bold bg-white border border-slate-200 text-slate-600 disabled:opacity-40">Naik</button>
-              <button type="button" onclick="moveTermsBlock(${sIdx}, ${bIdx}, 1)" ${bIdx === sec.blocks.length - 1 ? 'disabled' : ''}
+              <button type="button" data-click="moveTermsBlock" data-click-args="[${sIdx}, ${bIdx}, 1]" ${bIdx === sec.blocks.length - 1 ? 'disabled' : ''}
                 class="px-2 py-1 rounded text-[10px] font-bold bg-white border border-slate-200 text-slate-600 disabled:opacity-40">Turun</button>
-              <button type="button" onclick="removeTermsBlock(${sIdx}, ${bIdx})"
+              <button type="button" data-click="removeTermsBlock" data-click-args="[${sIdx}, ${bIdx}]"
                 class="px-2 py-1 rounded text-[10px] font-bold bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100">Hapus</button>
             </div>
           </div>
@@ -359,7 +359,7 @@ function renderTermsVisualBuilder() {
               ${b.type === 'callout' ? 'Teks Peringatan / Callout *' : hasItems ? 'Kalimat Pengantar Butir / Judul Tabel *' : 'Isi Paragraf / Klausul *'}
             </label>
             <textarea rows="2" placeholder="Tulis isi klausul atau kalimat pengantar..."
-              oninput="termsVisualData.sections[${sIdx}].blocks[${bIdx}].text = this.value"
+              data-input="dmbSetTermsValue" data-input-args="[&quot;$value&quot;, &quot;sections&quot;, ${sIdx}, &quot;blocks&quot;, ${bIdx}, &quot;text&quot;]"
               class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-[#033172]">${esc(b.text)}</textarea>
           </div>
           ${hasItems ? `
@@ -368,7 +368,7 @@ function renderTermsVisualBuilder() {
                 ${b.type === 'table' ? 'Baris Tabel (Tulis 1 baris per item dengan format "Kolom : Nilai")' : 'Sub-Butir / Item Daftar (Tulis 1 baris untuk setiap poin)'}
               </label>
               <textarea rows="4" placeholder="${b.type === 'table' ? 'Biaya Admin : Rp 0\nLimit Harian : Sesuai ketentuan' : 'Tulis satu butir per baris...'}"
-                oninput="termsVisualData.sections[${sIdx}].blocks[${bIdx}].items = this.value.split('\\n')"
+                data-input="dmbSetTermsLines" data-input-args="[&quot;$value&quot;, &quot;sections&quot;, ${sIdx}, &quot;blocks&quot;, ${bIdx}, &quot;items&quot;]"
                 class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-[#033172] font-mono">${esc(itemsText)}</textarea>
             </div>
           ` : ''}
@@ -382,15 +382,15 @@ function renderTermsVisualBuilder() {
           <div class="flex items-center gap-2 flex-1 min-w-[240px]">
             <span class="px-2.5 py-1 rounded-lg bg-[#EFF6FF] text-[#033172] border border-blue-200 text-xs font-black">Pasal / Bagian ${sIdx + 1}</span>
             <input type="text" value="${esc(sec.heading)}" placeholder="Judul Bagian (contoh: BAGIAN I — KETENTUAN UMUM)"
-              oninput="termsVisualData.sections[${sIdx}].heading = this.value"
+              data-input="dmbSetTermsValue" data-input-args="[&quot;$value&quot;, &quot;sections&quot;, ${sIdx}, &quot;heading&quot;]"
               class="flex-1 px-3 py-1.5 text-xs font-extrabold rounded-xl border border-slate-200 focus:outline-none focus:border-[#033172]">
           </div>
           <div class="flex items-center gap-1">
-            <button type="button" onclick="moveTermsSection(${sIdx}, -1)" ${sIdx === 0 ? 'disabled' : ''}
+            <button type="button" data-click="moveTermsSection" data-click-args="[${sIdx}, -1]" ${sIdx === 0 ? 'disabled' : ''}
               class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 disabled:opacity-40">↑ Naik</button>
-            <button type="button" onclick="moveTermsSection(${sIdx}, 1)" ${sIdx === v.sections.length - 1 ? 'disabled' : ''}
+            <button type="button" data-click="moveTermsSection" data-click-args="[${sIdx}, 1]" ${sIdx === v.sections.length - 1 ? 'disabled' : ''}
               class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 disabled:opacity-40">↓ Turun</button>
-            <button type="button" onclick="removeTermsSection(${sIdx})"
+            <button type="button" data-click="removeTermsSection" data-click-args="[${sIdx}]"
               class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100">Hapus Bagian</button>
           </div>
         </div>
@@ -399,7 +399,7 @@ function renderTermsVisualBuilder() {
         <div class="space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-bold text-slate-600">Baris Ringkasan Informasi (Label : Nilai) — Opsional</span>
-            <button type="button" onclick="addTermsField(${sIdx})"
+            <button type="button" data-click="addTermsField" data-click-args="[${sIdx}]"
               class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#033172] bg-[#EFF6FF] border border-blue-200 hover:bg-blue-100">+ Tambah Baris Label:Nilai</button>
           </div>
           ${fieldsHtml || '<p class="text-[11px] text-slate-400 italic">Tidak ada baris label:nilai pada bagian ini.</p>'}
@@ -409,7 +409,7 @@ function renderTermsVisualBuilder() {
         <div class="space-y-2 pt-2 border-t border-slate-100">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-bold text-slate-600">Daftar Butir Klausul &amp; Paragraf</span>
-            <button type="button" onclick="addTermsBlock(${sIdx})"
+            <button type="button" data-click="addTermsBlock" data-click-args="[${sIdx}]"
               class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-white bg-slate-800 hover:bg-slate-900">+ Tambah Butir Klausul</button>
           </div>
           ${blocksHtml || '<p class="text-[11px] text-slate-400 italic">Belum ada butir klausul.</p>'}
@@ -422,9 +422,9 @@ function renderTermsVisualBuilder() {
     <div class="flex items-start gap-2">
       <span class="min-w-[32px] text-center px-2 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-black">${idx + 1}.</span>
       <textarea rows="2" maxlength="600"
-        oninput="termsVisualData.consent_statements[${idx}] = this.value"
+        data-input="dmbSetTermsValue" data-input-args="[&quot;$value&quot;, &quot;consent_statements&quot;, ${idx}]"
         class="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-[#033172]">${esc(st)}</textarea>
-      <button type="button" onclick="removeTermsConsentStatement(${idx})" ${v.consent_statements.length <= 1 ? 'disabled' : ''}
+      <button type="button" data-click="removeTermsConsentStatement" data-click-args="[${idx}]" ${v.consent_statements.length <= 1 ? 'disabled' : ''}
         class="p-2 rounded-xl text-rose-600 hover:bg-rose-50 disabled:opacity-30">
         <i data-lucide="trash-2" class="w-4 h-4"></i>
       </button>
@@ -439,20 +439,20 @@ function renderTermsVisualBuilder() {
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Judul Dokumen Utama *</label>
           <input type="text" value="${esc(v.title)}" maxlength="300"
-            oninput="termsVisualData.title = this.value"
+            data-input="dmbSetTermsValue" data-input-args="[&quot;$value&quot;, &quot;title&quot;]"
             class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-[#033172]">
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Catatan Tanggal / Edisi (Opsional)</label>
           <input type="text" value="${esc(v.date_note)}" maxlength="300" placeholder="Contoh: Edisi Pembaruan Regulasi POJK"
-            oninput="termsVisualData.date_note = this.value"
+            data-input="dmbSetTermsValue" data-input-args="[&quot;$value&quot;, &quot;date_note&quot;]"
             class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-[#033172]">
         </div>
       </div>
       <div>
         <label class="block text-xs font-bold text-slate-700 mb-1">Paragraf Pengantar (Opsional)</label>
         <textarea rows="2" maxlength="5000"
-          oninput="termsVisualData.intro = this.value"
+          data-input="dmbSetTermsValue" data-input-args="[&quot;$value&quot;, &quot;intro&quot;]"
           class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-[#033172]">${esc(v.intro)}</textarea>
       </div>
     </div>
@@ -461,7 +461,7 @@ function renderTermsVisualBuilder() {
     <div class="space-y-3">
       <div class="flex items-center justify-between">
         <div class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">2. Struktur Bagian &amp; Pasal (${v.sections.length} Bagian)</div>
-        <button type="button" onclick="addTermsSection()"
+        <button type="button" data-click="addTermsSection"
           class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-[#033172] hover:bg-[#022454] transition">+ Tambah Bagian / Pasal Baru</button>
       </div>
       <div class="space-y-3">${sectionsHtml}</div>
@@ -471,20 +471,20 @@ function renderTermsVisualBuilder() {
     <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-3">
       <div class="flex items-center justify-between">
         <div class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">3. Kotak Centang Pernyataan Persetujuan Nasabah (1–5 Poin)</div>
-        <button type="button" onclick="addTermsConsentStatement()" ${v.consent_statements.length >= 5 ? 'disabled' : ''}
+        <button type="button" data-click="addTermsConsentStatement" ${v.consent_statements.length >= 5 ? 'disabled' : ''}
           class="px-3 py-1.5 rounded-xl text-xs font-bold text-[#033172] bg-white border border-blue-200 hover:bg-[#EFF6FF] disabled:opacity-40">+ Tambah Poin Centang</button>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Judul Bagian Persetujuan *</label>
           <input type="text" value="${esc(v.consent_heading)}" maxlength="300"
-            oninput="termsVisualData.consent_heading = this.value"
+            data-input="dmbSetTermsValue" data-input-args="[&quot;$value&quot;, &quot;consent_heading&quot;]"
             class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-[#033172]">
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Instruksi Persetujuan (Opsional)</label>
           <input type="text" value="${esc(v.consent_instruction)}" maxlength="300"
-            oninput="termsVisualData.consent_instruction = this.value"
+            data-input="dmbSetTermsValue" data-input-args="[&quot;$value&quot;, &quot;consent_instruction&quot;]"
             class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-[#033172]">
         </div>
       </div>

@@ -948,6 +948,10 @@ func (h *AdminHandler) GetEkycImagesAdmin(c *gin.Context) {
 		fail(c, err, "Foto e-KYC tidak tersedia")
 		return
 	}
+	// SEC-07: viewing identity and biometric images is personal-data access and is audited.
+	audit.Record(c.Request.Context(), h.adminService.DB(), "ADMIN", "", "", "EKYC_IMAGES_VIEWED", c.Param("id"), "WARNING", "WEB-BACKOFFICE",
+		"Petugas membuka foto e-KTP dan selfie e-KYC")
+	c.Header("Cache-Control", "no-store")
 	response.Success(c, "Foto verifikasi e-KYC dimuat sementara", gin.H{
 		"ktp_image":    ktpImg,
 		"selfie_image": selfieImg,

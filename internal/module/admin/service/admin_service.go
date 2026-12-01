@@ -148,6 +148,9 @@ type AdminService interface {
 	UpdateAppConfig(ctx context.Context, in AppConfigUpdate) (*ConfigUpdateResult, error)
 
 	ListApprovals(ctx context.Context, status string, limit int) ([]model.ApprovalRequest, error)
+	// RequestApproval creates a maker-checker request on behalf of the current officer
+	// (used by modules outside this service, e.g. the helpdesk FAQ).
+	RequestApproval(ctx context.Context, kind, targetID, summary string, payload interface{}) (*model.ApprovalRequest, error)
 	ApproveRequest(ctx context.Context, id, note string) (*model.ApprovalRequest, error)
 	RejectRequest(ctx context.Context, id, note string) (*model.ApprovalRequest, error)
 
@@ -540,6 +543,10 @@ func (s *adminService) validateBanner(in BannerInput) (*model.Banner, error) {
 		return nil, fmt.Errorf("%w: target URL banner harus berupa URL valid (https:// atau path)", ErrValidation)
 	}
 	return b, nil
+}
+
+func (s *adminService) RequestApproval(ctx context.Context, kind, targetID, summary string, payload interface{}) (*model.ApprovalRequest, error) {
+	return s.createApproval(ctx, kind, targetID, summary, payload)
 }
 
 func (s *adminService) createApproval(ctx context.Context, kind, targetID, summary string, payload interface{}) (*model.ApprovalRequest, error) {
@@ -937,6 +944,49 @@ func (s *adminService) ApproveRequest(ctx context.Context, id, note string) (*mo
 				return err
 			}
 			auditAction, auditTarget, auditSummary = "PUBLISH_BANNER_APPROVED", req.TargetID, req.Summary
+
+		case model.ApprovalFAQChange:
+			var p model.FAQChangePayload
+			if err := json.Unmarshal([]byte(plain), &p); err != nil {
+				return err
+			}
+			switch p.Action {
+			case "CREATE":
+				if p.FAQ == nil {
+					return fmt.Errorf("%w: data FAQ kosong", ErrValidation)
+				}
+				if err := tx.Create(p.FAQ).Error; err != nil {
+					return err
+				}
+			case "UPDATE":
+				if p.FAQ == nil {
+					return fmt.Errorf("%w: data FAQ kosong", ErrValidation)
+				}
+				res := tx.Model(&model.HelpdeskFAQ{}).Where("id = ?", p.ID).Updates(map[string]interface{}{
+					"topic": p.FAQ.Topic, "keywords": p.FAQ.Keywords, "answer": p.FAQ.Answer,
+					"is_active": p.FAQ.IsActive, "sort_order": p.FAQ.SortOrder, "updated_at": time.Now(),
+				})
+				if res.Error != nil {
+					return res.Error
+				}
+				if res.RowsAffected != 1 {
+					return fmt.Errorf("%w: FAQ sudah tidak ada", ErrValidation)
+				}
+			case "DELETE":
+				if err := tx.Delete(&model.HelpdeskFAQ{}, "id = ?", p.ID).Error; err != nil {
+					return err
+				}
+			case "IMPORT":
+				if len(p.Items) == 0 {
+					return fmt.Errorf("%w: daftar FAQ kosong", ErrValidation)
+				}
+				if err := tx.Create(&p.Items).Error; err != nil {
+					return err
+				}
+			default:
+				return fmt.Errorf("%w: aksi FAQ tidak dikenal", ErrValidation)
+			}
+			auditAction, auditTarget, auditSummary = "HELPDESK_FAQ_"+p.Action+"_APPROVED", req.TargetID, req.Summary
 
 		case model.ApprovalAdminManage:
 			var p map[string]interface{}

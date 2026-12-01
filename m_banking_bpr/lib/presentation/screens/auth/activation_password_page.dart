@@ -30,10 +30,10 @@ class _ActivationPasswordPageState extends State<ActivationPasswordPage> {
   void _next() {
     final p = _passwordController.text.trim();
     final c = _confirmController.text.trim();
-    if (p.length < 6 || !RegExp(r'[A-Z]').hasMatch(p) || !RegExp(r'[0-9]').hasMatch(p)) {
+    if (p.length < 8 || !RegExp(r'[A-Z]').hasMatch(p) || !RegExp(r'[0-9]').hasMatch(p)) {
       AppToast.showError(
         context,
-        'Kata sandi min. 6 karakter dengan huruf kapital & angka (contoh: Indo123)',
+        'Kata sandi min. 8 karakter dengan huruf kapital & angka (contoh: Indo2026)',
         title: 'Validasi Sandi',
       );
       return;
@@ -53,7 +53,7 @@ class _ActivationPasswordPageState extends State<ActivationPasswordPage> {
       totalSteps: 7,
       heroIcon: Icons.lock_outline_rounded,
       title: 'Buat kata sandi baru',
-      subtitle: 'Kombinasi minimal 6 karakter dengan huruf kapital dan angka untuk keamanan akun DMB Anda.',
+      subtitle: 'Kombinasi minimal 8 karakter dengan huruf kapital dan angka untuk keamanan akun DMB Anda.',
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -63,7 +63,7 @@ class _ActivationPasswordPageState extends State<ActivationPasswordPage> {
             controller: _passwordController,
             obscureText: _obscure1,
             decoration: InputDecoration(
-              hintText: 'Contoh: Indo123',
+              hintText: 'Contoh: Indo2026',
               filled: true,
               fillColor: const Color(0xFFF8FAFC),
               prefixIcon: const Icon(Icons.lock_outline_rounded, color: AuthUiTokens.deepCobalt),

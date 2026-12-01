@@ -134,23 +134,23 @@ function renderAdminUsers(users) {
         <td class="p-4 text-xs text-slate-500">${esc(createdDate)}</td>
         <td class="p-4 text-right">
           <div class="flex items-center justify-end gap-1.5 flex-wrap">
-            <button type="button" onclick="openEditAdminModal(${jsArg(u.id)})" title="Edit Profil / Reset Kata Sandi Petugas"
+            <button type="button" data-click="openEditAdminModal" data-click-args="[${jsArg(u.id)}]" title="Edit Profil / Reset Kata Sandi Petugas"
               class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-semibold transition flex items-center gap-1">
               <i data-lucide="key-round" class="w-3.5 h-3.5 text-[#033172]"></i>
               <span>Edit / Reset Sandi</span>
             </button>
             ${!isCurrent ? `
-              <button type="button" onclick="resetAdminMFA(${jsArg(u.id)}, ${jsArg(u.username)})" title="Ajukan Reset MFA TOTP Petugas"
+              <button type="button" data-click="resetAdminMFA" data-click-args="[${jsArg(u.id)}, ${jsArg(u.username)}]" title="Ajukan Reset MFA TOTP Petugas"
                 class="px-2.5 py-1.5 rounded-lg border border-indigo-200 text-indigo-700 hover:bg-indigo-50 text-xs font-semibold transition flex items-center gap-1">
                 <i data-lucide="shield-off" class="w-3.5 h-3.5"></i>
                 <span class="hidden sm:inline">Reset MFA</span>
               </button>
-              <button type="button" onclick="toggleAdminStatus(${jsArg(u.id)}, ${!u.is_active}, ${jsArg(u.username)})" title="${u.is_active ? 'Nonaktifkan Akun' : 'Aktifkan Akun & Buka Kunci'}"
+              <button type="button" data-click="toggleAdminStatus" data-click-args="[${jsArg(u.id)}, ${!u.is_active}, ${jsArg(u.username)}]" title="${u.is_active ? 'Nonaktifkan Akun' : 'Aktifkan Akun & Buka Kunci'}"
                 class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition flex items-center gap-1 ${u.is_active ? 'border-amber-200 text-amber-700 hover:bg-amber-50' : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'}">
                 <i data-lucide="${u.is_active ? 'user-x' : 'user-check'}" class="w-3.5 h-3.5"></i>
                 <span class="hidden sm:inline">${u.is_active ? 'Nonaktifkan' : 'Aktifkan'}</span>
               </button>
-              <button type="button" onclick="deleteAdminUser(${jsArg(u.id)}, ${jsArg(u.username)})" title="Hapus Petugas"
+              <button type="button" data-click="deleteAdminUser" data-click-args="[${jsArg(u.id)}, ${jsArg(u.username)}]" title="Hapus Petugas"
                 class="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition">
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
               </button>

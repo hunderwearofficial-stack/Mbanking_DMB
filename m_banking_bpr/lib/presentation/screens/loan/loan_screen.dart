@@ -6,7 +6,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/money/money.dart';
 import '../../../core/network/api_exception.dart';
-import '../../../core/services/dynamic_config_service.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../data/repositories/account_repository.dart';
 import '../../blocs/auth/auth_cubit.dart';
@@ -14,7 +13,6 @@ import '../../blocs/auth/auth_state.dart';
 import '../../widgets/app_validation_feedback.dart';
 import '../../widgets/auth_ui_kit.dart';
 import '../../widgets/empty_state_view.dart';
-import '../helpdesk/helpdesk_screen.dart';
 import 'loan_application_bottom_sheet.dart';
 import 'loan_detail_screen.dart';
 import 'loan_kkm_detail_screen.dart';
@@ -178,8 +176,6 @@ class LoanSubMenuScreen extends StatelessWidget {
 
 class _LoanScreenState extends State<LoanScreen> {
   static const Color primaryNavy = AppColors.primaryNavy;
-  static const Color royalBlue = AppColors.royalBlue;
-  static const Color dmbGreen = AppColors.dmbGreen;
   static const Color titleDark = AppColors.titleDark;
   static const Color textMuted = AppColors.textMuted;
   static const Color borderLight = AppColors.borderLight;
@@ -323,198 +319,6 @@ class _LoanScreenState extends State<LoanScreen> {
     AppToast.showSuccess(context, message);
   }
 
-  String _field(Map<String, dynamic> item, List<String> keys) {
-    for (final k in keys) {
-      final v = item[k];
-      if (v != null && v.toString().trim().isNotEmpty && v.toString().trim() != 'null') {
-        return v.toString();
-      }
-    }
-    return '-';
-  }
-
-  void _showLoanDetailSheet(BuildContext context, Map<String, dynamic> initialLoan) {
-    final accNo = initialLoan['nomor_rekening']?.toString() ?? '-';
-    final repo = context.read<AccountRepository>();
-    final Future<Map<String, dynamic>?> detailFuture = (accNo != '-' && accNo.isNotEmpty)
-        ? repo.getLoanDetail(accNo).catchError((_) => null)
-        : Future.value(null);
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetCtx) => FutureBuilder<Map<String, dynamic>?>(
-        future: detailFuture,
-        builder: (ctx, snapshot) {
-          final loan = {
-            ...initialLoan,
-            if (snapshot.data != null) ...snapshot.data!,
-          };
-          final isLoadingDetail = snapshot.connectionState == ConnectionState.waiting;
-          final prodName = _field(loan, ['nama_produk', 'produk']);
-          final plafon = Money.tryParse(loan['plafon']);
-          final bakiDebet = Money.tryParse(loan['baki_debet']);
-          final pokokTerbayar = (plafon != null && bakiDebet != null && plafon >= bakiDebet) ? plafon - bakiDebet : null;
-          final statusKet = _field(loan, ['status_rekening_keterangan', 'status']);
-          final kolKet = _field(loan, ['kolektibilitas_keterangan']);
-          final kolNo = loan['kolektibilitas'];
-          final kolLabel = kolNo != null ? '$kolKet (Kol $kolNo)' : kolKet;
-          final isLancar = kolNo == 1 || kolKet.toLowerCase().contains('lancar');
-          final rateVal = loan['suku_bunga_tahunan'] ?? loan['suku_bunga'];
-          final rate = rateVal != null && rateVal.toString().isNotEmpty ? '$rateVal% p.a.' : null;
-          final jatuhTempo = _field(loan, ['tanggal_jatuh_tempo', 'tgl_jatuh_tempo']);
-
-          return SafeArea(
-            child: Container(
-              padding: const EdgeInsets.all(22),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 44,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: borderLight,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              prodName,
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w800,
-                                color: titleDark,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'No. Rekening: $accNo',
-                              style: GoogleFonts.plusJakartaSans(fontSize: 12, color: textMuted),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.successLight,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: AppColors.successBorder),
-                        ),
-                        child: Text(
-                          statusKet.toUpperCase(),
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: dmbGreen,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  if (isLoadingDetail) ...[
-                    const SizedBox(height: 12),
-                    const Center(child: DmbRobotLoading(size: 46)),
-                  ],
-
-                  const SizedBox(height: 18),
-                  const Divider(height: 1, color: Color(0xFFF1F5F9)),
-                  const SizedBox(height: 14),
-
-                  _buildDetailRow('Plafon Pinjaman', CurrencyFormatter.formatRupiah(plafon)),
-                  _buildDetailRow('Sisa Pokok (Baki Debet)', CurrencyFormatter.formatRupiah(bakiDebet), isBold: true),
-                  _buildDetailRow('Pokok Terbayar', CurrencyFormatter.formatRupiah(pokokTerbayar)),
-                  if (rate != null) _buildDetailRow('Suku Bunga', rate),
-                  if (jatuhTempo != '-') _buildDetailRow('Jatuh Tempo Angsuran Berikutnya', jatuhTempo),
-                  _buildDetailRow('Status Kolektibilitas', kolLabel, isGreen: isLancar),
-
-                  const SizedBox(height: 22),
-
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: primaryNavy,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        elevation: 0,
-                      ),
-                      onPressed: () {
-                        Navigator.pop(sheetCtx);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const HelpdeskScreen()),
-                        );
-                      },
-                      icon: const Icon(Icons.support_agent_rounded, size: 20),
-                      label: Text(
-                        'Konsultasi Petugas Kredit (AO)',
-                        style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildDetailRow(String label, String value, {bool isBold = false, bool isGreen = false}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            flex: 5,
-            child: Text(
-              label,
-              style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: textMuted),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            flex: 6,
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 13,
-                fontWeight: isBold ? FontWeight.w800 : FontWeight.w700,
-                color: isGreen ? dmbGreen : titleDark,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -642,7 +446,6 @@ class _LoanScreenState extends State<LoanScreen> {
         ),
       );
     }
-    final bankName = DynamicConfigService().config.bankName.toUpperCase();
     Money? totalPlafon = const Money.zero();
     Money? totalBakiDebet = const Money.zero();
     for (final loan in _loans) {

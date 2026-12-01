@@ -352,6 +352,32 @@ func TestIntegration_SecurityRegressions(t *testing.T) {
 		}
 	})
 
+	t.Run("SEC-01 activation cannot overwrite the credentials of an active account", func(t *testing.T) {
+		ctx := context.Background()
+		var before model.User
+		e.db.First(&before, "id = ?", a.ID)
+		sid, err := e.deps.OTPStore.Create(ctx, otp.Session{Purpose: otp.PurposeActivation, UserID: a.ID, PhoneNumber: "081200000101", DeviceID: devA}, "518274")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r := e.call("POST", "/api/v1/auth/activate/otp", map[string]string{"session_id": sid, "otp_code": "518274"}, map[string]string{"X-Device-ID": devA}); r.Status != 200 {
+			t.Fatalf("otp: %d %v", r.Status, r.Body)
+		}
+		acc := e.acceptTerms(devA)
+		// An attacker holding the OTP (SIM swap) claims "not a re-activation" with new secrets.
+		r := e.call("POST", "/api/v1/auth/activate/setup", map[string]interface{}{
+			"session_id": sid, "password": "Pengambil4lih", "pin": "583920", "is_reactivation": false, "terms_acceptance_id": acc,
+		}, map[string]string{"X-Device-ID": devA})
+		if r.Status == 200 {
+			t.Fatal("aktivasi menimpa kredensial akun aktif tanpa kata sandi lama")
+		}
+		var after model.User
+		e.db.First(&after, "id = ?", a.ID)
+		if after.PasswordHash != before.PasswordHash || after.PINHash != before.PINHash {
+			t.Fatal("kata sandi/PIN akun aktif berubah lewat aktivasi")
+		}
+	})
+
 	t.Run("DMB-018 change-PIN is not a PIN oracle", func(t *testing.T) {
 		tok, _ := e.login("081200000102", devB)
 		h := auth(tok, devB)

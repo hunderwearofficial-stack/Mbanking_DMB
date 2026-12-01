@@ -54,7 +54,6 @@ class _MutationScreenState extends State<MutationScreen> with SingleTickerProvid
 
   static const Color primaryNavy = AppColors.primaryNavy;
   static const Color royalBlue = AppColors.royalBlue;
-  static const Color dmbGreen = AppColors.dmbGreen;
   static const Color dmbRed = AppColors.danger;
   static const Color titleDark = AppColors.titleDark;
   static const Color textMuted = AppColors.textMuted;

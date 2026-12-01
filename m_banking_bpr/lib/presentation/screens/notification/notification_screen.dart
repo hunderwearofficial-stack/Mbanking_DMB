@@ -24,7 +24,6 @@ class _NotificationScreenState extends State<NotificationScreen> {
   List<Map<String, dynamic>> _notifications = [];
   int _selectedFilterIndex = 0; // 0: Semua, 1: Transaksi, 2: Keamanan, 3: Info & Promo
 
-  static const Color primaryNavy = AppColors.primaryNavy;
   static const Color royalBlue = AppColors.royalBlue;
   static const Color dmbGreen = AppColors.dmbGreen;
   static const Color dmbRed = AppColors.danger;

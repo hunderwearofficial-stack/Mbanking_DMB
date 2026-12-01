@@ -23,7 +23,6 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
   static const Color titleDark = AppColors.titleDark;
   static const Color textMuted = AppColors.textMuted;
   static const Color borderLight = AppColors.borderLight;
-  static const Color bgCanvas = AppColors.bgCanvas;
 
   static const Set<String> _weakPins = {
     '000000',

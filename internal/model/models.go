@@ -345,6 +345,9 @@ const (
 	ApprovalCustomerUnblock = "CUSTOMER_UNBLOCK"
 	ApprovalBannerPublish   = "BANNER_PUBLISH"
 	ApprovalAdminManage     = "ADMIN_MANAGE"
+	// ApprovalFAQChange: chatbot FAQ answers are shown to customers, so a change by one
+	// officer takes effect only after a second officer approves it (audit SEC-11).
+	ApprovalFAQChange = "FAQ_CHANGE"
 
 	ApprovalPending   = "PENDING"
 	ApprovalApproved  = "APPROVED"
@@ -419,23 +422,31 @@ type EkycSubmission struct {
 	KycSource      string                 `json:"kyc_source" gorm:"type:varchar(80)"`
 	KycPurpose     string                 `json:"kyc_purpose" gorm:"type:varchar(120)"`
 	UserID         string                 `json:"user_id" gorm:"type:varchar(60);index"`
-	CIF            string                `json:"cif" gorm:"type:varchar(30)"`
-	FullName       string                `json:"full_name" gorm:"type:varchar(100);not null"`
-	PhoneNumber    string                `json:"phone_number" gorm:"type:varchar(30);not null"`
+	CIF            string                 `json:"cif" gorm:"type:varchar(30)"`
+	FullName       string                 `json:"full_name" gorm:"type:varchar(100);not null"`
+	PhoneNumber    string                 `json:"phone_number" gorm:"type:varchar(30);not null"`
 	NikOcrEnc      crypto.EncryptedString `json:"-" gorm:"column:nik_ocr_enc;type:text"`
-	NikMasked      string                `json:"nik_masked" gorm:"type:varchar(32)"`
-	OcrName        string                `json:"ocr_name" gorm:"type:varchar(120)"`
-	LivenessPassed bool                  `json:"liveness_passed" gorm:"default:false"`
-	LivenessPrompt string                `json:"liveness_prompt" gorm:"type:varchar(64)"`
-	KtpImageEnc    *string               `json:"-" gorm:"column:ktp_image_enc;type:text"`
-	SelfieImageEnc *string               `json:"-" gorm:"column:selfie_image_enc;type:text"`
-	Status         string                `json:"status" gorm:"type:varchar(20);default:'PENDING'"`
-	ReviewedBy     string                `json:"reviewed_by" gorm:"type:varchar(100)"`
-	ReviewedAt     *time.Time            `json:"reviewed_at"`
-	ReviewNotes    string                `json:"review_notes" gorm:"type:varchar(500)"`
-	ImagesPurgedAt *time.Time            `json:"images_purged_at"`
-	ExpiresAt      time.Time             `json:"expires_at"`
-	CreatedAt      time.Time             `json:"created_at" gorm:"autoCreateTime"`
-	UpdatedAt      time.Time             `json:"updated_at" gorm:"autoUpdateTime"`
-	HasImages      bool                  `json:"has_images" gorm:"-"`
+	NikMasked      string                 `json:"nik_masked" gorm:"type:varchar(32)"`
+	OcrName        string                 `json:"ocr_name" gorm:"type:varchar(120)"`
+	LivenessPassed bool                   `json:"liveness_passed" gorm:"default:false"`
+	LivenessPrompt string                 `json:"liveness_prompt" gorm:"type:varchar(64)"`
+	KtpImageEnc    *string                `json:"-" gorm:"column:ktp_image_enc;type:text"`
+	SelfieImageEnc *string                `json:"-" gorm:"column:selfie_image_enc;type:text"`
+	Status         string                 `json:"status" gorm:"type:varchar(20);default:'PENDING'"`
+	ReviewedBy     string                 `json:"reviewed_by" gorm:"type:varchar(100)"`
+	ReviewedAt     *time.Time             `json:"reviewed_at"`
+	ReviewNotes    string                 `json:"review_notes" gorm:"type:varchar(500)"`
+	ImagesPurgedAt *time.Time             `json:"images_purged_at"`
+	ExpiresAt      time.Time              `json:"expires_at"`
+	CreatedAt      time.Time              `json:"created_at" gorm:"autoCreateTime"`
+	UpdatedAt      time.Time              `json:"updated_at" gorm:"autoUpdateTime"`
+	HasImages      bool                   `json:"has_images" gorm:"-"`
+}
+
+// FAQChangePayload is the (encrypted) content of a FAQ_CHANGE approval request.
+type FAQChangePayload struct {
+	Action string        `json:"action"` // CREATE, UPDATE, DELETE, IMPORT
+	ID     string        `json:"id,omitempty"`
+	FAQ    *HelpdeskFAQ  `json:"faq,omitempty"`
+	Items  []HelpdeskFAQ `json:"items,omitempty"`
 }

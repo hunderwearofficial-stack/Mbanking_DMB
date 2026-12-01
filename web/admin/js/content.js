@@ -150,7 +150,7 @@ function renderContentPages() {
     const fields = contentState.schema.fields.filter(f => f.page === p.id);
     const n = fields.filter(f => changed.has(f.key)).length;
     const active = p.id === contentState.page;
-    return `<button type="button" onclick="selectContentPage(${jsArg(p.id)})"
+    return `<button type="button" data-click="selectContentPage" data-click-args="[${jsArg(p.id)}]"
       class="w-full text-left px-3 py-2.5 rounded-xl text-xs transition flex items-center justify-between gap-2 ${active ? 'bg-[#EFF6FF] text-[#033172] font-bold border border-blue-200' : 'text-slate-700 hover:bg-slate-50 font-semibold border border-transparent'}">
       <span>${esc(p.name)}<span class="block text-[10px] font-medium text-slate-400">${fields.length} elemen</span></span>
       ${n ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">${n} diubah</span>` : ''}
@@ -208,7 +208,7 @@ function renderContentField(f, readOnly) {
   const id = 'cf_' + f.key.replace(/[^a-z0-9]/gi, '_');
   const dis = readOnly ? 'disabled' : '';
   const base = 'w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-[#033172] disabled:bg-slate-50 disabled:text-slate-500';
-  const onInput = `oninput="setContentValue(${jsArg(f.key)}, this.value)"`;
+  const onInput = `data-input="setContentValue" data-input-args="[${jsArg(f.key)}, &quot;$value&quot;]"`;
   let input;
   switch (f.type) {
     case 'multiline':
@@ -217,10 +217,10 @@ function renderContentField(f, readOnly) {
     case 'bool':
       input = `<label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
         <input id="${id}" type="checkbox" class="w-4 h-4 accent-[#033172]" ${v === 'true' ? 'checked' : ''}
-          onchange="setContentValue(${jsArg(f.key)}, this.checked ? 'true' : 'false')" ${dis}> Tampilkan di aplikasi</label>`;
+          data-change="dmbSetContentFlag" data-change-args="[${jsArg(f.key)}, &quot;$checked&quot;]" ${dis}> Tampilkan di aplikasi</label>`;
       break;
     case 'enum':
-      input = `<select id="${id}" class="${base}" onchange="setContentValue(${jsArg(f.key)}, this.value)" ${dis}>
+      input = `<select id="${id}" class="${base}" data-change="setContentValue" data-change-args="[${jsArg(f.key)}, &quot;$value&quot;]" ${dis}>
         ${(f.options || []).map(o => `<option value="${esc(o.value)}" ${o.value === v ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`;
       break;
     case 'image': {
@@ -234,12 +234,12 @@ function renderContentField(f, readOnly) {
           ${readOnly ? '' : `<div class="flex flex-wrap gap-2 items-center">
             <label class="px-3 py-1.5 rounded-lg text-[11px] font-bold text-white bg-[#033172] hover:bg-[#022454] cursor-pointer flex items-center gap-1">
               <i data-lucide="upload" class="w-3 h-3"></i><span>Unggah Gambar</span>
-              <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="uploadContentImage(${jsArg(f.key)}, this)">
+              <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" data-change="uploadContentImage" data-change-args="[${jsArg(f.key)}, &quot;$el&quot;]">
             </label>
-            <button type="button" onclick="openAssetGalleryForSlot(${jsArg(f.key)})" class="px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 flex items-center gap-1">
+            <button type="button" data-click="openAssetGalleryForSlot" data-click-args="[${jsArg(f.key)}]" class="px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 flex items-center gap-1">
               <i data-lucide="images" class="w-3 h-3 text-[#033172]"></i><span>Pilih dari Galeri Server</span>
             </button>
-            <button type="button" onclick="setContentValue(${jsArg(f.key)}, ''); renderContentPage();" class="px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">Pakai Gambar Bawaan</button>
+            <button type="button" data-click="dmbClearContentValue" data-click-args="[${jsArg(f.key)}]" class="px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">Pakai Gambar Bawaan</button>
             <span id="${id}_status" class="text-[11px] text-slate-500"></span>
           </div>`}
         </div>
@@ -344,11 +344,11 @@ function renderMobileMockupPreview() {
 
     container.innerHTML = `
       <div class="h-full flex flex-col justify-between p-4 relative overflow-hidden text-white bg-[#04122E]">
-        ${bg ? `<img src="${esc(bg)}" alt="" class="absolute inset-0 w-full h-full object-cover pointer-events-none" onerror="this.style.display='none'">` : ''}
+        ${bg ? `<img src="${esc(bg)}" alt="" class="absolute inset-0 w-full h-full object-cover pointer-events-none" data-error="dmbHideSelf" data-error-args="[&quot;$el&quot;]">` : ''}
         <div class="absolute inset-0 pointer-events-none"
              style="background: linear-gradient(180deg, rgba(4,18,46,0.48) 0%, rgba(4,18,46,0) 28%, rgba(4,18,46,0.22) 52%, rgba(4,18,46,0.88) 74%, #04122E 92%);"></div>
         <div class="relative z-10 pt-1 flex items-center justify-between">
-          <img src="${esc(logoUrl)}" alt="Logo" class="h-7 object-contain drop-shadow" onerror="this.style.display='none'">
+          <img src="${esc(logoUrl)}" alt="Logo" class="h-7 object-contain drop-shadow" data-error="dmbHideSelf" data-error-args="[&quot;$el&quot;]">
         </div>
         <div class="relative z-10 mt-auto space-y-2.5">
           <div class="text-[13px] font-extrabold leading-snug text-white">${esc(title)}</div>
@@ -392,7 +392,7 @@ function renderMobileMockupPreview() {
         <div class="flex-1 flex flex-col items-center justify-center px-4 text-center space-y-2">
           <div class="w-14 h-14 rounded-2xl flex items-center justify-center shadow-md"
                style="background: linear-gradient(135deg, #033172 0%, #0F52BA 100%);">
-            <img src="${esc(logoUrl)}" alt="Logo" class="h-8 object-contain" onerror="this.style.display='none'">
+            <img src="${esc(logoUrl)}" alt="Logo" class="h-8 object-contain" data-error="dmbHideSelf" data-error-args="[&quot;$el&quot;]">
           </div>
           <div>
             <div class="text-[13px] font-extrabold text-[#033172]">${esc(brandTitle)}</div>
@@ -421,7 +421,7 @@ function renderMobileMockupPreview() {
       <div class="h-full flex flex-col justify-between p-3.5 bg-slate-50 text-slate-800">
         <div class="space-y-2">
           <div class="flex items-center gap-2 pb-2 border-b border-slate-200">
-            <img src="${esc(logoUrl)}" alt="Logo" class="h-5 object-contain" onerror="this.style.display='none'">
+            <img src="${esc(logoUrl)}" alt="Logo" class="h-5 object-contain" data-error="dmbHideSelf" data-error-args="[&quot;$el&quot;]">
             <span class="text-[9px] font-extrabold text-slate-700">Syarat &amp; Ketentuan</span>
           </div>
           <div class="text-[10.5px] font-extrabold text-slate-900 leading-snug">${esc(headline)}</div>
@@ -535,7 +535,7 @@ function renderMobileMockupPreview() {
     <div class="h-full flex flex-col justify-between bg-[#F4F7FB] text-slate-800 overflow-y-auto relative">
       <div class="p-3 space-y-2.5 flex-1">
         <div class="flex items-center justify-between">
-          <img src="${esc(logoUrl)}" alt="Logo" class="h-6 object-contain" onerror="this.style.display='none'">
+          <img src="${esc(logoUrl)}" alt="Logo" class="h-6 object-contain" data-error="dmbHideSelf" data-error-args="[&quot;$el&quot;]">
           <span class="text-[8px] bg-white border border-slate-200 text-[#0550A6] px-2 py-0.5 rounded-full font-bold shadow-2xs">🛡 Terlindungi</span>
         </div>
         <div>
@@ -748,8 +748,8 @@ async function loadContentHistory() {
     <td class="py-3 px-4">${esc(r.published_by_name || '-')}<div class="text-[10px] text-slate-400">${r.published_at ? esc(contentDate(r.published_at)) : ''}</div></td>
     <td class="py-3 px-4 text-slate-600">${esc(r.note || '-')}</td>
     <td class="py-3 px-4 text-right whitespace-nowrap space-x-2">
-      <button type="button" onclick="showContentDiff(${jsArg(r.id)})" class="text-[#033172] font-bold hover:underline">Lihat perubahan</button>
-      ${(r.status === 'PUBLISHED' || r.status === 'ARCHIVED') && canEditContent() ? `<button type="button" onclick="rollbackContent(${jsArg(r.id)}, ${jsArg(r.version_number)})" class="text-slate-600 font-bold hover:underline">Pulihkan ke draf</button>` : ''}
+      <button type="button" data-click="showContentDiff" data-click-args="[${jsArg(r.id)}]" class="text-[#033172] font-bold hover:underline">Lihat perubahan</button>
+      ${(r.status === 'PUBLISHED' || r.status === 'ARCHIVED') && canEditContent() ? `<button type="button" data-click="rollbackContent" data-click-args="[${jsArg(r.id)}, ${jsArg(r.version_number)}]" class="text-slate-600 font-bold hover:underline">Pulihkan ke draf</button>` : ''}
     </td></tr>`).join(''), { resetPage: true });
 }
 
@@ -804,7 +804,7 @@ async function loadServerAssets() {
       targetBanner.innerHTML = `
         <div class="flex items-center justify-between gap-2">
           <span>Memilih gambar untuk elemen: <b>${esc(f ? f.label : contentState.assetSelectTargetKey)}</b> (<code>${esc(contentState.assetSelectTargetKey)}</code>)</span>
-          <button type="button" onclick="cancelAssetSlotSelection()" class="text-xs font-bold text-rose-700 hover:underline">Batal Pilih Slot</button>
+          <button type="button" data-click="cancelAssetSlotSelection" class="text-xs font-bold text-rose-700 hover:underline">Batal Pilih Slot</button>
         </div>`;
     } else {
       targetBanner.classList.add('hidden');
@@ -879,12 +879,12 @@ function renderServerAssetsGrid() {
         </div>
         <div class="p-3 pt-0 flex flex-wrap items-center gap-1.5">
           ${contentState.assetSelectTargetKey && canEditContent() ? `
-            <button type="button" onclick="applyAssetToSlot(${jsArg(a.url)}, ${jsArg(contentState.assetSelectTargetKey)})"
+            <button type="button" data-click="applyAssetToSlot" data-click-args="[${jsArg(a.url)}, ${jsArg(contentState.assetSelectTargetKey)}]"
               class="flex-1 py-1.5 px-2.5 rounded-lg text-[11px] font-bold text-white bg-[#033172] hover:bg-[#022454] transition">
               Pasang ke Slot Ini
             </button>
           ` : (canEditContent() && imageFields.length ? `
-            <select onchange="if(this.value) { applyAssetToSlot(${jsArg(a.url)}, this.value); this.value=''; }"
+            <select data-change="dmbApplyAssetFromSelect" data-change-args="[${jsArg(a.url)}, &quot;$el&quot;]"
               class="flex-1 py-1.5 px-2 rounded-lg text-[10.5px] font-semibold border border-slate-200 bg-slate-50 text-slate-700">
               <option value="">Pasang ke Elemen...</option>
               ${imageFields.map(f => `<option value="${esc(f.key)}">${esc(f.label)} (${esc(f.key)})</option>`).join('')}
@@ -892,7 +892,7 @@ function renderServerAssetsGrid() {
           ` : '')}
           ${canEditContent() ? `
             <button type="button"
-              onclick="deleteServerAsset(${jsArg(a.filename)}, ${inUse})"
+              data-click="deleteServerAsset" data-click-args="[${jsArg(a.filename)}, ${inUse}]"
               ${inUse ? 'disabled title="Aset sedang digunakan dan tidak dapat dihapus"' : 'title="Hapus aset yang tidak terpakai"'}
               class="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 disabled:opacity-35 disabled:cursor-not-allowed transition">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>

@@ -22,7 +22,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   static const Color titleDark = AppColors.titleDark;
   static const Color textMuted = AppColors.textMuted;
   static const Color borderLight = AppColors.borderLight;
-  static const Color bgCanvas = AppColors.bgCanvas;
 
   final _oldPwController = TextEditingController();
   final _newPwController = TextEditingController();
@@ -64,12 +63,12 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       _showToast('Kata sandi saat ini wajib diisi', isError: true);
       return;
     }
-    if (newPw.length < 6) {
-      _showToast('Kata sandi baru minimal harus 6 karakter', isError: true);
+    if (newPw.length < 8) {
+      _showToast('Kata sandi baru minimal harus 8 karakter', isError: true);
       return;
     }
     if (!_hasLettersAndNumbers(newPw)) {
-      _showToast('Kata sandi baru wajib mengandung huruf kapital dan angka (contoh: Indo123)', isError: true);
+      _showToast('Kata sandi baru wajib mengandung huruf kapital dan angka (contoh: Indo2026)', isError: true);
       return;
     }
     if (oldPw == newPw) {
@@ -389,7 +388,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
           obscureText: _obscureNew,
           style: GoogleFonts.plusJakartaSans(fontSize: 13.5),
           decoration: InputDecoration(
-            hintText: 'Minimal 6 karakter (Contoh: Indo123)',
+            hintText: 'Minimal 8 karakter (Contoh: Indo2026)',
             hintStyle: GoogleFonts.plusJakartaSans(fontSize: 13, color: textMuted),
             prefixIcon: const Icon(Icons.vpn_key_outlined, color: royalBlue, size: 20),
             suffixIcon: IconButton(
@@ -484,7 +483,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              _buildRequirementRow('Minimal 6 karakter, huruf kapital & angka (contoh: Indo123)'),
+              _buildRequirementRow('Minimal 8 karakter, huruf kapital & angka (contoh: Indo2026)'),
               const SizedBox(height: 5),
               _buildRequirementRow('Tidak sama dengan kata sandi saat ini'),
               const SizedBox(height: 5),

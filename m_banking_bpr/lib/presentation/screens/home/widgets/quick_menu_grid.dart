@@ -7,7 +7,6 @@ import '../../loan/loan_application_bottom_sheet.dart';
 import '../../loan/loan_schedule_list_screen.dart';
 import '../../loan/loan_screen.dart';
 import '../../product/application_status_screen.dart';
-import '../../product/apply_hub_screen.dart';
 import '../../product/product_catalog_screen.dart';
 
 /// 4-column clean banking quick menu grid with duotone fintech icons

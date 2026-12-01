@@ -47,6 +47,7 @@ func main() {
 	}
 	log := logger.InitLogger(cfg.AppEnv)
 	otp.Configure(cfg.IsProductionLike())
+	otp.ConfigureSandbox(cfg.AppEnv == "local")
 	otp.SetPolicy(time.Duration(cfg.OTPTTLMinutes)*time.Minute, cfg.OTPMaxAttempts)
 	otp.ConfigureGateway(cfg.OTPGatewayHostAllowed)
 	log.Info("Memulai Mobile Banking BPR Middleware Backend", map[string]interface{}{
@@ -69,17 +70,18 @@ func main() {
 			fatal("skema database tidak valid", err)
 		}
 	}
+	// SEC-08: no credential is hard-coded any more (also not for local); set
+	// ADMIN_BOOTSTRAP_USERNAME / ADMIN_BOOTSTRAP_PASSWORD in the local .env.
 	adminUser := cfg.AdminBootstrapUsername
 	adminPass := cfg.AdminBootstrapPassword
-	if cfg.AppEnv == "local" && (adminUser == "" || adminPass == "") {
-		adminUser = "admin"
-		adminPass = "AdminBPR2026!"
+	if adminUser == "" || adminPass == "" {
+		log.Warn("ADMIN_BOOTSTRAP_USERNAME/PASSWORD kosong: tidak ada akun SUPER_ADMIN yang dibuat otomatis", nil)
 	}
-	if err := database.BootstrapAdminWithEmail(db, adminUser, adminPass, cfg.AdminBootstrapEmail); err != nil {
+	if err := database.BootstrapAdminWithEmail(db, adminUser, adminPass, cfg.AdminBootstrapEmail, cfg.AdminBootstrapForceReset); err != nil {
 		fatal("bootstrap admin gagal", err)
 	}
 	if cfg.AdminBootstrapCheckerUsername != "" && cfg.AdminBootstrapCheckerPassword != "" {
-		if err := database.BootstrapAdminWithEmail(db, cfg.AdminBootstrapCheckerUsername, cfg.AdminBootstrapCheckerPassword, cfg.AdminBootstrapCheckerEmail); err != nil {
+		if err := database.BootstrapAdminWithEmail(db, cfg.AdminBootstrapCheckerUsername, cfg.AdminBootstrapCheckerPassword, cfg.AdminBootstrapCheckerEmail, cfg.AdminBootstrapForceReset); err != nil {
 			fatal("bootstrap admin checker gagal", err)
 		}
 	}

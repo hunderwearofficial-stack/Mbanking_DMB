@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/content/app_content.dart';
 import '../../../core/network/api_exception.dart';
 import '../../blocs/auth/auth_cubit.dart';
@@ -24,8 +23,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   bool _obscureConfirm = true;
   bool _isLoading = false;
 
-  static const Color titleDark = AppColors.titleDark;
-  static const Color textMuted = AppColors.textMuted;
 
   @override
   void initState() {
@@ -72,13 +69,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       return;
     }
 
-    if (p1.length < 6) {
-      _showError('Kata sandi minimal harus 6 karakter');
+    if (p1.length < 8) {
+      _showError('Kata sandi minimal harus 8 karakter');
       return;
     }
 
     if (!_hasLettersAndNumbers(p1)) {
-      _showError('Kata sandi wajib mengandung huruf kapital dan angka (contoh: Indo123)');
+      _showError('Kata sandi wajib mengandung huruf kapital dan angka (contoh: Indo2026)');
       return;
     }
 
@@ -152,7 +149,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Gunakan minimal 6 karakter dengan huruf kapital dan angka (contoh: Indo123).',
+                      'Gunakan minimal 8 karakter dengan huruf kapital dan angka (contoh: Indo2026).',
                       style: TextStyle(
                         fontSize: 13,
                         color: AuthUiTokens.textMuted,
@@ -185,7 +182,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                           color: AuthUiTokens.titleDark,
                         ),
                         decoration: InputDecoration(
-                          hintText: 'Minimal 6 karakter (Contoh: Indo123)',
+                          hintText: 'Minimal 8 karakter (Contoh: Indo2026)',
                           hintStyle: const TextStyle(
                             color: Color(0xFF94A3B8),
                             fontSize: 14,

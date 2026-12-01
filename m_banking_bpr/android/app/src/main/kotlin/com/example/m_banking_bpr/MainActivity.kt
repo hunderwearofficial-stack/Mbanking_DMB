@@ -18,7 +18,9 @@ class MainActivity : FlutterFragmentActivity() {
         return try {
             val appInfo = packageManager.getApplicationInfo(packageName, PackageManager.GET_META_DATA)
             val flavor = appInfo.metaData?.getString("id.bprdmb.app_flavor")?.trim()?.lowercase()
-            flavor == "production"
+            // Audit SEC-15: staging carries realistic data too; only local/development
+            // (and unspecified debug runs) may take screenshots for testing.
+            flavor == "production" || flavor == "staging"
         } catch (_: Exception) {
             false
         }
@@ -26,7 +28,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // SECURITY: FLAG_SECURE blocks screenshots, screen recording and the recent-apps preview in production.
+        // SECURITY: FLAG_SECURE blocks screenshots, screen recording and the recent-apps preview in production and staging.
         if (isProductionFlavor()) {
             window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         }

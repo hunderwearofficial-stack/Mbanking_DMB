@@ -60,10 +60,15 @@ type Client struct {
 }
 
 func NewClientFromEnv() *Client {
-	return &Client{
-		cfg:  LoadConfigFromEnv(),
-		http: &http.Client{Timeout: 12 * time.Second},
+	return NewClient(LoadConfigFromEnv())
+}
+
+// NewClient builds the client from the validated application configuration (SEC-06).
+func NewClient(cfg Config) *Client {
+	if strings.TrimSpace(cfg.BaseURL) == "" {
+		cfg.BaseURL = "https://sb-api.tilaka.id"
 	}
+	return &Client{cfg: cfg, http: &http.Client{Timeout: 12 * time.Second}}
 }
 
 func (c *Client) IsLive() bool {
@@ -71,17 +76,16 @@ func (c *Client) IsLive() bool {
 }
 
 // VerifyKTPAndSelfie performs KTP + Selfie Dukcapil verification via Tilaka when
-// TILAKA_ENABLED=true and credentials are configured, or returns a structured
-// sandbox verification result otherwise.
+// TILAKA_ENABLED=true and credentials are configured. Otherwise it states that NO
+// verification took place: it never reports a Dukcapil match or scores it did not obtain
+// (SEC-06), so the officer reviewing the submission knows it must be checked manually.
 func (c *Client) VerifyKTPAndSelfie(ctx context.Context, req VerifyRequest) (*VerifyResult, error) {
 	if !c.IsLive() {
 		return &VerifyResult{
-			Provider:        "TILAKA_SANDBOX",
-			ReferenceID:     fmt.Sprintf("TLK-SB-%d", time.Now().UnixMilli()),
-			DukcapilMatched: strings.TrimSpace(req.NIK) != "",
-			LivenessScore:   0.95,
-			FaceMatchScore:  0.95,
-			Message:         "Mode sandbox Tilaka aktif (siap dihubungkan dengan kredensial produksi)",
+			Provider:        "TILAKA_NOT_CONFIGURED",
+			ReferenceID:     fmt.Sprintf("NOVERIFY-%d", time.Now().UnixMilli()),
+			DukcapilMatched: false,
+			Message:         "Verifikasi Dukcapil tidak dilakukan (Tilaka belum dikonfigurasi); wajib ditinjau manual oleh petugas",
 		}, nil
 	}
 
@@ -91,11 +95,11 @@ func (c *Client) VerifyKTPAndSelfie(ctx context.Context, req VerifyRequest) (*Ve
 	}
 
 	payload := map[string]interface{}{
-		"channel_id":    c.cfg.ChannelID,
-		"nik":           strings.TrimSpace(req.NIK),
-		"name":          strings.TrimSpace(req.FullName),
-		"ktp_image":     req.KTPImageBase64,
-		"selfie_image":  req.SelfieImageBase64,
+		"channel_id":   c.cfg.ChannelID,
+		"nik":          strings.TrimSpace(req.NIK),
+		"name":         strings.TrimSpace(req.FullName),
+		"ktp_image":    req.KTPImageBase64,
+		"selfie_image": req.SelfieImageBase64,
 	}
 	bodyBytes, err := json.Marshal(payload)
 	if err != nil {

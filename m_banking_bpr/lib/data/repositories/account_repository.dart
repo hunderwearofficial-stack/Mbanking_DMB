@@ -365,14 +365,18 @@ class AccountRepository {
     } catch (_) {}
   }
 
+  /// [pin] is verified by the server on this request (audit SEC-03).
+  /// [accountNumber] is the deposit concerned by a PENCAIRAN_DEPOSITO request.
   Future<Map<String, dynamic>> submitProductApplication({
     required String productType,
     required String productName,
     required Money amount,
     required int tenorMonths,
+    required String pin,
     String interestRate = '',
     Money estimatedReturn = const Money.zero(),
     String purposeOrSource = '',
+    String accountNumber = '',
   }) async {
     final response = await apiClient.post(
       ApiEndpoints.applications,
@@ -384,6 +388,8 @@ class AccountRepository {
         'interest_rate': interestRate,
         'estimated_return': estimatedReturn.toApiString(),
         'purpose_or_source': purposeOrSource,
+        'pin': pin,
+        if (accountNumber.isNotEmpty) 'account_number': accountNumber,
       },
     );
     if (response is Map<String, dynamic>) {

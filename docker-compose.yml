@@ -122,6 +122,19 @@ services:
       DB_ENCRYPTION_KEY: ${DB_ENCRYPTION_KEY:?DB_ENCRYPTION_KEY wajib diisi}
       DB_ENCRYPTION_KEY_PREVIOUS: ${DB_ENCRYPTION_KEY_PREVIOUS:-}
       CBS_WEBHOOK_SECRET: ${CBS_WEBHOOK_SECRET:-}
+      CBS_WEBHOOK_ALLOWED_IPS: ${CBS_WEBHOOK_ALLOWED_IPS:-}
+      ADMIN_BOOTSTRAP_FORCE_RESET: ${ADMIN_BOOTSTRAP_FORCE_RESET:-false}
+      TILAKA_ENABLED: ${TILAKA_ENABLED:-false}
+      TILAKA_BASE_URL: ${TILAKA_BASE_URL:-}
+      TILAKA_CLIENT_ID: ${TILAKA_CLIENT_ID:-}
+      TILAKA_CLIENT_SECRET: ${TILAKA_CLIENT_SECRET:-}
+      TILAKA_CHANNEL_ID: ${TILAKA_CHANNEL_ID:-}
+      VOICE_RECORDINGS_DIR: /app/storage/call_recordings
+      STUN_URLS: ${STUN_URLS:-}
+      TURN_URL: ${TURN_URL:-}
+      TURN_SHARED_SECRET: ${TURN_SHARED_SECRET:-}
+      TURN_USER: ${TURN_USER:-}
+      TURN_PASS: ${TURN_PASS:-}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
       DEVICE_BINDING_MODE: ${DEVICE_BINDING_MODE:?DEVICE_BINDING_MODE wajib diisi (dual atau enforced)}
@@ -151,6 +164,8 @@ services:
       CBS_TIMEOUT_SEC: ${CBS_TIMEOUT_SEC:-15}
     volumes:
       - ./web/admin/uploads:/app/web/admin/uploads
+      # BUG-06: recordings are evidence and must survive a redeploy (VOICE_RECORDINGS_DIR).
+      - ./storage/call_recordings:/app/storage/call_recordings
     deploy:
       resources:
         limits: { cpus: "2.0", memory: 1g }

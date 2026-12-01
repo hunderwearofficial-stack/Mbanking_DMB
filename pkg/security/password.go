@@ -14,7 +14,7 @@ import (
 var (
 	ErrInvalidPINFormat = errors.New("PIN harus berupa 6 digit angka")
 	ErrWeakPIN          = errors.New("PIN terlalu mudah ditebak (angka berulang/berurutan). Gunakan kombinasi lain")
-	ErrWeakPassword     = errors.New("password minimal 6 karakter dan wajib mengandung huruf kapital dan angka (contoh: Indo123)")
+	ErrWeakPassword     = errors.New("password minimal 8 karakter dan wajib mengandung huruf kapital dan angka (contoh: Indo2026)")
 	ErrCompromisedCred  = errors.New("password ini termasuk kredensial default yang telah terpublikasi dan tidak boleh digunakan")
 )
 
@@ -69,11 +69,14 @@ func ValidateNewPIN(pin string) error {
 	return nil
 }
 
+// MinPasswordLength is the minimum length of a customer password (audit SEC-05).
+const MinPasswordLength = 8
+
 func ValidateNewPassword(pw string) error {
 	if IsCompromisedCredential(pw) {
 		return ErrCompromisedCred
 	}
-	if len(strings.TrimSpace(pw)) < 6 || len(pw) > 72 {
+	if len(strings.TrimSpace(pw)) < MinPasswordLength || len(pw) > 72 {
 		return ErrWeakPassword
 	}
 	hasUpper, hasDigit := false, false

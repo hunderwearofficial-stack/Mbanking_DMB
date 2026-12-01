@@ -30,9 +30,9 @@ async function loadHelpdeskFaqs() {
       const actions = isReadOnly
         ? '<span class="text-[10px] text-slate-400 italic">Read-Only</span>'
         : `<div class="flex items-center justify-end gap-1.5">
-            <button type="button" onclick="editHelpdeskFaq(${jsArg(f.id)})"
+            <button type="button" data-click="editHelpdeskFaq" data-click-args="[${jsArg(f.id)}]"
               class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200">Edit</button>
-            <button type="button" onclick="deleteHelpdeskFaq(${jsArg(f.id)}, ${jsArg(f.topic)})"
+            <button type="button" data-click="deleteHelpdeskFaq" data-click-args="[${jsArg(f.id)}, ${jsArg(f.topic)}]"
               class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200">Hapus</button>
           </div>`;
       return `
@@ -87,9 +87,9 @@ async function loadHelpdeskInquiries() {
       const actions = isReadOnly
         ? '<span class="text-[10px] text-slate-400 italic">Read-Only</span>'
         : `<div class="flex items-center justify-end gap-1.5 flex-wrap">
-            <button type="button" onclick="promoteInquiryToFaq(${jsArg(item.id)}, ${jsArg(item.question)})"
+            <button type="button" data-click="promoteInquiryToFaq" data-click-args="[${jsArg(item.id)}, ${jsArg(item.question)}]"
               class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-[#EFF6FF] hover:bg-blue-100 text-[#033172] border border-blue-200">Jadikan FAQ</button>
-            ${item.status !== 'RESOLVED' ? `<button type="button" onclick="resolveHelpdeskInquiry(${jsArg(item.id)})"
+            ${item.status !== 'RESOLVED' ? `<button type="button" data-click="resolveHelpdeskInquiry" data-click-args="[${jsArg(item.id)}]"
               class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">Tandai Selesai</button>` : ''}
           </div>`;
       return `
@@ -167,7 +167,7 @@ async function saveHelpdeskFaq() {
       body: JSON.stringify({ topic, keywords, answer, sort_order: sortOrder, is_active: isActive })
     });
     if (ok && json.success) {
-      showToast(id ? 'FAQ diperbarui!' : 'FAQ baru ditambahkan!', 'success');
+      showToast(json.message || 'Perubahan FAQ diajukan untuk persetujuan', 'success');
       closeFaqEditor();
       loadHelpdeskFaqs();
     } else {
@@ -193,7 +193,7 @@ async function deleteHelpdeskFaq(id, topic) {
       headers: getAuthHeaders()
     });
     if (ok && json.success) {
-      showToast('FAQ dihapus', 'success');
+      showToast(json.message || 'Penghapusan FAQ diajukan untuk persetujuan', 'success');
       loadHelpdeskFaqs();
     } else {
       showToast(json.message || 'Gagal menghapus FAQ', 'error');
@@ -343,7 +343,7 @@ async function submitFaqExcelImport() {
       body: JSON.stringify({ items: pendingFaqImportItems })
     });
     if (ok && json.success) {
-      showToast(`${json.data?.imported || pendingFaqImportItems.length} FAQ berhasil diimpor`, 'success');
+      showToast(json.message || `Impor ${pendingFaqImportItems.length} FAQ diajukan untuk persetujuan`, 'success');
       cancelFaqExcelImport();
       loadHelpdeskFaqs();
     } else {

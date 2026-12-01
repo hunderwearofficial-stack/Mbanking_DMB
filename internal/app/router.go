@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"mbanking-bpr/config"
+	"mbanking-bpr/internal/analytics"
 	"mbanking-bpr/internal/audit"
 	"mbanking-bpr/internal/cbsprovider"
 	"mbanking-bpr/internal/devicebind"
@@ -29,7 +30,6 @@ import (
 	"mbanking-bpr/internal/notification"
 	"mbanking-bpr/internal/otp"
 	"mbanking-bpr/internal/ownership"
-	"mbanking-bpr/internal/analytics"
 	"mbanking-bpr/internal/push"
 	"mbanking-bpr/internal/session"
 	"mbanking-bpr/internal/voicecall"
@@ -56,7 +56,6 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 	terms := legaldoc.NewService(db, legaldoc.NewDBFileStore(db), pdfdoc.RenderPDF)
 	termsHandler := legaldoc.NewHandler(terms)
 	contentHandler := mobilecontent.NewHandler(mobilecontent.NewService(db))
-	helpdeskHandler := helpdesk.NewHandler(db)
 	pushSvc := push.NewService(db)
 	pushHandler := push.NewHandler(pushSvc)
 	bindOpts, err := devicebind.LoadOptions(cfg)
@@ -69,11 +68,34 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 	binder.StartRevocationRefresh(context.Background(), cfg.AndroidAttestationRevocationFile, time.Hour, 48*time.Hour)
 	notification.SetPusher(pushSvc)
 
-	authHandler := authHttp.NewAuthHandler(authSvc.NewAuthService(cfg, authRepo.NewAuthRepository(db), cbsProv, otpStore, sessions, terms, binder))
+	authService := authSvc.NewAuthService(cfg, authRepo.NewAuthRepository(db), cbsProv, otpStore, sessions, terms, binder)
+	authHandler := authHttp.NewAuthHandler(authService)
 	accHandler := accountHttp.NewAccountHandler(accountSvc.NewAccountService(cbsProv, resolver))
-	adminHandler := adminHttp.NewAdminHandler(adminSvc.NewAdminService(cfg, adminRepo.NewAdminRepository(db), sessions))
+	adminRepository := adminRepo.NewAdminRepository(db)
+	adminService := adminSvc.NewAdminService(cfg, adminRepository, sessions)
+	adminHandler := adminHttp.NewAdminHandler(adminService)
+	// SEC-11: chatbot FAQ changes are approved by a second officer before customers see them.
+	helpdeskHandler := helpdesk.NewHandlerWithApproval(db, adminService.RequestApproval)
+	if db != nil {
+		// BUG-09: identity images past their retention are removed on schedule, not only
+		// when an officer happens to open the e-KYC queue.
+		go func() {
+			ticker := time.NewTicker(time.Hour)
+			defer ticker.Stop()
+			for {
+				adminRepository.PurgeExpiredEkycImages(context.Background())
+				<-ticker.C
+			}
+		}()
+	}
 	cbsOpsHandler := adminHttp.NewCBSOpsHandler(cbsProv, db)
-	customerHandler := customerHttp.NewCustomerHandler(customerSvc.NewCustomerService(customerRepo.NewCustomerRepository(db)))
+	// SEC-03: product applications are confirmed with the PIN on the server and a deposit
+	// disbursement may only concern a deposit owned by the caller.
+	verifyPIN := func(ctx context.Context, userID, pin, deviceID string) error {
+		_, err := authService.VerifyPIN(ctx, userID, pin, deviceID, "APPLICATION_PIN_FAILED", "PIN salah saat konfirmasi pengajuan produk")
+		return err
+	}
+	customerHandler := customerHttp.NewCustomerHandler(customerSvc.NewCustomerService(customerRepo.NewCustomerRepository(db), verifyPIN, resolver.OwnsDeposit))
 
 	if cfg.IsProductionLike() {
 		gin.SetMode(gin.ReleaseMode)
@@ -117,7 +139,9 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 	}
 	// In local/development environments, do not rate-limit OTP requests/verifications.
 	otpRL := func(max, window int, prefix string, key middleware.KeyFunc) gin.HandlerFunc {
-		if !cfg.IsProductionLike() {
+		// Audit SEC-14: OTP limits are only lifted on a developer machine, never on a shared
+		// development server (RATE_LIMIT_MULTIPLIER already relaxes them there).
+		if cfg.AppEnv == "local" {
 			return func(c *gin.Context) { c.Next() }
 		}
 		return rl(max, window, prefix, key)
@@ -185,7 +209,20 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 			authGroup.POST("/forgot-password/reset", rl(10, 60, "setup_ip", middleware.ByIP), authHandler.ResetForgotPassword)
 		}
 
-		voiceHub := voicecall.NewHubWithDB(db)
+		stunURLs := cfg.STUNURLs
+		if len(stunURLs) == 0 {
+			// Default public STUN keeps calls working; set STUN_URLS to the bank's own server (SEC-13).
+			stunURLs = []string{"stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"}
+		}
+		voiceHub := voicecall.NewHubWithConfig(db, voicecall.Config{
+			RecordingsDir:    cfg.VoiceRecordingsDir,
+			STUNURLs:         stunURLs,
+			TURNURL:          cfg.TURNURL,
+			TURNSharedSecret: cfg.TURNSharedSecret,
+			TURNUser:         cfg.TURNUser,
+			TURNPass:         cfg.TURNPass,
+			Shared:           sharedCallState(redisClient),
+		})
 		analyticsTracker := analytics.NewTracker(db)
 
 		adminGroup := v1.Group("/admin")
@@ -293,7 +330,7 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 			}
 		}
 
-		v1.POST("/internal/cbs/notifications", rl(120, 60, "cbs_webhook", middleware.ByIP), cbsOpsHandler.NotifyWebhook(cfg.CBSWebhookSecret))
+		v1.POST("/internal/cbs/notifications", rl(120, 60, "cbs_webhook", middleware.ByIP), cbsOpsHandler.NotifyWebhook(cfg.CBSWebhookSecret, cfg.CBSWebhookAllowedIPs))
 
 		p := v1.Group("")
 		p.Use(maintenance, customerAuth, rl(120, 60, "customer", middleware.ByUser), binder.RequireEnrolled("/api/v1/device/", "/api/v1/auth/logout"))
@@ -367,4 +404,14 @@ func checkReady(ctx context.Context, db *gorm.DB, rc *redis.Client) error {
 		return errors.New("redis tidak terhubung")
 	}
 	return rc.Ping(ctx)
+}
+
+// sharedCallState: CS call state lives in Redis when a real Redis is configured, so calls
+// work across several backend instances. The in-memory fallback (local development) keeps
+// the state in this process.
+func sharedCallState(rc *redis.Client) *redis.Client {
+	if rc == nil || rc.IsFallback() {
+		return nil
+	}
+	return rc
 }

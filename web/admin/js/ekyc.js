@@ -56,7 +56,7 @@ async function loadEkycSubmissions() {
       const actionHtml = isReadOnly
         ? '<span class="text-[10px] text-slate-400 italic">Read-Only</span>'
         : (st === 'PENDING' && r.has_images)
-          ? `<button type="button" onclick="openEkycModal(${jsArg(r.id)}, ${jsArg(r.full_name)}, ${jsArg(r.nik_masked || '-')})"
+          ? `<button type="button" data-click="openEkycModal" data-click-args="[${jsArg(r.id)}, ${jsArg(r.full_name)}, ${jsArg(r.nik_masked || '-')}]"
                class="px-3 py-1.5 rounded-xl bg-[#033172] hover:bg-[#022454] text-white text-[11px] font-bold transition">
                Tinjau Foto
              </button>`

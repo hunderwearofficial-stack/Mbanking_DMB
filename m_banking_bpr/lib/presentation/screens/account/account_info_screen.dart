@@ -270,7 +270,6 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
       nohp = '-';
     }
 
-    String tempatLahir = (profile['tempat_lahir'] ?? authUser?.tempatLahir ?? '').toString().trim();
     String tglLahir = (profile['tgl_lahir'] ?? authUser?.tglLahir ?? '').toString().trim();
     if (tglLahir.contains('T')) {
       tglLahir = tglLahir.split('T').first;

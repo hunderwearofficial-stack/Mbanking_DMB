@@ -23,7 +23,6 @@ class DepositDetailScreen extends StatefulWidget {
 
 class _DepositDetailScreenState extends State<DepositDetailScreen> {
   static const Color deepCobalt = AuthUiTokens.deepCobalt;
-  static const Color royalBlue = AuthUiTokens.royalBlue;
   static const Color titleDark = AuthUiTokens.titleDark;
   static const Color textMuted = AuthUiTokens.textMuted;
 
@@ -137,7 +136,6 @@ class _DepositDetailScreenState extends State<DepositDetailScreen> {
         ? (jenisAro.isNotEmpty ? 'Ya ($jenisAro)' : 'Ya (Otomatis)')
         : 'Tidak';
     final rekBunga = (d['rekening_pencairan_bunga'] ?? '').toString().trim();
-    final namaKantor = (d['nama_kantor'] ?? '').toString().trim();
 
     return AuthSwooshCanvas(
       child: SafeArea(

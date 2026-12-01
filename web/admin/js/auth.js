@@ -340,8 +340,8 @@ async function openMfaSetupModal(admin) {
         </div>
         <div id="mfaSetupErr" class="hidden text-xs text-rose-600 font-semibold"></div>
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeMfaSetupModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Batal</button>
-          <button type="button" onclick="confirmMfaSetup()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#033172] hover:bg-[#022454]">Aktifkan &amp; Masuk</button>
+          <button type="button" data-click="closeMfaSetupModal" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Batal</button>
+          <button type="button" data-click="confirmMfaSetup" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#033172] hover:bg-[#022454]">Aktifkan &amp; Masuk</button>
         </div>
       </div>`;
     document.body.appendChild(modal);

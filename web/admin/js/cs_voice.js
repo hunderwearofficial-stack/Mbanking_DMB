@@ -164,9 +164,9 @@ function updateCsFloatingPopup(calls, iceServers) {
     callerEl.textContent = activeCall ? (activeCall.customer_name || 'Nasabah Bank DMB') : 'Nasabah Bank DMB';
     metaEl.textContent = ringingCalls.length > 0 ? `Merekam • ${ringingCalls.length} antrian menunggu` : 'Terhubung & merekam audio';
     actionsEl.innerHTML = `
-      <button type="button" onclick="switchTab('cs-calls')" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">Buka</button>
-      <button type="button" onclick="toggleCsVoiceMute()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">${csVoiceMuted ? 'Unmute' : 'Mute'}</button>
-      <button type="button" onclick="endCsVoiceCall()" class="flex-1 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Akhiri</button>
+      <button type="button" data-click="switchTab" data-click-args="[&quot;cs-calls&quot;]" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">Buka</button>
+      <button type="button" data-click="toggleCsVoiceMute" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">${csVoiceMuted ? 'Unmute' : 'Mute'}</button>
+      <button type="button" data-click="endCsVoiceCall" class="flex-1 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Akhiri</button>
     `;
     return;
   }
@@ -182,8 +182,8 @@ function updateCsFloatingPopup(calls, iceServers) {
     callerEl.textContent = first.customer_name || 'Nasabah Bank DMB';
     metaEl.textContent = `CIF: ${first.customer_cif || '-'} • Antrian #1`;
     actionsEl.innerHTML = `
-      <button type="button" onclick='acceptCsVoiceCall("${esc(first.id)}", ${JSON.stringify(iceServers)})' class="flex-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Terima</button>
-      <button type="button" onclick="rejectCsVoiceCall('${esc(first.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">Tolak</button>
+      <button type="button" data-click="acceptCsVoiceCall" data-click-args="[${jsArg(first.id)}, ${esc(JSON.stringify(iceServers))}]" class="flex-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Terima</button>
+      <button type="button" data-click="rejectCsVoiceCall" data-click-args="[${jsArg(first.id)}]" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">Tolak</button>
     `;
     return;
   }
@@ -221,8 +221,8 @@ async function pollCsVoiceQueue() {
             <div class="text-[11px] text-slate-500">CIF: ${esc(c.customer_cif || '-')} • Status: <span class="font-bold">${esc(c.status)}</span>${queueLabel}${handlerLabel}</div>
           </div>
           <div class="flex items-center gap-2">
-            ${c.status === 'RINGING' && !csVoiceActiveCallId ? `<button type="button" onclick='acceptCsVoiceCall("${esc(c.id)}", ${JSON.stringify(iceServers)})' class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Terima</button>` : ''}
-            ${c.status === 'RINGING' && !csVoiceActiveCallId ? `<button type="button" onclick="rejectCsVoiceCall('${esc(c.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">Tolak</button>` : ''}
+            ${c.status === 'RINGING' && !csVoiceActiveCallId ? `<button type="button" data-click="acceptCsVoiceCall" data-click-args="[${jsArg(c.id)}, ${esc(JSON.stringify(iceServers))}]" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Terima</button>` : ''}
+            ${c.status === 'RINGING' && !csVoiceActiveCallId ? `<button type="button" data-click="rejectCsVoiceCall" data-click-args="[${jsArg(c.id)}]" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">Tolak</button>` : ''}
           </div>
         </div>
       `;
@@ -506,7 +506,7 @@ async function loadCsVoiceHistory() {
       const dt = r.started_at ? new Date(r.started_at).toLocaleString('id-ID') : '-';
       const dur = `${r.duration_seconds || 0} dtk`;
       const recBtn = r.has_recording
-        ? `<button type="button" onclick="playCsRecording('${esc(r.id)}', '${esc(r.customer_name || 'Nasabah')}')" class="px-2.5 py-1 rounded-lg bg-[#033172] text-white text-[11px] font-bold">Putar</button>`
+        ? `<button type="button" data-click="playCsRecording" data-click-args="[${jsArg(r.id)}, ${jsArg(r.customer_name || 'Nasabah')}]" class="px-2.5 py-1 rounded-lg bg-[#033172] text-white text-[11px] font-bold">Putar</button>`
         : '<span class="text-slate-400 text-[11px]">Tidak ada</span>';
       return `
         <tr>

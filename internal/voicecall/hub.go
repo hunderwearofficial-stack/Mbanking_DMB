@@ -1,7 +1,15 @@
 package voicecall
 
 import (
+	"bytes"
+	"context"
+	"crypto/hmac"
+	"crypto/sha1"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -11,7 +19,10 @@ import (
 	"sync"
 	"time"
 
+	"mbanking-bpr/internal/audit"
+	"mbanking-bpr/pkg/logger"
 	"mbanking-bpr/pkg/middleware"
+	"mbanking-bpr/pkg/redis"
 	"mbanking-bpr/pkg/response"
 
 	"github.com/gin-gonic/gin"
@@ -84,38 +95,220 @@ type CallSession struct {
 	UpdatedAt          time.Time      `json:"updated_at"`
 }
 
+// Config holds the deployment settings of the call hub (from config.Config / ENV).
+type Config struct {
+	// RecordingsDir must be writable by the service user and persisted (volume).
+	RecordingsDir string
+	STUNURLs      []string
+	TURNURL       string
+	// TURNSharedSecret enables time-limited TURN credentials per customer (coturn
+	// "use-auth-secret"); the long-term TURNUser/TURNPass are only a fallback.
+	TURNSharedSecret string
+	TURNUser         string
+	TURNPass         string
+	TURNCredTTL      time.Duration
+	// Shared keeps the live call state in Redis so several backend instances serve the same
+	// calls (a customer and the CS officer may reach different instances). nil = state in
+	// this process only (single instance / local development).
+	Shared *redis.Client
+}
+
 // Hub manages multi-operator WebRTC signaling, FIFO queue, call logs, and recordings.
 type Hub struct {
 	mu    sync.RWMutex
 	calls map[string]*CallSession
 	db    *gorm.DB
+	cfg   Config
+}
+
+const maxRecordingBytes = 20 * 1024 * 1024
+
+const (
+	sharedStateKey = "cscall:state"
+	sharedLockKey  = "cscall:lock"
+	sharedStateTTL = 6 * time.Hour
+	sharedLockTTL  = 5 * time.Second
+	sharedLockWait = 3 * time.Second
+)
+
+var errHubBusy = errors.New("call hub busy")
+
+// sharedSession is the stored form of a call: unlike the API view it keeps the ICE
+// candidates and the recording path.
+type sharedSession struct {
+	CallSession
+	CustomerCandidates []ICECandidate `json:"customer_candidates"`
+	AgentCandidates    []ICECandidate `json:"agent_candidates"`
+	RecordingPath      string         `json:"recording_path"`
+}
+
+// begin opens a critical section over the call state. With a shared store it takes a
+// distributed lock and loads the latest snapshot; release saves it back and unlocks. Every
+// handler keeps its existing logic on h.calls in between.
+func (h *Hub) begin(ctx context.Context) (func(), error) {
+	if h.cfg.Shared == nil {
+		h.mu.Lock()
+		return h.mu.Unlock, nil
+	}
+	if err := h.acquireShared(ctx); err != nil {
+		return nil, err
+	}
+	h.mu.Lock()
+	if err := h.loadShared(ctx); err != nil {
+		h.mu.Unlock()
+		_ = h.cfg.Shared.Del(context.Background(), sharedLockKey)
+		return nil, err
+	}
+	return func() {
+		h.saveShared(context.Background())
+		h.mu.Unlock()
+		_ = h.cfg.Shared.Del(context.Background(), sharedLockKey)
+	}, nil
+}
+
+func (h *Hub) acquireShared(ctx context.Context) error {
+	deadline := time.Now().Add(sharedLockWait)
+	for {
+		n, err := h.cfg.Shared.IncrWithTTL(ctx, sharedLockKey, sharedLockTTL)
+		if err != nil {
+			return err
+		}
+		if n == 1 {
+			return nil
+		}
+		if time.Now().After(deadline) {
+			return errHubBusy
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(25 * time.Millisecond):
+		}
+	}
+}
+
+func (h *Hub) loadShared(ctx context.Context) error {
+	raw, err := h.cfg.Shared.Get(ctx, sharedStateKey)
+	if err != nil {
+		if errors.Is(err, redis.ErrNotFound) {
+			h.calls = make(map[string]*CallSession)
+			return nil
+		}
+		return err
+	}
+	stored := map[string]*sharedSession{}
+	if err := json.Unmarshal(raw, &stored); err != nil {
+		return err
+	}
+	calls := make(map[string]*CallSession, len(stored))
+	for id, st := range stored {
+		if st == nil {
+			continue
+		}
+		sess := st.CallSession
+		sess.CustomerCandidates = st.CustomerCandidates
+		sess.AgentCandidates = st.AgentCandidates
+		sess.RecordingPath = st.RecordingPath
+		calls[id] = &sess
+	}
+	h.calls = calls
+	return nil
+}
+
+func (h *Hub) saveShared(ctx context.Context) {
+	stored := make(map[string]*sharedSession, len(h.calls))
+	for id, sess := range h.calls {
+		stored[id] = &sharedSession{CallSession: *sess, CustomerCandidates: sess.CustomerCandidates,
+			AgentCandidates: sess.AgentCandidates, RecordingPath: sess.RecordingPath}
+	}
+	raw, err := json.Marshal(stored)
+	if err == nil {
+		err = h.cfg.Shared.Set(ctx, sharedStateKey, raw, sharedStateTTL)
+	}
+	if err != nil {
+		logger.GetLogger().Error("Status panggilan CS gagal disimpan ke Redis", map[string]interface{}{"error": err.Error()})
+	}
+}
+
+func busy(c *gin.Context) {
+	response.Error(c, http.StatusServiceUnavailable, "Layanan panggilan sedang sibuk, silakan coba lagi", "BUSY", nil)
 }
 
 func NewHub() *Hub {
-	return &Hub{calls: make(map[string]*CallSession)}
+	return NewHubWithConfig(nil, Config{})
 }
 
+// NewHubWithDB keeps the previous constructor; the table is created by migration 0031
+// (BUG-07: no runtime AutoMigrate, the application role has no DDL rights).
 func NewHubWithDB(db *gorm.DB) *Hub {
-	if db != nil {
-		_ = db.AutoMigrate(&CsVoiceCallRecord{})
+	return NewHubWithConfig(db, Config{})
+}
+
+func NewHubWithConfig(db *gorm.DB, cfg Config) *Hub {
+	if strings.TrimSpace(cfg.RecordingsDir) == "" {
+		cfg.RecordingsDir = filepath.Join("storage", "call_recordings")
+	}
+	if cfg.TURNCredTTL <= 0 {
+		cfg.TURNCredTTL = 2 * time.Hour
 	}
 	return &Hub{
 		calls: make(map[string]*CallSession),
 		db:    db,
+		cfg:   cfg,
 	}
 }
 
-func iceServersFromEnv() []ICEServer {
-	servers := []ICEServer{
-		{URLs: []string{"stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"}},
+// customerIdentity takes the caller from the authenticated session, never from the request
+// body (BUG-01 / SEC-02): the CS operator must see who really calls.
+func (h *Hub) customerIdentity(c *gin.Context) (uid, cif, name string) {
+	uid = strings.TrimSpace(c.GetString(middleware.CtxUserID))
+	cif = strings.TrimSpace(c.GetString(middleware.CtxCIF))
+	if h.db != nil && uid != "" {
+		var row struct {
+			CIF      string
+			FullName string
+		}
+		if err := h.db.WithContext(c.Request.Context()).Table("users").Select("cif, full_name").
+			Where("id = ?", uid).Take(&row).Error; err == nil {
+			if strings.TrimSpace(row.CIF) != "" {
+				cif = strings.TrimSpace(row.CIF)
+			}
+			name = strings.TrimSpace(row.FullName)
+		}
 	}
-	if turnURL := strings.TrimSpace(os.Getenv("TURN_URL")); turnURL != "" {
+	if name == "" {
+		name = "Nasabah Bank DMB"
+	}
+	return uid, cif, name
+}
+
+// iceServers returns STUN/TURN servers for one participant. With a shared secret the TURN
+// credential is time-limited and bound to the participant (SEC-13): a credential copied
+// from one app cannot be reused as a permanent relay.
+func (h *Hub) iceServers(participant string) []ICEServer {
+	var servers []ICEServer
+	if len(h.cfg.STUNURLs) > 0 {
+		servers = append(servers, ICEServer{URLs: append([]string(nil), h.cfg.STUNURLs...)})
+	}
+	turnURL := strings.TrimSpace(h.cfg.TURNURL)
+	if turnURL == "" {
+		return servers
+	}
+	if secret := strings.TrimSpace(h.cfg.TURNSharedSecret); secret != "" {
+		if participant == "" {
+			participant = "anon"
+		}
+		username := fmt.Sprintf("%d:%s", time.Now().Add(h.cfg.TURNCredTTL).Unix(), participant)
+		mac := hmac.New(sha1.New, []byte(secret))
+		_, _ = mac.Write([]byte(username))
 		servers = append(servers, ICEServer{
 			URLs:       []string{turnURL},
-			Username:   strings.TrimSpace(os.Getenv("TURN_USER")),
-			Credential: strings.TrimSpace(os.Getenv("TURN_PASS")),
+			Username:   username,
+			Credential: base64.StdEncoding.EncodeToString(mac.Sum(nil)),
 		})
+		return servers
 	}
+	servers = append(servers, ICEServer{URLs: []string{turnURL}, Username: h.cfg.TURNUser, Credential: h.cfg.TURNPass})
 	return servers
 }
 
@@ -178,25 +371,24 @@ func (h *Hub) queuePositionLocked(target *CallSession) int {
 // CustomerICEServers: GET /api/v1/cs/call/ice-servers
 func (h *Hub) CustomerICEServers(c *gin.Context) {
 	response.Success(c, "Konfigurasi ICE", gin.H{
-		"ice_servers": iceServersFromEnv(),
+		"ice_servers": h.iceServers(c.GetString(middleware.CtxUserID)),
 	})
 }
 
 // CustomerStartCall: POST /api/v1/cs/call/start
 func (h *Hub) CustomerStartCall(c *gin.Context) {
+	// customer_name / customer_cif sent by older app versions are ignored (SEC-02).
 	var req struct {
-		Offer        SDPPayload `json:"offer" binding:"required"`
-		CustomerName string     `json:"customer_name"`
-		CustomerCIF  string     `json:"customer_cif"`
+		Offer SDPPayload `json:"offer" binding:"required"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil || strings.TrimSpace(req.Offer.SDP) == "" {
 		response.BadRequest(c, "offer SDP wajib diisi", nil)
 		return
 	}
-	uid := c.GetString("userID")
-	name := strings.TrimSpace(req.CustomerName)
-	if name == "" {
-		name = "Nasabah Bank DMB"
+	uid, cif, name := h.customerIdentity(c)
+	if uid == "" {
+		response.Unauthorized(c, response.CodeUnauthorized, "Sesi nasabah tidak ditemukan")
+		return
 	}
 
 	now := time.Now()
@@ -204,14 +396,18 @@ func (h *Hub) CustomerStartCall(c *gin.Context) {
 		ID:             uuid.NewString(),
 		CustomerUserID: uid,
 		CustomerName:   name,
-		CustomerCIF:    strings.TrimSpace(req.CustomerCIF),
+		CustomerCIF:    cif,
 		Status:         "RINGING",
 		Offer:          &req.Offer,
 		CreatedAt:      now,
 		UpdatedAt:      now,
 	}
 
-	h.mu.Lock()
+	release, err := h.begin(c.Request.Context())
+	if err != nil {
+		busy(c)
+		return
+	}
 	h.cleanupLocked()
 	for _, old := range h.calls {
 		if old.CustomerUserID == uid && old.Status != "ENDED" {
@@ -225,29 +421,33 @@ func (h *Hub) CustomerStartCall(c *gin.Context) {
 	h.calls[sess.ID] = sess
 	qPos := h.queuePositionLocked(sess)
 	h.persistRecord(sess, "")
-	h.mu.Unlock()
+	release()
 
 	response.Success(c, "Panggilan CS dimulai", gin.H{
 		"call_id":        sess.ID,
 		"status":         sess.Status,
 		"queue_position": qPos,
-		"ice_servers":    iceServersFromEnv(),
+		"ice_servers":    h.iceServers(uid),
 	})
 }
 
 // CustomerAddCandidate: POST /api/v1/cs/call/:id/candidate
 func (h *Hub) CustomerAddCandidate(c *gin.Context) {
 	id := c.Param("id")
-	uid := c.GetString("userID")
+	uid := c.GetString(middleware.CtxUserID)
 	var cand ICECandidate
 	if err := c.ShouldBindJSON(&cand); err != nil || strings.TrimSpace(cand.Candidate) == "" {
 		response.BadRequest(c, "ICE candidate tidak valid", nil)
 		return
 	}
-	h.mu.Lock()
-	defer h.mu.Unlock()
+	release, err := h.begin(c.Request.Context())
+	if err != nil {
+		busy(c)
+		return
+	}
+	defer release()
 	sess, ok := h.calls[id]
-	if !ok || sess.CustomerUserID != uid {
+	if !ok || uid == "" || sess.CustomerUserID != uid {
 		response.Error(c, http.StatusNotFound, "panggilan tidak ditemukan", "", nil)
 		return
 	}
@@ -259,16 +459,20 @@ func (h *Hub) CustomerAddCandidate(c *gin.Context) {
 // CustomerPoll: GET /api/v1/cs/call/:id/poll?since=0
 func (h *Hub) CustomerPoll(c *gin.Context) {
 	id := c.Param("id")
-	uid := c.GetString("userID")
+	uid := c.GetString(middleware.CtxUserID)
 	since, _ := strconv.Atoi(c.DefaultQuery("since", "0"))
 	if since < 0 {
 		since = 0
 	}
 
-	h.mu.RLock()
-	defer h.mu.RUnlock()
+	release, err := h.begin(c.Request.Context())
+	if err != nil {
+		busy(c)
+		return
+	}
+	defer release()
 	sess, ok := h.calls[id]
-	if !ok || sess.CustomerUserID != uid {
+	if !ok || uid == "" || sess.CustomerUserID != uid {
 		response.Error(c, http.StatusNotFound, "panggilan tidak ditemukan", "", nil)
 		return
 	}
@@ -288,12 +492,16 @@ func (h *Hub) CustomerPoll(c *gin.Context) {
 // CustomerEndCall: POST /api/v1/cs/call/:id/end
 func (h *Hub) CustomerEndCall(c *gin.Context) {
 	id := c.Param("id")
-	uid := c.GetString("userID")
+	uid := c.GetString(middleware.CtxUserID)
 	now := time.Now()
-	h.mu.Lock()
-	defer h.mu.Unlock()
+	release, err := h.begin(c.Request.Context())
+	if err != nil {
+		busy(c)
+		return
+	}
+	defer release()
 	sess, ok := h.calls[id]
-	if ok && sess.CustomerUserID == uid && sess.Status != "ENDED" {
+	if ok && uid != "" && sess.CustomerUserID == uid && sess.Status != "ENDED" {
 		sess.Status = "ENDED"
 		sess.ClosedByName = "Nasabah"
 		sess.EndedAt = &now
@@ -305,8 +513,12 @@ func (h *Hub) CustomerEndCall(c *gin.Context) {
 
 // AdminListCalls: GET /api/v1/admin/cs/calls
 func (h *Hub) AdminListCalls(c *gin.Context) {
-	h.mu.RLock()
-	defer h.mu.RUnlock()
+	release, err := h.begin(c.Request.Context())
+	if err != nil {
+		busy(c)
+		return
+	}
+	defer release()
 	out := make([]*CallSession, 0)
 	for _, sess := range h.calls {
 		if sess.Status == "RINGING" || sess.Status == "ACTIVE" {
@@ -321,7 +533,7 @@ func (h *Hub) AdminListCalls(c *gin.Context) {
 	})
 	c.JSON(http.StatusOK, gin.H{
 		"calls":       out,
-		"ice_servers": iceServersFromEnv(),
+		"ice_servers": h.iceServers("cs-" + c.GetString(middleware.CtxAdminID)),
 	})
 }
 
@@ -343,8 +555,12 @@ func (h *Hub) AdminAnswerCall(c *gin.Context) {
 		adminName = "Operator CS"
 	}
 
-	h.mu.Lock()
-	defer h.mu.Unlock()
+	release, err := h.begin(c.Request.Context())
+	if err != nil {
+		busy(c)
+		return
+	}
+	defer release()
 	sess, ok := h.calls[id]
 	if !ok || sess.Status == "ENDED" {
 		c.JSON(http.StatusNotFound, gin.H{"error": "panggilan sudah berakhir atau tidak ditemukan"})
@@ -382,8 +598,12 @@ func (h *Hub) AdminAddCandidate(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "ICE candidate tidak valid"})
 		return
 	}
-	h.mu.Lock()
-	defer h.mu.Unlock()
+	release, err := h.begin(c.Request.Context())
+	if err != nil {
+		busy(c)
+		return
+	}
+	defer release()
 	sess, ok := h.calls[id]
 	if !ok {
 		c.JSON(http.StatusNotFound, gin.H{"error": "panggilan tidak ditemukan"})
@@ -401,8 +621,12 @@ func (h *Hub) AdminPoll(c *gin.Context) {
 	if since < 0 {
 		since = 0
 	}
-	h.mu.RLock()
-	defer h.mu.RUnlock()
+	release, err := h.begin(c.Request.Context())
+	if err != nil {
+		busy(c)
+		return
+	}
+	defer release()
 	sess, ok := h.calls[id]
 	if !ok {
 		c.JSON(http.StatusNotFound, gin.H{"error": "panggilan tidak ditemukan"})
@@ -436,8 +660,12 @@ func (h *Hub) AdminEndCall(c *gin.Context) {
 	}
 
 	now := time.Now()
-	h.mu.Lock()
-	defer h.mu.Unlock()
+	release, err := h.begin(c.Request.Context())
+	if err != nil {
+		busy(c)
+		return
+	}
+	defer release()
 	if sess, ok := h.calls[id]; ok {
 		sess.Status = "ENDED"
 		if sess.ClosedByName == "" {
@@ -466,12 +694,16 @@ func (h *Hub) AdminSaveNote(c *gin.Context) {
 		return
 	}
 	note := strings.TrimSpace(req.ResolutionNote)
-	h.mu.Lock()
+	release, err := h.begin(c.Request.Context())
+	if err != nil {
+		busy(c)
+		return
+	}
 	if sess, ok := h.calls[id]; ok {
 		sess.ResolutionNote = note
 		sess.UpdatedAt = time.Now()
 	}
-	h.mu.Unlock()
+	release()
 
 	if h.db != nil {
 		_ = h.db.Model(&CsVoiceCallRecord{}).Where("id = ?", id).Updates(map[string]interface{}{
@@ -489,34 +721,71 @@ func (h *Hub) AdminUploadRecording(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "id panggilan tidak valid"})
 		return
 	}
-	file, err := c.FormFile("recording")
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "file rekaman tidak ditemukan"})
+	// SEC-10: only an existing call, only once (a stored recording is evidence and is never
+	// overwritten), only a WebM file, and every upload is audited.
+	if !h.callExists(c, id) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "panggilan tidak ditemukan"})
 		return
 	}
-	if file.Size > 20*1024*1024 {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxRecordingBytes+64*1024)
+	file, err := c.FormFile("recording")
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "file rekaman tidak ditemukan atau melebihi 20MB"})
+		return
+	}
+	if file.Size <= 0 || file.Size > maxRecordingBytes {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "ukuran rekaman melebihi 20MB"})
 		return
 	}
+	src, err := file.Open()
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "file rekaman tidak dapat dibaca"})
+		return
+	}
+	defer src.Close()
+	data, err := io.ReadAll(io.LimitReader(src, maxRecordingBytes+1))
+	if err != nil || !isWebM(data) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "format rekaman harus WebM (audio)"})
+		return
+	}
 
-	dir := filepath.Join("storage", "call_recordings")
+	dir := h.cfg.RecordingsDir
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "gagal menyiapkan direktori rekaman"})
 		return
 	}
 	dest := filepath.Join(dir, id+".webm")
-	if err := c.SaveUploadedFile(file, dest); err != nil {
+	out, err := os.OpenFile(dest, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o640)
+	if err != nil {
+		if os.IsExist(err) {
+			c.JSON(http.StatusConflict, gin.H{"error": "rekaman panggilan ini sudah tersimpan dan tidak dapat ditimpa"})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "gagal menyimpan rekaman"})
 		return
 	}
-
-	h.mu.Lock()
-	if sess, ok := h.calls[id]; ok {
-		sess.RecordingPath = dest
-		sess.HasRecording = true
-		sess.UpdatedAt = time.Now()
+	if _, err := out.Write(data); err != nil {
+		_ = out.Close()
+		_ = os.Remove(dest)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "gagal menyimpan rekaman"})
+		return
 	}
-	h.mu.Unlock()
+	if err := out.Close(); err != nil {
+		_ = os.Remove(dest)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "gagal menyimpan rekaman"})
+		return
+	}
+	audit.Record(c.Request.Context(), h.db, "ADMIN", "", "", "CS_CALL_RECORDING_UPLOADED", id, "SUCCESS", "WEB-BACKOFFICE",
+		fmt.Sprintf("Rekaman panggilan CS disimpan (%d byte)", len(data)))
+
+	if release, err := h.begin(c.Request.Context()); err == nil {
+		if sess, ok := h.calls[id]; ok {
+			sess.RecordingPath = dest
+			sess.HasRecording = true
+			sess.UpdatedAt = time.Now()
+		}
+		release()
+	}
 
 	if h.db != nil {
 		_ = h.db.Model(&CsVoiceCallRecord{}).Where("id = ?", id).Updates(map[string]interface{}{
@@ -532,11 +801,12 @@ func (h *Hub) AdminGetRecording(c *gin.Context) {
 	id := filepath.Base(strings.TrimSpace(c.Param("id")))
 	path := ""
 
-	h.mu.RLock()
-	if sess, ok := h.calls[id]; ok {
-		path = sess.RecordingPath
+	if release, err := h.begin(c.Request.Context()); err == nil {
+		if sess, ok := h.calls[id]; ok {
+			path = sess.RecordingPath
+		}
+		release()
 	}
-	h.mu.RUnlock()
 
 	if path == "" && h.db != nil {
 		var rec CsVoiceCallRecord
@@ -545,13 +815,16 @@ func (h *Hub) AdminGetRecording(c *gin.Context) {
 		}
 	}
 	if path == "" {
-		path = filepath.Join("storage", "call_recordings", id+".webm")
+		path = filepath.Join(h.cfg.RecordingsDir, id+".webm")
 	}
 	if _, err := os.Stat(path); err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "rekaman belum tersedia"})
 		return
 	}
+	audit.Record(c.Request.Context(), h.db, "ADMIN", "", "", "CS_CALL_RECORDING_ACCESSED", id, "WARNING", "WEB-BACKOFFICE",
+		"Rekaman panggilan CS diputar/diunduh petugas")
 	c.Header("Content-Type", "audio/webm")
+	c.Header("Cache-Control", "no-store")
 	c.File(path)
 }
 
@@ -568,8 +841,12 @@ func (h *Hub) AdminCallHistory(c *gin.Context) {
 		}
 	}
 
-	h.mu.RLock()
-	defer h.mu.RUnlock()
+	release, err := h.begin(c.Request.Context())
+	if err != nil {
+		busy(c)
+		return
+	}
+	defer release()
 	list := make([]CsVoiceCallRecord, 0, len(h.calls))
 	for _, sess := range h.calls {
 		dur := 0
@@ -598,4 +875,37 @@ func (h *Hub) AdminCallHistory(c *gin.Context) {
 		return list[i].StartedAt.After(list[j].StartedAt)
 	})
 	c.JSON(http.StatusOK, gin.H{"history": list})
+}
+
+// callExists: the id is a live call or a persisted call record.
+func (h *Hub) callExists(c *gin.Context, id string) bool {
+	release, err := h.begin(c.Request.Context())
+	if err != nil {
+		return false
+	}
+	_, ok := h.calls[id]
+	release()
+	if ok {
+		return true
+	}
+	if h.db == nil {
+		return false
+	}
+	var n int64
+	if err := h.db.WithContext(c.Request.Context()).Model(&CsVoiceCallRecord{}).Where("id = ?", id).Count(&n).Error; err != nil {
+		return false
+	}
+	return n > 0
+}
+
+// isWebM checks the EBML magic number and the "webm" doc type of a recording.
+func isWebM(b []byte) bool {
+	if len(b) < 4 || !bytes.Equal(b[:4], []byte{0x1A, 0x45, 0xDF, 0xA3}) {
+		return false
+	}
+	head := b
+	if len(head) > 64 {
+		head = head[:64]
+	}
+	return bytes.Contains(head, []byte("webm"))
 }

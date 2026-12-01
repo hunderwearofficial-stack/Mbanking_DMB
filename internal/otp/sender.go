@@ -32,6 +32,13 @@ var productionMode atomic.Bool
 
 func Configure(isProduction bool) { productionMode.Store(isProduction) }
 
+// fixedCodeAllowed: the SANDBOX_DUMMY fixed code is only for a developer machine
+// (APP_ENV=local). A shared development/testing server can be reached by others, so a
+// known code there lets anyone activate any test account (audit SEC-14).
+var fixedCodeAllowed atomic.Bool
+
+func ConfigureSandbox(allowFixedCode bool) { fixedCodeAllowed.Store(allowFixedCode) }
+
 // gatewayHostAllowed is the OTP_GATEWAY_ALLOWED_HOSTS check (audit E-03). nil = any host.
 var gatewayHostAllowed atomic.Value // func(string) bool
 
@@ -101,8 +108,8 @@ func Send(ctx context.Context, db *gorm.DB, phoneNumber, customerName, purpose s
 
 	provider := strings.ToUpper(strings.TrimSpace(cfg.OTPProvider))
 	if provider == "SANDBOX_DUMMY" {
-		if productionMode.Load() {
-			logger.GetLogger().Error("OTP SANDBOX_DUMMY ditolak di production", map[string]interface{}{
+		if productionMode.Load() || !fixedCodeAllowed.Load() {
+			logger.GetLogger().Error("OTP SANDBOX_DUMMY hanya diizinkan untuk APP_ENV=local", map[string]interface{}{
 				"phone_masked": maskPhone(phoneNumber), "purpose": purpose,
 			})
 			return "", ErrOTPGatewayNotConfigured

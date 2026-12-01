@@ -566,7 +566,7 @@ function renderPaginatedTable(key) {
 
   const prevDisabled = st.page <= 1;
   const nextDisabled = st.page >= totalPages;
-  const keyArg = typeof jsArg === 'function' ? jsArg(key) : `'${String(key)}'`;
+  const keyArg = jsArg(key); // JSON string, HTML-escaped (data-*-args)
 
   const sizeOptions = [15, 25, 50, 100].map(sz =>
     `<option value="${sz}" ${st.pageSize === sz ? 'selected' : ''}>${sz}</option>`
@@ -576,7 +576,7 @@ function renderPaginatedTable(key) {
     if (p === '...') return '<span class="px-1.5 text-xs text-slate-400">…</span>';
     const active = p === st.page;
     return `
-      <button type="button" onclick="goToTablePage(${keyArg}, ${p})"
+      <button type="button" data-click="goToTablePage" data-click-args="[${keyArg}, ${p}]"
         class="min-w-[30px] px-2 py-1.5 rounded-lg text-xs font-bold border transition ${active ? 'bg-[#033172] text-white border-[#033172]' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">
         ${p}
       </button>
@@ -588,19 +588,19 @@ function renderPaginatedTable(key) {
       <span>Menampilkan ${startIdx + 1}–${endIdx} dari ${total} entri</span>
       <div class="flex items-center gap-1.5">
         <span>Tampil</span>
-        <select onchange="changeTablePageSize(${keyArg}, this.value)"
+        <select data-change="changeTablePageSize" data-change-args="[${keyArg}, &quot;$value&quot;]"
           class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#033172]">
           ${sizeOptions}
         </select>
       </div>
     </div>
     <div class="flex items-center gap-1 flex-wrap justify-center">
-      <button type="button" onclick="goToTablePage(${keyArg}, ${st.page - 1})" ${prevDisabled ? 'disabled' : ''}
+      <button type="button" data-click="goToTablePage" data-click-args="[${keyArg}, ${st.page - 1}]" ${prevDisabled ? 'disabled' : ''}
         class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition">
         Sebelumnya
       </button>
       ${pageBtns}
-      <button type="button" onclick="goToTablePage(${keyArg}, ${st.page + 1})" ${nextDisabled ? 'disabled' : ''}
+      <button type="button" data-click="goToTablePage" data-click-args="[${keyArg}, ${st.page + 1}]" ${nextDisabled ? 'disabled' : ''}
         class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition">
         Berikutnya
       </button>

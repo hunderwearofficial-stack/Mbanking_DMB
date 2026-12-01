@@ -14,8 +14,10 @@ import '../../helpers/fake_api_client.dart';
 /// Repository double: scripted metadata/PDF/accept outcomes.
 class FakeTermsRepository extends TermsRepository {
   Object? fetchError;
+  Object? pdfError;
   Object? acceptError;
   int acceptCalls = 0;
+  int pdfCalls = 0;
   FakeTermsRepository() : super(apiClient: ScriptedApiClient());
 
   @override
@@ -25,7 +27,11 @@ class FakeTermsRepository extends TermsRepository {
   }
 
   @override
-  Future<Uint8List> fetchPdf(TermsDocument doc) async => samplePdf;
+  Future<Uint8List> fetchPdf(TermsDocument doc) async {
+    pdfCalls++;
+    if (pdfError != null) throw pdfError!;
+    return samplePdf;
+  }
 
   @override
   Future<String> accept(TermsDocument doc) async {
@@ -124,6 +130,8 @@ void main() {
     expect(proceed(tester).onPressed, isNull);
 
     repo.fetchError = null;
+    // The retry button sits below the fold of the redesigned screen.
+    await tester.ensureVisible(find.text('Coba Lagi'));
     await tester.tap(find.text('Coba Lagi'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('fakePdf')), findsOneWidget);
@@ -139,5 +147,30 @@ void main() {
     await pump(tester, repo, FakePdf());
     expect(find.byKey(const Key('fakePdf')), findsNothing);
     expect(find.textContaining('tidak sesuai dengan versi'), findsOneWidget);
+  });
+
+  // Audit FL-03: without an injected viewer (production) the official PDF is still downloaded
+  // and verified, and consent is impossible when that verification fails.
+  testWidgets('produksi: PDF resmi diverifikasi sebelum persetujuan', (tester) async {
+    Future<void> pumpProd(FakeTermsRepository repo) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(MaterialApp(home: TermsConditionsScreen(key: ObjectKey(repo), repository: repo, onAccepted: () {})));
+      await tester.pumpAndSettle();
+    }
+
+    final ok = FakeTermsRepository();
+    await pumpProd(ok);
+    expect(ok.pdfCalls, 1);
+    expect(find.byKey(const Key('termsPdfVerified')), findsOneWidget);
+
+    final bad = FakeTermsRepository()
+      ..pdfError = const TermsIntegrityException('Dokumen yang diterima tidak sesuai dengan versi yang diterbitkan bank. Silakan muat ulang.');
+    await pumpProd(bad);
+    expect(find.byKey(const Key('termsPdfVerified')), findsNothing);
+    expect(find.textContaining('tidak sesuai dengan versi'), findsWidgets);
+    expect(proceed(tester).onPressed, isNull);
   });
 }

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"mbanking-bpr/internal/module/customer/service"
 	"mbanking-bpr/pkg/logger"
@@ -22,6 +23,11 @@ func NewCustomerHandler(svc service.CustomerService) *CustomerHandler {
 }
 
 func fail(c *gin.Context, err error, generic string) {
+	if errors.Is(err, service.ErrPINConfirmation) {
+		msg := strings.TrimPrefix(err.Error(), service.ErrPINConfirmation.Error()+": ")
+		response.Error(c, http.StatusForbidden, msg, "PIN_INVALID", nil)
+		return
+	}
 	if errors.Is(err, service.ErrValidation) || errors.Is(err, service.ErrCustomerNotFound) {
 		response.Error(c, http.StatusBadRequest, err.Error(), "01", nil)
 		return
@@ -56,7 +62,7 @@ func (h *CustomerHandler) CreateProductApplication(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, "Data pengajuan produk tidak lengkap", "01", nil)
 		return
 	}
-	app, err := h.svc.CreateProductApplication(c.Request.Context(), userID(c), in)
+	app, err := h.svc.CreateProductApplication(c.Request.Context(), userID(c), c.GetString(middleware.CtxDeviceID), in)
 	if err != nil {
 		fail(c, err, "Gagal mengirim pengajuan")
 		return

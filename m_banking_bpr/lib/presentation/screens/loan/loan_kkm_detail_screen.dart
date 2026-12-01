@@ -34,7 +34,6 @@ class LoanKkmDetailScreen extends StatefulWidget {
 }
 
 class _LoanKkmDetailScreenState extends State<LoanKkmDetailScreen> {
-  static const Color headerNavy = Color(0xFF102A43);
   static const Color activeBlue = Color(0xFF114B8E);
   static const Color titleDark = AppColors.titleDark;
   static const Color textMuted = AppColors.textMuted;

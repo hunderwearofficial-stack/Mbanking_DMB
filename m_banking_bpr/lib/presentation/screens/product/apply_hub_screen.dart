@@ -170,7 +170,6 @@ class ApplyHubScreen extends StatelessWidget {
   const ApplyHubScreen({super.key});
 
   static const Color _navy = AppColors.primaryNavy;
-  static const Color _titleDark = AppColors.titleDark;
   static const Color _textMuted = AppColors.textMuted;
   static const Color _border = Color(0xFFE2E8F0);
 
@@ -296,8 +295,8 @@ class _SavingsApplicationScreenState extends State<SavingsApplicationScreen> {
       AppToast.showError(context, 'Setoran awal minimal Rp 50.000');
       return;
     }
-    final pinOk = await showTransactionPinDialog(context);
-    if (!pinOk || !mounted) return;
+    final pin = await showTransactionPinDialog(context);
+    if (pin == null || !mounted) return;
     setState(() => _isSubmitting = true);
     try {
       await context.read<AccountRepository>().submitProductApplication(
@@ -305,6 +304,7 @@ class _SavingsApplicationScreenState extends State<SavingsApplicationScreen> {
             productName: _selectedProduct,
             amount: Money.rupiah(amountVal),
             tenorMonths: 1,
+            pin: pin,
             interestRate: '-',
             purposeOrSource: _purposeCtrl.text.trim().isEmpty
                 ? 'Pembukaan Tabungan Baru'

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/content/app_content.dart';
 import '../../../core/network/api_exception.dart';
 import '../../blocs/auth/auth_cubit.dart';
 import '../../widgets/app_validation_feedback.dart';
@@ -31,9 +30,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   bool _isVerifying = false;
   bool _isResending = false;
 
-  static const Color dmbGreen = AppColors.dmbGreen;
   static const Color titleDark = AppColors.titleDark;
-  static const Color textMuted = AppColors.textMuted;
 
   @override
   void initState() {

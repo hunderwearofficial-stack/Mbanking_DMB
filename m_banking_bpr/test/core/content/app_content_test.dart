@@ -8,7 +8,7 @@ void main() {
   tearDown(() => DynamicConfigService().applyContentForTest({'version': -1, 'items': <String, dynamic>{}}));
 
   test('nilai terbit diterapkan; nilai tidak valid tidak pernah diterapkan', () {
-    expect(AppContent.text('onboarding.button_text'), 'Mulai Sekarang');
+    expect(AppContent.text('onboarding.button_text'), 'Masuk Sekarang'); // default registry
     DynamicConfigService().applyContentForTest({
       'version': 4,
       'items': {
@@ -18,19 +18,17 @@ void main() {
         'app.logo': 'javascript:alert(1)', // bukan https / unggahan → ditolak
         'home.banner2_visible': 'false',
         'home.banner1_action': 'transfer', // aksi tidak dikenal → ditolak
-        'login.background': '/admin/uploads/login_ab12.jpg',
-        'splash.bg_color': '#0A3B66',
+        'home.banner2_image': '/admin/uploads/login_ab12.jpg',
       },
     });
     expect(DynamicConfigService().contentVersion, 4);
     expect(AppContent.text('onboarding.button_text'), 'Ayo Mulai');
     expect(BankContact.callCenterDisplay, '(0251) 000-1111');
-    expect(AppContent.text('login.title'), 'Selamat datang');
+    expect(AppContent.text('login.title'), 'Verifikasi Kata Sandi'); // markup ditolak -> default
     expect(AppContent.imageUrl('app.logo'), isNull);
     expect(AppContent.flag('home.banner2_visible'), isFalse);
     expect(AppContent.text('home.banner1_action'), 'profil');
-    expect(AppContent.imageUrl('login.background'), endsWith('/admin/uploads/login_ab12.jpg'));
-    expect(AppContent.color('splash.bg_color', const Color(0xFF091324)), const Color(0xFF0A3B66));
+    expect(AppContent.imageUrl('home.banner2_image'), endsWith('/admin/uploads/login_ab12.jpg'));
   });
 
   testWidgets('versi konten baru tampil tanpa restart aplikasi', (tester) async {
@@ -38,7 +36,7 @@ void main() {
       builder: (context, child) => ContentRefreshScope(child: child!),
       home: Scaffold(body: Builder(builder: (_) => Text(AppContent.text('login.title')))),
     ));
-    expect(find.text('Selamat datang'), findsOneWidget);
+    expect(find.text('Verifikasi Kata Sandi'), findsOneWidget);
     DynamicConfigService().applyContentForTest({
       'version': 7,
       'items': {'login.title': 'Halo Nasabah'},

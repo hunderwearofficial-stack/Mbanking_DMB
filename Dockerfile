@@ -26,7 +26,8 @@ WORKDIR /app
 
 COPY --from=builder /app/bin/ /app/
 COPY --from=builder /app/web /app/web
-RUN mkdir -p /app/web/admin/uploads && chown -R app:app /app/web/admin/uploads
+# BUG-06: CS call recordings are written by the service user to a persisted directory.
+RUN mkdir -p /app/web/admin/uploads /app/storage/call_recordings \n    && chown -R app:app /app/web/admin/uploads /app/storage \n    && chmod 750 /app/storage /app/storage/call_recordings
 
 USER app
 

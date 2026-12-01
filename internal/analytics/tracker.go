@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"mbanking-bpr/pkg/middleware"
+
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -33,9 +35,7 @@ type Tracker struct {
 }
 
 func NewTracker(db *gorm.DB) *Tracker {
-	if db != nil {
-		_ = db.AutoMigrate(&MenuVisitLog{})
-	}
+	// Table created by migration 0031 (BUG-07: no runtime DDL).
 	return &Tracker{db: db}
 }
 
@@ -60,7 +60,7 @@ func (t *Tracker) RecordVisit(c *gin.Context) {
 	if len(label) > 120 {
 		label = label[:120]
 	}
-	uid := c.GetString("userID")
+	uid := c.GetString(middleware.CtxUserID) // BUG-02: the key set by AuthMiddleware
 	if t.db != nil && key != "" {
 		_ = t.db.Create(&MenuVisitLog{
 			ID:        uuid.NewString(),

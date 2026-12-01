@@ -32,7 +32,8 @@ func CORS(allowedOrigins []string) gin.HandlerFunc {
 
 func SecurityHeaders() gin.HandlerFunc {
 	const adminCSP = "default-src 'self'; " +
-		"script-src 'self' 'unsafe-inline'; " +
+		// No 'unsafe-inline': handlers are wired by web/admin/js/events.js (data-* attributes).
+		"script-src 'self'; " +
 		"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
 		"font-src 'self' https://fonts.gstatic.com; " +
 		"img-src 'self' data:; connect-src 'self'; " +

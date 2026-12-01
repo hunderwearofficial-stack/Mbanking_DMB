@@ -173,15 +173,15 @@ async function loadPushCampaigns() {
       const id = jsArg(c.id);
       const actions = [];
       if (c.status === 'PENDING_APPROVAL' && canApprove) {
-        if (c.created_by !== me.id) actions.push(`<button type="button" onclick="approvePushCampaign(${id})" class="text-emerald-700 font-bold hover:underline">Setujui &amp; Kirim</button>`);
+        if (c.created_by !== me.id) actions.push(`<button type="button" data-click="approvePushCampaign" data-click-args="[${id}]" class="text-emerald-700 font-bold hover:underline">Setujui &amp; Kirim</button>`);
         else actions.push('<span class="text-slate-400" title="Maker-checker">Menunggu petugas lain</span>');
-        actions.push(`<button type="button" onclick="rejectPushCampaign(${id})" class="text-rose-600 font-bold hover:underline">Tolak</button>`);
+        actions.push(`<button type="button" data-click="rejectPushCampaign" data-click-args="[${id}]" class="text-rose-600 font-bold hover:underline">Tolak</button>`);
       }
       if ((c.status === 'DRAFT' || c.status === 'REJECTED') && canEdit) {
-        actions.push(`<button type="button" onclick="submitPushCampaign(${id})" class="text-blue-700 font-bold hover:underline">Ajukan</button>`);
+        actions.push(`<button type="button" data-click="submitPushCampaign" data-click-args="[${id}]" class="text-blue-700 font-bold hover:underline">Ajukan</button>`);
       }
       if (['SENT', 'PARTIAL', 'FAILED', 'SENDING'].includes(c.status)) {
-        actions.push(`<button type="button" onclick="showPushDeliveries(${id})" class="text-[#033172] font-bold hover:underline">Detail</button>`);
+        actions.push(`<button type="button" data-click="showPushDeliveries" data-click-args="[${id}]" class="text-[#033172] font-bold hover:underline">Detail</button>`);
       }
       const result = c.send_started_at
         ? `${esc(c.target_devices)} perangkat &middot; diterima FCM ${esc(c.accepted_count)} &middot; gagal ${esc(c.failed_count)} &middot; token tidak valid ${esc(c.invalid_token_count)}${c.last_error ? `<div class="text-rose-600">${esc(c.last_error)}</div>` : ''}`

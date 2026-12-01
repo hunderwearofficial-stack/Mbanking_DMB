@@ -1,21 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/constants/app_colors.dart';
-import '../../core/network/api_exception.dart';
-import '../../data/repositories/account_repository.dart';
 import 'auth_ui_kit.dart';
 
-/// Prompts the customer for their 6-digit transaction PIN in a modal dialog
-/// and verifies it against the backend before proceeding with a submission.
-Future<bool> showTransactionPinDialog(
+/// Prompts the customer for their 6-digit transaction PIN and returns it (null when
+/// cancelled). The PIN is sent WITH the submission and verified by the server on that same
+/// request (audit SEC-03 / SEC-12): a separate "check" call could be skipped by calling the
+/// API directly, and it used to fetch the full unmasked identity data for nothing.
+Future<String?> showTransactionPinDialog(
   BuildContext context, {
   String title = 'Verifikasi PIN Transaksi',
   String subtitle = 'Masukkan 6 digit PIN transaksi Anda untuk mengesahkan pengajuan ini.',
 }) async {
-  final result = await showDialog<bool>(
+  final result = await showDialog<String>(
     context: context,
     barrierDismissible: false,
     builder: (dialogCtx) => _TransactionPinDialogBody(
@@ -23,7 +22,7 @@ Future<bool> showTransactionPinDialog(
       subtitle: subtitle,
     ),
   );
-  return result == true;
+  return (result != null && result.length == 6) ? result : null;
 }
 
 class _TransactionPinDialogBody extends StatefulWidget {
@@ -42,7 +41,6 @@ class _TransactionPinDialogBody extends StatefulWidget {
 class _TransactionPinDialogBodyState extends State<_TransactionPinDialogBody> {
   final _pinCtrl = TextEditingController();
   bool _obscure = true;
-  bool _verifying = false;
   String? _errorMsg;
 
   @override
@@ -53,27 +51,11 @@ class _TransactionPinDialogBodyState extends State<_TransactionPinDialogBody> {
 
   Future<void> _verify() async {
     final pin = _pinCtrl.text.trim();
-    if (pin.length != 6) {
+    if (!RegExp(r'^[0-9]{6}$').hasMatch(pin)) {
       setState(() => _errorMsg = 'PIN transaksi harus tepat 6 digit angka.');
       return;
     }
-    setState(() {
-      _verifying = true;
-      _errorMsg = null;
-    });
-    try {
-      await context.read<AccountRepository>().revealCustomerProfile(pin);
-      if (mounted) {
-        Navigator.of(context).pop(true);
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _verifying = false;
-          _errorMsg = ApiException.humanize(e, fallback: 'PIN transaksi tidak sesuai.');
-        });
-      }
-    }
+    Navigator.of(context).pop(pin);
   }
 
   @override
@@ -171,7 +153,7 @@ class _TransactionPinDialogBodyState extends State<_TransactionPinDialogBody> {
                   child: SizedBox(
                     height: 46,
                     child: OutlinedButton(
-                      onPressed: _verifying ? null : () => Navigator.of(context).pop(false),
+                      onPressed: () => Navigator.of(context).pop(),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.textMuted,
                         side: const BorderSide(color: AppColors.borderLight),
@@ -186,20 +168,14 @@ class _TransactionPinDialogBodyState extends State<_TransactionPinDialogBody> {
                   child: SizedBox(
                     height: 46,
                     child: ElevatedButton(
-                      onPressed: _verifying ? null : _verify,
+                      onPressed: _verify,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primaryNavy,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(23)),
                       ),
-                      child: _verifying
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                            )
-                          : const Text('Verifikasi', style: TextStyle(fontWeight: FontWeight.w700)),
+                      child: const Text('Lanjutkan', style: TextStyle(fontWeight: FontWeight.w700)),
                     ),
                   ),
                 ),

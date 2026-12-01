@@ -2,6 +2,8 @@ package http
 
 import (
 	"crypto/subtle"
+	"fmt"
+	"net"
 	"net/http"
 	"strings"
 
@@ -58,10 +60,17 @@ type cbsWebhookNotificationReq struct {
 // NotifyWebhook menerima trigger notifikasi dari Core Banking System (CBS)
 // berdasarkan CIF nasabah, menyimpannya ke riwayat notifikasi aplikasi, dan
 // mengirim push notification melalui FCM tanpa mengekspos FCM token ke CBS.
-func (h *CBSOpsHandler) NotifyWebhook(webhookSecret string) gin.HandlerFunc {
+func (h *CBSOpsHandler) NotifyWebhook(webhookSecret string, allowedSources []string) gin.HandlerFunc {
+	allow := parseAllowedSources(allowedSources)
 	return func(c *gin.Context) {
 		if strings.TrimSpace(webhookSecret) == "" {
 			response.Error(c, http.StatusServiceUnavailable, "Webhook notifikasi CBS belum dikonfigurasi", "CBS_WEBHOOK_DISABLED", nil)
+			return
+		}
+		// SEC-09: when CBS_WEBHOOK_ALLOWED_IPS is set, a leaked key alone is not enough.
+		if len(allow) > 0 && !sourceAllowed(allow, c.ClientIP()) {
+			audit.Record(c.Request.Context(), h.db, "SYSTEM", "cbs-webhook", "cbs-webhook", "CBS_WEBHOOK_SOURCE_REFUSED", "notifications", "WARNING", c.ClientIP(), "Sumber webhook CBS tidak ada dalam allowlist")
+			response.Error(c, http.StatusForbidden, "Sumber webhook tidak diizinkan", "FORBIDDEN", nil)
 			return
 		}
 		provided := strings.TrimSpace(c.GetHeader("X-CBS-Webhook-Key"))
@@ -121,10 +130,46 @@ func (h *CBSOpsHandler) NotifyWebhook(webhookSecret string) gin.HandlerFunc {
 		notification.CreateAndPush(c.Request.Context(), h.db, user.ID, title, body, category)
 		audit.Record(c.Request.Context(), h.db, "SYSTEM", "cbs-webhook", "cbs-webhook", "CBS_WEBHOOK_NOTIFICATION", cif, "SUCCESS", c.ClientIP(), "Notifikasi CBS dikirim (kategori "+category+")")
 
+		// The internal user id is not returned to the CBS (SEC-09).
 		response.Success(c, "Notifikasi berhasil diproses", gin.H{
 			"cif":      user.CIF,
-			"user_id":  user.ID,
 			"category": category,
 		})
 	}
+}
+
+func parseAllowedSources(list []string) []*net.IPNet {
+	var out []*net.IPNet
+	for _, v := range list {
+		v = strings.TrimSpace(v)
+		if v == "" {
+			continue
+		}
+		if !strings.Contains(v, "/") {
+			if ip := net.ParseIP(v); ip != nil {
+				bits := 32
+				if ip.To4() == nil {
+					bits = 128
+				}
+				v = fmt.Sprintf("%s/%d", v, bits)
+			}
+		}
+		if _, n, err := net.ParseCIDR(v); err == nil {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+func sourceAllowed(allow []*net.IPNet, clientIP string) bool {
+	ip := net.ParseIP(strings.TrimSpace(clientIP))
+	if ip == nil {
+		return false
+	}
+	for _, n := range allow {
+		if n.Contains(ip) {
+			return true
+		}
+	}
+	return false
 }

@@ -43,8 +43,8 @@ async function loadApprovals() {
             <div class="pt-2 flex flex-wrap items-center gap-2">
               ${isSameOfficer
                 ? '<span class="text-[11px] text-amber-700 font-semibold">Menunggu petugas lain (maker tidak bisa menyetujui sendiri)</span>'
-                : `<button type="button" onclick="decideApproval(${jsArg(item.id)}, true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">Setujui &amp; Jalankan</button>
-                   <button type="button" onclick="decideApproval(${jsArg(item.id)}, false)" class="px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold hover:bg-rose-100">Tolak</button>`}
+                : `<button type="button" data-click="decideApproval" data-click-args="[${jsArg(item.id)}, true]" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">Setujui &amp; Jalankan</button>
+                   <button type="button" data-click="decideApproval" data-click-args="[${jsArg(item.id)}, false]" class="px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold hover:bg-rose-100">Tolak</button>`}
             </div>` : ''}
         </div>`;
     }).join('');

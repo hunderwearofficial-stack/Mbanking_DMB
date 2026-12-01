@@ -87,6 +87,8 @@ type AdminRepository interface {
 	ListAllApplications(ctx context.Context, productType string, limit int) ([]model.ProductApplication, error)
 	UpdateApplicationStatus(ctx context.Context, id string, status string, adminNotes string) (*model.ProductApplication, error)
 	ListEkycSubmissions(ctx context.Context, status string, limit int) ([]model.EkycSubmission, error)
+	// PurgeExpiredEkycImages deletes e-KTP/selfie images past their retention (BUG-09).
+	PurgeExpiredEkycImages(ctx context.Context)
 	GetEkycSubmission(ctx context.Context, id string) (*model.EkycSubmission, error)
 	ReviewEkycSubmission(ctx context.Context, id, status, reviewedBy, notes string) (*model.EkycSubmission, error)
 }

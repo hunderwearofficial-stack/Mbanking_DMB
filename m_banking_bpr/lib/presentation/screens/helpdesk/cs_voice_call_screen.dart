@@ -8,7 +8,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/network/api_exception.dart';
 import '../../blocs/auth/auth_cubit.dart';
-import '../../blocs/auth/auth_state.dart';
 
 /// Free self-hosted WebRTC In-App Voice Call screen (Nasabah <-> CS Backoffice).
 class CsVoiceCallScreen extends StatefulWidget {
@@ -45,11 +44,6 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
   Future<void> _startCall() async {
     try {
       final authRepo = context.read<AuthCubit>().authRepository;
-      final authState = context.read<AuthCubit>().state;
-      final customerName = authState is AuthAuthenticated && authState.user.fullName.isNotEmpty
-          ? authState.user.fullName
-          : 'Nasabah Bank DMB';
-      final customerCif = authState is AuthAuthenticated ? authState.user.cif : '';
 
       try {
         _localStream = await navigator.mediaDevices.getUserMedia({'audio': true, 'video': false});
@@ -66,10 +60,9 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
         await Helper.setSpeakerphoneOn(_isSpeaker);
       } catch (_) {}
 
-      List<Map<String, dynamic>> iceServers = [
-        {'urls': 'stun:stun.l.google.com:19302'},
-        {'urls': 'stun:stun1.l.google.com:19302'},
-      ];
+      // ICE servers come only from the bank's server configuration (STUN_URLS / TURN_*),
+      // no third-party server is hard-coded in the app (audit SEC-13).
+      List<Map<String, dynamic>> iceServers = <Map<String, dynamic>>[];
       try {
         final iceRes = await authRepo.apiClient.get('/api/v1/cs/call/ice-servers');
         if (iceRes is Map<String, dynamic> && iceRes['ice_servers'] is List) {
@@ -118,9 +111,8 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
 
       final res = await authRepo.apiClient.post(
         '/api/v1/cs/call/start',
+        // The caller identity comes from the session on the server (audit SEC-02).
         data: {
-          'customer_name': customerName,
-          'customer_cif': customerCif,
           'offer': {'type': offer.type, 'sdp': offer.sdp},
         },
       );
@@ -364,6 +356,20 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
                   color: const Color(0xFF7DD3FC),
                   fontSize: _isConnected ? 20 : 13.5,
                   fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 14),
+              // Audit SEC-10: the customer is told before talking that the call is recorded.
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 28),
+                child: Text(
+                  'Untuk menjaga kualitas layanan dan keamanan Anda, panggilan ini direkam.',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.plusJakartaSans(
+                    color: Colors.white.withValues(alpha: 0.82),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
               const Spacer(),

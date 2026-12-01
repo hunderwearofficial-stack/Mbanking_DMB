@@ -189,7 +189,7 @@ function renderAuditPagination(total, totalPages, startIdx, endIdx) {
   const nextDisabled = auditCurrentPage >= totalPages;
 
   let html = `
-    <button type="button" onclick="goToAuditPage(${auditCurrentPage - 1})" ${prevDisabled ? 'disabled' : ''}
+    <button type="button" data-click="goToAuditPage" data-click-args="[${auditCurrentPage - 1}]" ${prevDisabled ? 'disabled' : ''}
       class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition">
       Sebelumnya
     </button>
@@ -201,7 +201,7 @@ function renderAuditPagination(total, totalPages, startIdx, endIdx) {
     }
     const active = p === auditCurrentPage;
     return `
-      <button type="button" onclick="goToAuditPage(${p})"
+      <button type="button" data-click="goToAuditPage" data-click-args="[${p}]"
         class="min-w-[30px] px-2 py-1.5 rounded-lg text-xs font-bold border transition ${active ? 'bg-[#033172] text-white border-[#033172]' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">
         ${p}
       </button>
@@ -209,7 +209,7 @@ function renderAuditPagination(total, totalPages, startIdx, endIdx) {
   }).join('');
 
   html += `
-    <button type="button" onclick="goToAuditPage(${auditCurrentPage + 1})" ${nextDisabled ? 'disabled' : ''}
+    <button type="button" data-click="goToAuditPage" data-click-args="[${auditCurrentPage + 1}]" ${nextDisabled ? 'disabled' : ''}
       class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition">
       Berikutnya
     </button>

@@ -13,7 +13,7 @@ const API_BASE = window.location.protocol === 'file:'
 /**
  * SECURITY (audit DMB-017): every server-provided value inserted into HTML must
  * be escaped. esc() escapes for HTML text/attribute context; jsArg() produces a
- * safely quoted JavaScript string literal for use inside onclick="..." handlers.
+ * HTML-escaped JSON string for data-*-args attributes (see js/events.js; no inline handlers).
  */
 function esc(value) {
   if (value === null || value === undefined) return '';

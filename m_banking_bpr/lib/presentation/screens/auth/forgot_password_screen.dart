@@ -20,8 +20,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _phoneController = TextEditingController();
   bool _isLoading = false;
 
-  static const Color titleDark = AppColors.titleDark;
-  static const Color textMuted = AppColors.textMuted;
 
   @override
   void dispose() {

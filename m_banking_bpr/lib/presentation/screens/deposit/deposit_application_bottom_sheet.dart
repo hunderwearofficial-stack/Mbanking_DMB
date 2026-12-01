@@ -72,15 +72,8 @@ class _DepositApplicationBottomSheetState extends State<DepositApplicationBottom
     100000000,
   ];
 
-  static const List<String> _aroOptions = [
-    'Perpanjangan Pokok Otomatis (ARO Pokok)',
-    'Perpanjangan Pokok + Bunga (Roll-over)',
-    'Tidak Diperpanjang (Cair ke Tabungan)',
-  ];
-
   late List<DepositProductOption> _products;
   late DepositProductOption _selectedProduct;
-  late String _selectedAro;
   final TextEditingController _amountController = TextEditingController();
   final NumberFormat _currencyFormat = NumberFormat('#,###', 'id_ID');
 
@@ -131,7 +124,6 @@ class _DepositApplicationBottomSheetState extends State<DepositApplicationBottom
     } else {
       _selectedProduct = _products.length > 1 ? _products[1] : _products.first;
     }
-    _selectedAro = _aroOptions[0];
     _amountController.text = _currencyFormat.format(_nominal);
     _fetchCatalogProducts();
   }
@@ -236,8 +228,8 @@ class _DepositApplicationBottomSheetState extends State<DepositApplicationBottom
       return;
     }
 
-    final pinOk = await showTransactionPinDialog(context);
-    if (!pinOk || !mounted) return;
+    final pin = await showTransactionPinDialog(context);
+    if (pin == null || !mounted) return;
 
     setState(() {
       _isSubmitting = true;
@@ -251,6 +243,7 @@ class _DepositApplicationBottomSheetState extends State<DepositApplicationBottom
         productName: _selectedProduct.name,
         amount: Money.rupiah(_nominal),
         tenorMonths: _selectedProduct.tenorMonths,
+        pin: pin,
         interestRate: '${_selectedProduct.ratePercent.toStringAsFixed(2)}% p.a. (estimasi)',
         estimatedReturn: Money.rupiah(_netReturn),
         purposeOrSource: '',

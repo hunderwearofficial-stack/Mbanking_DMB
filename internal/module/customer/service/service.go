@@ -27,22 +27,40 @@ type ProductApplicationInput struct {
 	InterestRate    string       `json:"interest_rate"`
 	EstimatedReturn money.Amount `json:"estimated_return"`
 	PurposeOrSource string       `json:"purpose_or_source"`
+	// PIN confirms the application on the server (SEC-03): the app no longer "checks" the PIN
+	// through a separate call that the API itself never required.
+	PIN string `json:"pin"`
+	// AccountNumber: the deposit to disburse (PENCAIRAN_DEPOSITO), checked for ownership.
+	AccountNumber string `json:"account_number"`
 }
+
+// ErrPINConfirmation: a wrong or missing PIN (message from the PIN verifier).
+var ErrPINConfirmation = errors.New("konfirmasi PIN gagal")
+
+// PINVerifier checks the customer's PIN with the shared lockout policy.
+type PINVerifier func(ctx context.Context, userID, pin, deviceID string) error
+
+// DepositOwnership reports nil when the deposit account belongs to the CIF.
+type DepositOwnership func(ctx context.Context, cif, accountNo string) error
 
 type CustomerService interface {
 	ListNotifications(ctx context.Context, userID string, limit int) ([]model.Notification, error)
 	MarkNotificationsRead(ctx context.Context, userID string) error
 
-	CreateProductApplication(ctx context.Context, userID string, in ProductApplicationInput) (*model.ProductApplication, error)
+	CreateProductApplication(ctx context.Context, userID, deviceID string, in ProductApplicationInput) (*model.ProductApplication, error)
 	ListProductApplications(ctx context.Context, userID string) ([]model.ProductApplication, error)
 }
 
 type customerService struct {
-	repo repository.CustomerRepository
+	repo        repository.CustomerRepository
+	verifyPIN   PINVerifier
+	ownsDeposit DepositOwnership
 }
 
-func NewCustomerService(repo repository.CustomerRepository) CustomerService {
-	return &customerService{repo: repo}
+// NewCustomerService: verifyPIN and ownsDeposit are required in production wiring; without
+// them product applications are refused (fail closed).
+func NewCustomerService(repo repository.CustomerRepository, verifyPIN PINVerifier, ownsDeposit DepositOwnership) CustomerService {
+	return &customerService{repo: repo, verifyPIN: verifyPIN, ownsDeposit: ownsDeposit}
 }
 
 func limitLen(s string, n int) string {
@@ -75,10 +93,17 @@ func illustrativeRate(raw string) string {
 	return "Ilustrasi aplikasi: " + raw
 }
 
-func (s *customerService) CreateProductApplication(ctx context.Context, userID string, in ProductApplicationInput) (*model.ProductApplication, error) {
+func (s *customerService) CreateProductApplication(ctx context.Context, userID, deviceID string, in ProductApplicationInput) (*model.ProductApplication, error) {
 	user, err := s.repo.GetUserByID(ctx, userID)
 	if err != nil || user == nil {
 		return nil, ErrCustomerNotFound
+	}
+	// SEC-03: the PIN is verified here, by the endpoint that records the application.
+	if s.verifyPIN == nil {
+		return nil, fmt.Errorf("%w: verifikasi PIN tidak tersedia", ErrValidation)
+	}
+	if err := s.verifyPIN(ctx, user.ID, in.PIN, deviceID); err != nil {
+		return nil, fmt.Errorf("%w: %s", ErrPINConfirmation, err.Error())
 	}
 	ptype := strings.ToUpper(strings.TrimSpace(in.ProductType))
 	if ptype == "DEPOSIT" {
@@ -92,6 +117,21 @@ func (s *customerService) CreateProductApplication(ctx context.Context, userID s
 	}
 	if ptype != "DEPOSITO" && ptype != "PINJAMAN" && ptype != "PENCAIRAN_DEPOSITO" && ptype != "TABUNGAN" {
 		return nil, fmt.Errorf("%w: jenis produk harus DEPOSITO, PINJAMAN, TABUNGAN, atau PENCAIRAN_DEPOSITO", ErrValidation)
+	}
+	if ptype == "PENCAIRAN_DEPOSITO" {
+		// SEC-03: a disbursement request may only concern a deposit of this customer.
+		acc := strings.TrimSpace(in.AccountNumber)
+		if acc == "" {
+			return nil, fmt.Errorf("%w: nomor rekening deposito wajib diisi", ErrValidation)
+		}
+		if s.ownsDeposit == nil {
+			return nil, fmt.Errorf("%w: verifikasi kepemilikan deposito tidak tersedia", ErrValidation)
+		}
+		if err := s.ownsDeposit(ctx, user.CIF, acc); err != nil {
+			audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "DISBURSEMENT_FOREIGN_DEPOSIT_REFUSED", acc, "DANGER", deviceID, "Pengajuan pencairan untuk deposito yang bukan milik nasabah ditolak")
+			return nil, fmt.Errorf("%w: rekening deposito tidak terdaftar atas nama Anda", ErrValidation)
+		}
+		in.PurposeOrSource = "Deposito " + acc + " | " + in.PurposeOrSource
 	}
 	if in.Amount <= 0 || in.Amount > money.Rupiah(100_000_000_000) || in.TenorMonths <= 0 || in.TenorMonths > 360 {
 		return nil, fmt.Errorf("%w: nominal/tenor tidak valid", ErrValidation)

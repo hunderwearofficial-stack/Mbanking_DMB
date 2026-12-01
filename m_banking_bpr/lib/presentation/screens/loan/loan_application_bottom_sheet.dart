@@ -198,8 +198,8 @@ class _LoanApplicationBottomSheetState extends State<LoanApplicationBottomSheet>
       return;
     }
 
-    final pinOk = await showTransactionPinDialog(context);
-    if (!pinOk || !mounted) return;
+    final pin = await showTransactionPinDialog(context);
+    if (pin == null || !mounted) return;
 
     setState(() {
       _isSubmitting = true;
@@ -215,6 +215,7 @@ class _LoanApplicationBottomSheetState extends State<LoanApplicationBottomSheet>
         productName: _selectedProduct,
         amount: Money.rupiah(_nominal),
         tenorMonths: _selectedTenor,
+        pin: pin,
         interestRate: ProductRates.kreditLabel,
         estimatedReturn: Money.rupiah(_estimatedMonthlyInstallment),
         purposeOrSource: purposeDetail.length > 255 ? purposeDetail.substring(0, 255) : purposeDetail,

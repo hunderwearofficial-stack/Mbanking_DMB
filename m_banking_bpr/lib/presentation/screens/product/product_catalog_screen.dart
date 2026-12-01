@@ -7,7 +7,6 @@ import '../../../core/constants/product_rates.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/services/dynamic_config_service.dart';
 import '../../../data/repositories/account_repository.dart';
-import '../../widgets/app_validation_feedback.dart';
 import '../../widgets/auth_ui_kit.dart';
 import '../../widgets/dmb_robot_loading.dart';
 
@@ -28,7 +27,6 @@ class ProductCatalogScreen extends StatefulWidget {
 class _ProductCatalogScreenState extends State<ProductCatalogScreen> with SingleTickerProviderStateMixin {
   static const Color primaryNavy = AppColors.primaryNavy;
   static const Color royalBlue = AppColors.royalBlue;
-  static const Color dmbGreen = AppColors.dmbGreen;
   static const Color titleDark = AppColors.titleDark;
   static const Color textMuted = AppColors.textMuted;
   static const Color borderLight = AppColors.borderLight;

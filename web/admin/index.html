@@ -9,6 +9,8 @@
   <meta http-equiv="Expires" content="0">
   <title>Bank DMB - Backoffice &amp; Portal Admin M-Banking</title>
 
+  <!-- Event wiring without inline handlers (CSP script-src 'self'); must load first. -->
+  <script src="js/events.js?v=20261201_01"></script>
   <!-- Self-hosted Tailwind CSS & Lucide Icons (no external CDN) -->
   <link rel="stylesheet" href="css/tailwind.min.css">
   <script src="vendor/lucide.min.js"></script>
@@ -68,7 +70,7 @@
       <div class="flex items-center gap-4 mb-8">
         <img id="loginLogoImg" src="images/mydmb_logo_light.png" alt="Logo Bank"
           class="h-12 sm:h-14 w-auto max-w-[170px] object-contain drop-shadow-xs"
-          onerror="this.classList.add('hidden'); document.getElementById('loginLogoFallback').classList.remove('hidden');">
+          data-error="dmbHideAndReveal" data-error-args="[&quot;$el&quot;, &quot;loginLogoFallback&quot;]">
         <div id="loginLogoFallback"
           class="h-12 w-12 rounded-xl bg-[#EFF6FF] border border-blue-200 flex items-center justify-center text-[#033172] font-black text-base hidden shadow-sm">
           DMB
@@ -88,7 +90,7 @@
       <h2 class="text-2xl font-bold text-slate-900 mb-6">Masuk</h2>
 
       <!-- Login Form -->
-      <form id="loginForm" class="space-y-4" onsubmit="handleLogin(event)">
+      <form id="loginForm" class="space-y-4" data-submit="handleLogin" data-submit-args="[&quot;$event&quot;]">
         <div id="loginAlert"
           class="hidden p-3 rounded-md text-xs font-semibold bg-rose-50 text-rose-600 border border-rose-200"></div>
 
@@ -100,7 +102,7 @@
         <div class="relative">
           <input type="password" id="loginPassword" required placeholder="Kata Sandi"
             class="w-full px-4 py-3 pr-10 rounded-md border border-slate-300 text-slate-800 placeholder-slate-400 text-sm focus:outline-none focus:border-[#033172] focus:ring-1 focus:ring-[#033172] bg-white transition">
-          <button type="button" onclick="toggleLoginPasswordVisibility()" title="Tampilkan / Sembunyikan Sandi"
+          <button type="button" data-click="toggleLoginPasswordVisibility" title="Tampilkan / Sembunyikan Sandi"
             class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 transition">
             <i id="loginEyeIcon" data-lucide="eye" class="w-4 h-4"></i>
           </button>
@@ -114,8 +116,8 @@
         </div>
 
         <div class="flex items-center justify-start pt-1">
-          <a href="javascript:void(0)"
-            onclick="showToast('Silakan hubungi Tim IT / Super Admin BPR untuk reset kata sandi.', 'info')"
+          <a href="#"
+            data-click="showToast" data-click-args="[&quot;Silakan hubungi Tim IT / Super Admin BPR untuk reset kata sandi.&quot;, &quot;info&quot;]"
             class="text-xs text-[#033172] hover:underline font-medium">
             Lupa kata sandi ?
           </a>
@@ -140,7 +142,7 @@
   <div id="mainLayout" class="flex-1 flex flex-col lg:flex-row min-h-screen hidden relative">
 
     <!-- MOBILE / TABLET DRAWER BACKDROP OVERLAY (< 1024px) -->
-    <div id="sidebarBackdrop" onclick="closeMobileSidebar()"
+    <div id="sidebarBackdrop" data-click="closeMobileSidebar"
       class="fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-xs hidden lg:hidden transition-opacity"></div>
 
     <!-- SIDEBAR (Responsive Slide-Over Drawer on <1024px, Fixed Column on >=1024px) -->
@@ -152,7 +154,7 @@
         <div class="flex items-center gap-3 min-w-0">
           <img id="sidebarLogoImg" src="images/mydmb_logo_official.png" alt="Logo Bank"
             style="height: 38px; width: auto; max-width: 110px; object-fit: contain; flex-shrink: 0;"
-            onerror="this.classList.add('hidden'); document.getElementById('sidebarLogoFallback').classList.remove('hidden');">
+            data-error="dmbHideAndReveal" data-error-args="[&quot;$el&quot;, &quot;sidebarLogoFallback&quot;]">
           <div id="sidebarLogoFallback"
             class="w-10 h-10 rounded-xl bg-white/15 text-white border border-white/25 flex items-center justify-center font-black text-sm hidden shrink-0">
             DMB
@@ -163,7 +165,7 @@
           </div>
         </div>
         <!-- Close Drawer Button on Mobile/Tablet -->
-        <button type="button" onclick="closeMobileSidebar()"
+        <button type="button" data-click="closeMobileSidebar"
           class="lg:hidden p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
@@ -172,7 +174,7 @@
       <!-- Navigation Links -->
       <nav class="flex-1 p-3.5 space-y-1 overflow-y-auto custom-scrollbar">
         <div class="px-3 pt-2 pb-1.5 text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Ringkasan</div>
-        <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard"
+        <button type="button" data-click="switchTab" data-click-args="[&quot;dashboard&quot;]" id="nav-dashboard"
           class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 transition">
           <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
           <span>Dashboard</span>
@@ -181,32 +183,32 @@
         <div id="nav-group-layanan"
           class="px-3 pt-4 pb-1.5 text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Layanan Nasabah
         </div>
-        <button type="button" onclick="switchTab('customers')" id="nav-customers"
+        <button type="button" data-click="switchTab" data-click-args="[&quot;customers&quot;]" id="nav-customers"
           class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 transition">
           <i data-lucide="users" class="w-4 h-4"></i>
           <span id="navCustomersLabel">Nasabah &amp; Perangkat</span>
         </button>
-        <button type="button" onclick="switchTab('ekyc')" id="nav-ekyc"
+        <button type="button" data-click="switchTab" data-click-args="[&quot;ekyc&quot;]" id="nav-ekyc"
           class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 transition">
           <i data-lucide="scan-face" class="w-4 h-4"></i>
           <span>Verifikasi e-KYC</span>
         </button>
-        <button type="button" onclick="switchTab('product-applications')" id="nav-product-applications"
+        <button type="button" data-click="switchTab" data-click-args="[&quot;product-applications&quot;]" id="nav-product-applications"
           class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 transition">
           <i data-lucide="briefcase" class="w-4 h-4"></i>
           <span>Pengajuan Produk</span>
         </button>
-        <button type="button" onclick="switchTab('deposit-disbursements')" id="nav-deposit-disbursements"
+        <button type="button" data-click="switchTab" data-click-args="[&quot;deposit-disbursements&quot;]" id="nav-deposit-disbursements"
           class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 transition">
           <i data-lucide="landmark" class="w-4 h-4"></i>
           <span>Pencairan Deposito</span>
         </button>
-        <button type="button" onclick="switchTab('helpdesk')" id="nav-helpdesk"
+        <button type="button" data-click="switchTab" data-click-args="[&quot;helpdesk&quot;]" id="nav-helpdesk"
           class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 transition">
           <i data-lucide="message-square-text" class="w-4 h-4"></i>
           <span>Chatbot &amp; FAQ</span>
         </button>
-        <button type="button" onclick="switchTab('cs-calls')" id="nav-cs-calls"
+        <button type="button" data-click="switchTab" data-click-args="[&quot;cs-calls&quot;]" id="nav-cs-calls"
           class="nav-item w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 transition">
           <span class="flex items-center gap-3">
             <i data-lucide="phone-call" class="w-4 h-4"></i>
@@ -218,17 +220,17 @@
         <div id="nav-group-konten"
           class="px-3 pt-4 pb-1.5 text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Konten &amp;
           Dokumen</div>
-        <button type="button" onclick="switchTab('content')" id="nav-content"
+        <button type="button" data-click="switchTab" data-click-args="[&quot;content&quot;]" id="nav-content"
           class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 transition">
           <i data-lucide="layout-template" class="w-4 h-4"></i>
           <span>Konten Aplikasi</span>
         </button>
-        <button type="button" onclick="switchTab('terms')" id="nav-terms"
+        <button type="button" data-click="switchTab" data-click-args="[&quot;terms&quot;]" id="nav-terms"
           class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 transition">
           <i data-lucide="file-check" class="w-4 h-4"></i>
           <span>Syarat &amp; Ketentuan</span>
         </button>
-        <button type="button" onclick="switchTab('push')" id="nav-push"
+        <button type="button" data-click="switchTab" data-click-args="[&quot;push&quot;]" id="nav-push"
           class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 transition">
           <i data-lucide="bell" class="w-4 h-4"></i>
           <span>Notifikasi Push</span>
@@ -237,22 +239,22 @@
         <div id="nav-group-tatakelola"
           class="px-3 pt-4 pb-1.5 text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Tata Kelola &amp;
           Sistem</div>
-        <button type="button" onclick="switchTab('approvals')" id="nav-approvals" title="Persetujuan (Maker-Checker)"
+        <button type="button" data-click="switchTab" data-click-args="[&quot;approvals&quot;]" id="nav-approvals" title="Persetujuan (Maker-Checker)"
           class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-left text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 transition">
           <i data-lucide="check-square" class="w-4 h-4 shrink-0"></i>
           <span class="truncate">Persetujuan</span>
         </button>
-        <button type="button" onclick="switchTab('audit')" id="nav-audit"
+        <button type="button" data-click="switchTab" data-click-args="[&quot;audit&quot;]" id="nav-audit"
           class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 transition">
           <i data-lucide="scroll-text" class="w-4 h-4"></i>
           <span>Audit Trail</span>
         </button>
-        <button type="button" onclick="switchTab('admin-users')" id="nav-admin-users"
+        <button type="button" data-click="switchTab" data-click-args="[&quot;admin-users&quot;]" id="nav-admin-users"
           class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 transition">
           <i data-lucide="shield-check" class="w-4 h-4"></i>
           <span>Petugas &amp; Hak Akses</span>
         </button>
-        <button type="button" onclick="switchTab('settings')" id="nav-settings"
+        <button type="button" data-click="switchTab" data-click-args="[&quot;settings&quot;]" id="nav-settings"
           class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 transition">
           <i data-lucide="settings" class="w-4 h-4"></i>
           <span>Pengaturan Operasional</span>
@@ -272,12 +274,12 @@
               class="inline-block text-[9px] text-[#033172] font-extrabold px-1.5 py-0.5 rounded bg-[#EFF6FF] border border-blue-200 uppercase tracking-wider">SUPER_ADMIN</span>
           </div>
         </div>
-        <button type="button" onclick="openChangeMyPasswordModal()"
+        <button type="button" data-click="openChangeMyPasswordModal"
           class="sidebar-footer-btn w-full py-2 px-3 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-2">
           <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
           <span>Ganti Password Saya</span>
         </button>
-        <button type="button" onclick="handleLogout()"
+        <button type="button" data-click="handleLogout"
           class="sidebar-footer-btn sidebar-logout-btn w-full py-2 px-3 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-2">
           <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
           <span>Keluar Sistem</span>
@@ -292,12 +294,12 @@
         class="h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-20 shadow-xs">
         <div class="flex items-center gap-3 min-w-0">
           <!-- Mobile Hamburger Trigger (<1024px) -->
-          <button type="button" onclick="toggleMobileSidebar()" aria-label="Buka Menu Navigasi"
+          <button type="button" data-click="toggleMobileSidebar" aria-label="Buka Menu Navigasi"
             class="lg:hidden p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200/80">
             <i data-lucide="menu" class="w-5 h-5"></i>
           </button>
           <img id="mobileTopbarLogoImg" src="images/mydmb_logo_light.png" alt="Logo"
-            class="h-7 w-auto object-contain lg:hidden" onerror="this.classList.add('hidden')">
+            class="h-7 w-auto object-contain lg:hidden" data-error="dmbAddHidden" data-error-args="[&quot;$el&quot;]">
           <h2 id="pageTitle" class="text-sm sm:text-base lg:text-lg font-black text-slate-900 tracking-tight truncate">
             Dashboard</h2>
           <span id="headerRoleBadge"
@@ -327,12 +329,12 @@
               <p class="tab-navy-header-sub">Monitoring nasabah, rekening terhubung Core Banking, antrean layanan, dan kepatuhan sistem DMB.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
-              <button type="button" onclick="loadDashboardStats()"
+              <button type="button" data-click="loadDashboardStats"
                 class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 transition inline-flex items-center gap-1.5">
                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-slate-600"></i>
                 <span>Segarkan Data</span>
               </button>
-              <button type="button" onclick="switchTab('customers')"
+              <button type="button" data-click="switchTab" data-click-args="[&quot;customers&quot;]"
                 style="background-color: #033172 !important; color: #FFFFFF !important; border-color: #033172 !important;"
                 class="px-3.5 py-2 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5">
                 <i data-lucide="users" class="w-3.5 h-3.5"></i>
@@ -372,7 +374,7 @@
 
             <!-- Card 3: Antrean Pengajuan -->
             <div class="bg-white rounded-xl p-5 border border-slate-200/90 shadow-xs card-hover cursor-pointer"
-              onclick="switchTab('product-applications')">
+              data-click="switchTab" data-click-args="[&quot;product-applications&quot;]">
               <div class="flex items-center justify-between mb-2">
                 <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Antrean Pengajuan</span>
                 <div class="w-9 h-9 rounded-lg bg-[#EFF6FF] text-[#033172] flex items-center justify-center">
@@ -411,7 +413,7 @@
                     <p class="text-[11px] text-slate-500">Kredit, Deposito, Tabungan &amp; Pencairan</p>
                   </div>
                 </div>
-                <button type="button" onclick="switchTab('product-applications')"
+                <button type="button" data-click="switchTab" data-click-args="[&quot;product-applications&quot;]"
                   class="text-xs font-bold text-[#033172] hover:underline shrink-0">Lihat Semua &rarr;</button>
               </div>
               <div class="overflow-x-auto flex-1">
@@ -445,7 +447,7 @@
                     <p class="text-[11px] text-slate-500">Log integritas SHA-256 (POJK MRTI)</p>
                   </div>
                 </div>
-                <button type="button" onclick="switchTab('audit')"
+                <button type="button" data-click="switchTab" data-click-args="[&quot;audit&quot;]"
                   class="text-xs font-bold text-[#033172] hover:underline shrink-0">Buka Audit Trail &rarr;</button>
               </div>
               <div id="dashRecentAuditList" class="divide-y divide-slate-100 flex-1">
@@ -463,7 +465,7 @@
               </div>
               <div style="display:flex;align-items:center;gap:10px;">
                 <span id="dashMenuVisitsTotal" style="font-size:12px;font-weight:600;color:var(--primary);background:var(--primary-50,#eff6ff);padding:4px 10px;border-radius:999px;">0 kunjungan</span>
-                <select id="dashMenuVisitsDays" class="form-control" style="width:auto;min-width:140px;padding:6px 10px;font-size:13px;" onchange="loadDashboardTopMenus()">
+                <select id="dashMenuVisitsDays" class="form-control" style="width:auto;min-width:140px;padding:6px 10px;font-size:13px;" data-change="loadDashboardTopMenus">
                   <option value="1">Hari Ini</option>
                   <option value="7" selected>7 Hari Terakhir</option>
                   <option value="30">30 Hari Terakhir</option>
@@ -498,12 +500,12 @@
                 </p>
               </div>
               <div class="flex flex-wrap items-center gap-2 mt-4 pt-3 border-t border-slate-100">
-                <button type="button" onclick="checkCbsHealth()"
+                <button type="button" data-click="checkCbsHealth"
                   class="px-3 py-2 rounded-lg text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 transition flex items-center gap-1.5">
                   <i data-lucide="activity" class="w-3.5 h-3.5 text-[#033172]"></i>
                   <span>Cek Kesehatan</span>
                 </button>
-                <button type="button" id="dashCbsRefreshTokenBtn" onclick="refreshCbsConnectionToken()"
+                <button type="button" id="dashCbsRefreshTokenBtn" data-click="refreshCbsConnectionToken"
                   class="px-3.5 py-2 rounded-lg text-xs font-bold text-white bg-[#033172] hover:bg-[#022454] transition flex items-center gap-1.5">
                   <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
                   <span>Segarkan Token</span>
@@ -565,7 +567,7 @@
             </div>
 
             <div class="dash-kpi-grid">
-              <button type="button" id="qaBtnCustomers" onclick="switchTab('customers')"
+              <button type="button" id="qaBtnCustomers" data-click="switchTab" data-click-args="[&quot;customers&quot;]"
                 class="w-full p-3.5 rounded-xl bg-slate-50/80 hover:bg-[#EFF6FF]/70 border border-slate-200 hover:border-blue-200 text-left transition flex items-center justify-between group">
                 <div class="flex items-center gap-3 min-w-0">
                   <div class="w-9 h-9 rounded-lg bg-[#EFF6FF] text-[#033172] flex items-center justify-center shrink-0">
@@ -579,7 +581,7 @@
                 <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 group-hover:text-[#033172] shrink-0"></i>
               </button>
 
-              <button type="button" id="qaBtnContent" onclick="switchTab('content')"
+              <button type="button" id="qaBtnContent" data-click="switchTab" data-click-args="[&quot;content&quot;]"
                 class="w-full p-3.5 rounded-xl bg-slate-50/80 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 text-left transition flex items-center justify-between group">
                 <div class="flex items-center gap-3 min-w-0">
                   <div class="w-9 h-9 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
@@ -593,7 +595,7 @@
                 <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 group-hover:text-blue-600 shrink-0"></i>
               </button>
 
-              <button type="button" id="qaBtnAudit" onclick="switchTab('audit')"
+              <button type="button" id="qaBtnAudit" data-click="switchTab" data-click-args="[&quot;audit&quot;]"
                 class="w-full p-3.5 rounded-xl bg-slate-50/80 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 text-left transition flex items-center justify-between group">
                 <div class="flex items-center gap-3 min-w-0">
                   <div class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
@@ -607,7 +609,7 @@
                 <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 group-hover:text-emerald-600 shrink-0"></i>
               </button>
 
-              <button type="button" id="qaBtnSettings" onclick="switchTab('settings')"
+              <button type="button" id="qaBtnSettings" data-click="switchTab" data-click-args="[&quot;settings&quot;]"
                 class="w-full p-3.5 rounded-xl bg-slate-50/80 hover:bg-purple-50 border border-slate-200 hover:border-purple-200 text-left transition flex items-center justify-between group">
                 <div class="flex items-center gap-3 min-w-0">
                   <div class="w-9 h-9 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
@@ -668,10 +670,10 @@
                       <i data-lucide="search" class="w-4 h-4"></i>
                     </span>
                     <input type="text" id="customerSearchInput" placeholder="Cari nama, CIF, atau no HP..."
-                      onkeyup="if(event.key==='Enter') loadCustomers(true)"
+                      data-keyup="dmbCallOnEnter" data-keyup-args="[&quot;$event&quot;, &quot;loadCustomers&quot;, true]"
                       class="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-[#033172] bg-slate-50 focus:bg-white">
                   </div>
-                  <button type="button" onclick="loadCustomers(true)"
+                  <button type="button" data-click="loadCustomers" data-click-args="[true]"
                     class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-[#033172] hover:bg-[#022454] transition">
                     Cari
                   </button>
@@ -708,7 +710,7 @@
                     Nasabah</span>
                   <div class="flex items-center gap-1.5">
                     <label for="customerPageSizeSelect" class="text-slate-400">Baris:</label>
-                    <select id="customerPageSizeSelect" onchange="changeCustomerPageSize(this.value)"
+                    <select id="customerPageSizeSelect" data-change="changeCustomerPageSize" data-change-args="[&quot;$value&quot;]"
                       class="px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 font-bold text-slate-700 focus:outline-none">
                       <option value="20">20 / halaman</option>
                       <option value="50">50 / halaman</option>
@@ -716,12 +718,12 @@
                   </div>
                 </div>
                 <div class="flex items-center gap-2">
-                  <button type="button" id="customerPrevPageBtn" onclick="changeCustomerPage(-1)" disabled
+                  <button type="button" id="customerPrevPageBtn" data-click="changeCustomerPage" data-click-args="[-1]" disabled
                     class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 font-bold text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1">
                     <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
                     <span>Sebelumnya</span>
                   </button>
-                  <button type="button" id="customerNextPageBtn" onclick="changeCustomerPage(1)" disabled
+                  <button type="button" id="customerNextPageBtn" data-click="changeCustomerPage" data-click-args="[1]" disabled
                     class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 font-bold text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1">
                     <span>Berikutnya</span>
                     <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
@@ -753,14 +755,14 @@
                 <p class="text-[11px] text-slate-500">Bandingkan foto e-KTP dan selfie liveness, lalu putuskan untuk menghapus foto dari server.</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <select id="ekycStatusFilter" onchange="loadEkycSubmissions()"
+                <select id="ekycStatusFilter" data-change="loadEkycSubmissions"
                   class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-slate-50 focus:outline-none focus:border-[#033172]">
                   <option value="ALL">Semua Status</option>
                   <option value="PENDING">Menunggu Tinjauan (Foto Tersedia)</option>
                   <option value="APPROVED">Disetujui (Foto Dihapus)</option>
                   <option value="REJECTED">Ditolak (Foto Dihapus)</option>
                 </select>
-                <button type="button" onclick="loadEkycSubmissions()"
+                <button type="button" data-click="loadEkycSubmissions"
                   class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 transition flex items-center gap-1.5">
                   <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
                   <span>Muat Ulang</span>
@@ -808,14 +810,14 @@
                   <p class="text-[11px] text-slate-500">Filter berdasarkan jenis produk dan status tindak lanjut</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <select id="appProductFilter" onchange="loadProductApplications()"
+                  <select id="appProductFilter" data-change="loadProductApplications"
                     class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-slate-50 focus:outline-none focus:border-[#033172]">
                     <option value="ALL">Semua Produk (Kredit, Deposito, Tabungan)</option>
                     <option value="PINJAMAN">Pinjaman / Kredit</option>
                     <option value="DEPOSITO">Deposito Berjangka</option>
                     <option value="TABUNGAN">Tabungan</option>
                   </select>
-                  <select id="appStatusFilter" onchange="loadProductApplications()"
+                  <select id="appStatusFilter" data-change="loadProductApplications"
                     class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-slate-50 focus:outline-none focus:border-[#033172]">
                     <option value="ALL">Semua Status</option>
                     <option value="PENDING">Diajukan (Menunggu Tinjauan)</option>
@@ -823,7 +825,7 @@
                     <option value="APPROVED">Selesai</option>
                     <option value="REJECTED">Dibatalkan</option>
                   </select>
-                  <button type="button" onclick="loadProductApplications()"
+                  <button type="button" data-click="loadProductApplications"
                     class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 transition flex items-center gap-1.5">
                     <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
                     <span>Muat Ulang</span>
@@ -878,7 +880,7 @@
                 <p class="text-xs text-slate-500 mt-0.5">Filter berdasarkan status tindak lanjut petugas.</p>
               </div>
               <div class="flex items-center gap-2">
-                <select id="disbursementStatusFilter" onchange="loadDepositDisbursements()"
+                <select id="disbursementStatusFilter" data-change="loadDepositDisbursements"
                   class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none">
                   <option value="ALL">Semua Status</option>
                   <option value="PENDING">Diajukan</option>
@@ -886,7 +888,7 @@
                   <option value="APPROVED">Selesai</option>
                   <option value="REJECTED">Dibatalkan</option>
                 </select>
-                <button type="button" onclick="loadDepositDisbursements()"
+                <button type="button" data-click="loadDepositDisbursements"
                   class="px-3.5 py-2 bg-[#033172] hover:bg-[#022454] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
                   <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Muat Ulang
                 </button>
@@ -927,7 +929,7 @@
           <div id="faqEditorCard" class="hidden bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
             <div class="flex items-center justify-between">
               <h3 id="faqEditorTitle" class="text-sm font-bold text-slate-800">Tambah FAQ Chatbot</h3>
-              <button type="button" onclick="closeFaqEditor()" class="text-xs font-bold text-slate-500 hover:text-slate-800">Tutup</button>
+              <button type="button" data-click="closeFaqEditor" class="text-xs font-bold text-slate-500 hover:text-slate-800">Tutup</button>
             </div>
             <input type="hidden" id="faqEditId" />
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -958,9 +960,9 @@
                 class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 outline-none focus:border-[#033172]"></textarea>
             </div>
             <div class="flex justify-end gap-2">
-              <button type="button" onclick="closeFaqEditor()"
+              <button type="button" data-click="closeFaqEditor"
                 class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">Batal</button>
-              <button type="button" onclick="saveHelpdeskFaq()"
+              <button type="button" data-click="saveHelpdeskFaq"
                 class="px-4 py-2 rounded-xl bg-[#033172] hover:bg-[#022454] text-white text-xs font-bold transition">Simpan FAQ</button>
             </div>
           </div>
@@ -973,20 +975,20 @@
                 <p class="text-xs text-slate-500 mt-0.5">Atur topik cepat, kata kunci, dan jawaban otomatis Asisten Virtual di aplikasi mobile.</p>
               </div>
               <div class="flex flex-wrap items-center gap-2 shrink-0">
-                <input id="faqExcelInput" type="file" accept=".xlsx,.csv" class="hidden" onchange="handleFaqExcelSelect(this)" />
-                <button type="button" onclick="downloadFaqExcelTemplate()"
+                <input id="faqExcelInput" type="file" accept=".xlsx,.csv" class="hidden" data-change="handleFaqExcelSelect" data-change-args="[&quot;$el&quot;]" />
+                <button type="button" data-click="downloadFaqExcelTemplate"
                   class="px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
                   <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-700"></i> Template Excel
                 </button>
-                <button type="button" onclick="document.getElementById('faqExcelInput').click()"
+                <button type="button" data-click="dmbClickById" data-click-args="[&quot;faqExcelInput&quot;]"
                   class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
                   <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload Excel
                 </button>
-                <button type="button" onclick="openFaqEditor()"
+                <button type="button" data-click="openFaqEditor"
                   class="px-3.5 py-2 bg-[#033172] hover:bg-[#022454] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
                   <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah FAQ
                 </button>
-                <button type="button" onclick="loadHelpdeskAdmin()"
+                <button type="button" data-click="loadHelpdeskAdmin"
                   class="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
                   <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Muat Ulang
                 </button>
@@ -1000,9 +1002,9 @@
                   <p class="text-[11px] text-slate-500">Periksa tabel di bawah sebelum menyimpan ke basis pengetahuan chatbot.</p>
                 </div>
                 <div class="flex items-center gap-2">
-                  <button type="button" onclick="cancelFaqExcelImport()"
+                  <button type="button" data-click="cancelFaqExcelImport"
                     class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:bg-slate-100">Batal</button>
-                  <button type="button" id="faqImportSubmitBtn" onclick="submitFaqExcelImport()"
+                  <button type="button" id="faqImportSubmitBtn" data-click="submitFaqExcelImport"
                     class="px-3.5 py-1.5 rounded-lg bg-[#033172] hover:bg-[#022454] text-white text-xs font-bold transition">Impor ke Chatbot</button>
                 </div>
               </div>
@@ -1050,7 +1052,7 @@
                 </div>
                 <p class="text-xs text-slate-500 mt-0.5">Pertanyaan yang diketik nasabah di Chatbot (klik "Jadikan FAQ" untuk menambahkannya ke jawaban otomatis).</p>
               </div>
-              <select id="inquiryStatusFilter" onchange="loadHelpdeskInquiries()"
+              <select id="inquiryStatusFilter" data-change="loadHelpdeskInquiries"
                 class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none">
                 <option value="OPEN">Belum Terjawab (OPEN)</option>
                 <option value="ALL">Semua Pertanyaan</option>
@@ -1093,18 +1095,18 @@
                 <p id="csVoiceStatus" class="text-xs text-slate-500 mt-0.5">Menunggu panggilan masuk dari aplikasi nasabah...</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <select id="csVoiceRingtoneSelect" onchange="setCsRingtone(this.value)" title="Pilih Nada Dering"
+                <select id="csVoiceRingtoneSelect" data-change="setCsRingtone" data-change-args="[&quot;$value&quot;]" title="Pilih Nada Dering"
                   class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 outline-none">
                   <option value="classic">Dering: Klasik</option>
                   <option value="modern">Dering: Modern</option>
                   <option value="urgent">Dering: Prioritas</option>
                   <option value="silent">Dering: Senyap</option>
                 </select>
-                <button type="button" onclick="playCsRingtoneOnce(true)" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">Tes Dering</button>
-                <button type="button" id="csVoiceNotifBtn" onclick="requestCsNotifPermission()" class="px-2.5 py-1.5 rounded-xl border border-blue-200 bg-blue-50 text-xs font-bold text-[#033172] hover:bg-blue-100">Aktifkan Notifikasi</button>
+                <button type="button" data-click="playCsRingtoneOnce" data-click-args="[true]" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">Tes Dering</button>
+                <button type="button" id="csVoiceNotifBtn" data-click="requestCsNotifPermission" class="px-2.5 py-1.5 rounded-xl border border-blue-200 bg-blue-50 text-xs font-bold text-[#033172] hover:bg-blue-100">Aktifkan Notifikasi</button>
                 <span id="csVoiceRecBadge" class="hidden px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-[11px] font-extrabold animate-pulse">● Merekam Audio</span>
-                <button type="button" id="csVoiceMuteBtn" onclick="toggleCsVoiceMute()" class="hidden px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">Mute</button>
-                <button type="button" id="csVoiceEndBtn" onclick="endCsVoiceCall()" class="hidden px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Akhiri &amp; Simpan</button>
+                <button type="button" id="csVoiceMuteBtn" data-click="toggleCsVoiceMute" class="hidden px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">Mute</button>
+                <button type="button" id="csVoiceEndBtn" data-click="endCsVoiceCall" class="hidden px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Akhiri &amp; Simpan</button>
               </div>
             </div>
             <div id="csVoiceQueue" class="space-y-2"></div>
@@ -1114,7 +1116,7 @@
               <textarea id="csVoiceNoteInput" rows="2" placeholder="Tuliskan ringkasan pertanyaan nasabah dan solusi/jawaban yang diberikan..."
                 class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 outline-none focus:border-[#033172]"></textarea>
               <div class="flex justify-end">
-                <button type="button" onclick="saveCsResolutionNote()" class="px-3.5 py-1.5 rounded-xl bg-[#033172] text-white text-xs font-bold">Simpan Catatan</button>
+                <button type="button" data-click="saveCsResolutionNote" class="px-3.5 py-1.5 rounded-xl bg-[#033172] text-white text-xs font-bold">Simpan Catatan</button>
               </div>
             </div>
             <audio id="csVoiceRemoteAudio" autoplay playsinline class="hidden"></audio>
@@ -1126,7 +1128,7 @@
                 <h3 class="text-sm font-extrabold text-slate-800">Riwayat Panggilan &amp; Rekaman CS</h3>
                 <p class="text-[11px] text-slate-500">Audit lengkap operator penjawab, penutup, catatan jawaban, dan rekaman suara.</p>
               </div>
-              <button type="button" onclick="loadCsVoiceHistory()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">Segarkan</button>
+              <button type="button" data-click="loadCsVoiceHistory" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">Segarkan</button>
             </div>
             <div id="csVoiceAudioPlayerWrap" class="hidden px-5 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-3">
               <span id="csVoiceAudioLabel" class="text-xs font-bold text-slate-700">Memutar rekaman...</span>
@@ -1161,15 +1163,15 @@
               <p class="tab-navy-header-sub">Teks, gambar, dan banner aplikasi yang disinkronkan OTA ke aplikasi nasabah melalui persetujuan Maker-Checker tanpa build APK baru.</p>
             </div>
             <div class="relative z-10 flex flex-wrap items-center gap-2">
-              <button type="button" onclick="switchContentView('editor')"
+              <button type="button" data-click="switchContentView" data-click-args="[&quot;editor&quot;]"
                 style="padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; background: #ffffff; color: #033172; display: inline-flex; align-items: center; gap: 6px;">
                 <i data-lucide="smartphone" class="w-3.5 h-3.5"></i><span>Editor &amp; Pratinjau HP</span>
               </button>
-              <button type="button" onclick="switchContentView('assets')" id="contentAssetsBtn"
+              <button type="button" data-click="switchContentView" data-click-args="[&quot;assets&quot;]" id="contentAssetsBtn"
                 style="padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28); color: #ffffff; display: inline-flex; align-items: center; gap: 6px;">
                 <i data-lucide="images" class="w-4 h-4 text-blue-600"></i><span>Galeri Aset &amp; Gambar Server</span>
               </button>
-              <button type="button" onclick="switchContentView('history')" id="contentHistoryBtn"
+              <button type="button" data-click="switchContentView" data-click-args="[&quot;history&quot;]" id="contentHistoryBtn"
                 class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition flex items-center gap-1.5">
                 <i data-lucide="history" class="w-4 h-4 text-amber-600"></i><span>Riwayat Versi</span>
               </button>
@@ -1198,25 +1200,25 @@
                   <span>Catatan Perubahan:</span>
                 </label>
                 <input type="text" id="contentRevisionNote" maxlength="250"
-                  oninput="onRevisionNoteInput(this.value)"
+                  data-input="onRevisionNoteInput" data-input-args="[&quot;$value&quot;]"
                   placeholder="Tuliskan ringkasan alasan perubahan draf ini (terekam di Riwayat Versi)..."
                   class="flex-1 px-3.5 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-[#033172] bg-slate-50 focus:bg-white">
               </div>
 
               <div class="flex flex-wrap gap-2" id="contentActions">
-                <button type="button" id="contentSaveBtn" onclick="saveContentDraft()"
+                <button type="button" id="contentSaveBtn" data-click="saveContentDraft"
                   class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-slate-800 hover:bg-slate-900 transition disabled:opacity-40 disabled:cursor-not-allowed">Simpan
                   Draf</button>
-                <button type="button" id="contentSubmitBtn" onclick="submitContent()"
+                <button type="button" id="contentSubmitBtn" data-click="submitContent"
                   class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition disabled:opacity-40 disabled:cursor-not-allowed">Ajukan
                   Persetujuan</button>
-                <button type="button" id="contentApproveBtn" onclick="approveContent()"
+                <button type="button" id="contentApproveBtn" data-click="approveContent"
                   class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#033172] hover:bg-[#022454] transition disabled:opacity-40 disabled:cursor-not-allowed">Setujui
                   &amp; Publikasikan</button>
-                <button type="button" id="contentRejectBtn" onclick="rejectContent()"
+                <button type="button" id="contentRejectBtn" data-click="rejectContent"
                   class="px-4 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 transition disabled:opacity-40 disabled:cursor-not-allowed">Kembalikan
                   ke Draf</button>
-                <button type="button" id="contentDiscardBtn" onclick="discardContent()"
+                <button type="button" id="contentDiscardBtn" data-click="discardContent"
                   class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition disabled:opacity-40 disabled:cursor-not-allowed">Buang
                   Draf</button>
               </div>
@@ -1230,7 +1232,7 @@
 
             <div class="lg:col-span-5 space-y-4">
               <div id="contentPageHeader" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5"></div>
-              <form id="contentForm" class="space-y-4" onsubmit="event.preventDefault(); saveContentDraft();"></form>
+              <form id="contentForm" class="space-y-4" data-submit="dmbPreventThen" data-submit-args="[&quot;$event&quot;, &quot;saveContentDraft&quot;]"></form>
             </div>
 
             <!-- Live Visual Mobile Mockup Preview Card -->
@@ -1279,9 +1281,9 @@
                   <i data-lucide="upload-cloud" class="w-4 h-4"></i>
                   <span>Unggah Gambar Baru</span>
                   <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden"
-                    onchange="uploadNewGalleryAsset(this)">
+                    data-change="uploadNewGalleryAsset" data-change-args="[&quot;$el&quot;]">
                 </label>
-                <button type="button" onclick="loadServerAssets()"
+                <button type="button" data-click="loadServerAssets"
                   class="px-3 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200">Muat
                   Ulang</button>
               </div>
@@ -1293,20 +1295,20 @@
 
             <!-- Category Filter Pills -->
             <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" onclick="filterServerAssets('ALL')"
+              <button type="button" data-click="filterServerAssets" data-click-args="[&quot;ALL&quot;]"
                 class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">Semua
                 Kategori</button>
-              <button type="button" onclick="filterServerAssets('logo')"
+              <button type="button" data-click="filterServerAssets" data-click-args="[&quot;logo&quot;]"
                 class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">Logo</button>
-              <button type="button" onclick="filterServerAssets('banner')"
+              <button type="button" data-click="filterServerAssets" data-click-args="[&quot;banner&quot;]"
                 class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">Banner</button>
-              <button type="button" onclick="filterServerAssets('splash_bg')"
+              <button type="button" data-click="filterServerAssets" data-click-args="[&quot;splash_bg&quot;]"
                 class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">Splash
                 BG</button>
-              <button type="button" onclick="filterServerAssets('onboarding_bg')"
+              <button type="button" data-click="filterServerAssets" data-click-args="[&quot;onboarding_bg&quot;]"
                 class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">Onboarding
                 BG</button>
-              <button type="button" onclick="filterServerAssets('login_bg')"
+              <button type="button" data-click="filterServerAssets" data-click-args="[&quot;login_bg&quot;]"
                 class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">Login
                 BG</button>
             </div>
@@ -1321,7 +1323,7 @@
             class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="flex items-center justify-between p-4 border-b border-slate-100">
               <h4 class="text-sm font-bold text-slate-800">Riwayat Versi Konten</h4>
-              <button type="button" onclick="switchContentView('editor')"
+              <button type="button" data-click="switchContentView" data-click-args="[&quot;editor&quot;]"
                 class="text-xs font-bold text-[#033172] hover:underline">Kembali ke editor</button>
             </div>
             <div class="overflow-x-auto">
@@ -1361,7 +1363,7 @@
                   <i data-lucide="file-check" class="w-4 h-4 text-blue-600"></i>
                   <span>Syarat dan Ketentuan Layanan Mobile Banking</span>
                 </h4>
-                <button type="button" onclick="loadTermsVersions()"
+                <button type="button" data-click="loadTermsVersions"
                   class="text-[11px] font-bold text-[#033172] hover:underline flex items-center gap-1">
                   <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Muat ulang</span>
                 </button>
@@ -1374,7 +1376,7 @@
               <div id="termsActiveInfo" class="text-xs text-slate-500">Memuat...</div>
               <div id="termsVersionList" class="space-y-2"></div>
               <div class="flex flex-wrap gap-2 pt-1">
-                <button type="button" id="termsNewDraftBtn" onclick="createTermsDraft()"
+                <button type="button" id="termsNewDraftBtn" data-click="createTermsDraft"
                   class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#033172] hover:bg-[#022454] transition flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
                   <i data-lucide="file-plus" class="w-4 h-4"></i><span>Buat Draf Versi Baru (salin versi
                     terakhir)</span>
@@ -1391,11 +1393,11 @@
                   <span id="termsEditorTitle">Ubah Draf</span>
                 </h4>
                 <div class="flex items-center gap-1.5">
-                  <button type="button" id="termsModeVisualBtn" onclick="toggleTermsEditorMode('visual')"
+                  <button type="button" id="termsModeVisualBtn" data-click="toggleTermsEditorMode" data-click-args="[&quot;visual&quot;]"
                     class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#033172] text-white shadow-xs">
                     Editor Visual Terstruktur
                   </button>
-                  <button type="button" id="termsModeJsonBtn" onclick="toggleTermsEditorMode('json')"
+                  <button type="button" id="termsModeJsonBtn" data-click="toggleTermsEditorMode" data-click-args="[&quot;json&quot;]"
                     class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">
                     Mode JSON Lanjutan
                   </button>
@@ -1432,10 +1434,10 @@
               </div>
 
               <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
-                <button type="button" onclick="saveTermsDraft()"
+                <button type="button" data-click="saveTermsDraft"
                   class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#033172] hover:bg-[#022454] transition">Simpan
                   Draf Dokumen</button>
-                <button type="button" onclick="closeTermsEditor()"
+                <button type="button" data-click="closeTermsEditor"
                   class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Tutup
                   Editor</button>
               </div>
@@ -1450,7 +1452,7 @@
               <div class="flex gap-2">
                 <input type="text" id="termsAcceptUserId" placeholder="Filter ID nasabah (opsional)"
                   class="flex-1 px-3.5 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-[#033172]">
-                <button type="button" onclick="loadTermsAcceptances()"
+                <button type="button" data-click="loadTermsAcceptances"
                   class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#033172] hover:bg-[#022454] transition">Tampilkan</button>
               </div>
               <div id="termsAcceptanceList" class="text-xs text-slate-500">Klik Tampilkan untuk memuat bukti persetujuan
@@ -1486,12 +1488,12 @@
                   class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-slate-800 hover:bg-slate-900 cursor-pointer">
                   Unggah / Ganti Credential Admin SDK (.json)
                   <input type="file" id="pushCredentialFile" accept="application/json,.json" class="hidden"
-                    onchange="uploadPushCredential(this)">
+                    data-change="uploadPushCredential" data-change-args="[&quot;$el&quot;]">
                 </label>
-                <button type="button" id="pushTestBtn" onclick="testPushConnection()"
+                <button type="button" id="pushTestBtn" data-click="testPushConnection"
                   class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40">Uji
                   Koneksi</button>
-                <button type="button" id="pushEnableBtn" onclick="togglePushEnabled()"
+                <button type="button" id="pushEnableBtn" data-click="togglePushEnabled"
                   class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#033172] hover:bg-[#022454] disabled:opacity-40">Aktifkan</button>
               </div>
               <p class="text-[11px] text-slate-500">
@@ -1506,7 +1508,7 @@
           <div id="pushComposeCard" class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
             <h4 class="text-sm font-bold text-slate-800 mb-3">Buat Notifikasi</h4>
             <form id="pushComposeForm" class="grid grid-cols-1 lg:grid-cols-2 gap-4"
-              onsubmit="createPushCampaign(event)">
+              data-submit="createPushCampaign" data-submit-args="[&quot;$event&quot;]">
               <div class="space-y-3">
                 <div>
                   <label for="pushTitle" class="block text-xs font-bold text-slate-700 mb-1">Judul <span
@@ -1535,7 +1537,7 @@
                 <div>
                   <label for="pushTarget" class="block text-xs font-bold text-slate-700 mb-1">Penerima</label>
                   <select id="pushTarget"
-                    onchange="document.getElementById('pushTargetUserWrap').classList.toggle('hidden', this.value !== 'USER')"
+                    data-change="dmbToggleHiddenUnless" data-change-args="[&quot;pushTargetUserWrap&quot;, &quot;$value&quot;, &quot;USER&quot;]"
                     class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-[#033172]">
                     <option value="ALL">Semua nasabah aktif</option>
                     <option value="USER">Satu nasabah</option>
@@ -1557,7 +1559,7 @@
           <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="flex items-center justify-between p-4 border-b border-slate-100">
               <h4 class="text-sm font-bold text-slate-800">Riwayat Notifikasi</h4>
-              <button type="button" onclick="loadPush()"
+              <button type="button" data-click="loadPush"
                 class="text-xs font-bold text-[#033172] hover:underline">Muat ulang</button>
             </div>
             <div class="overflow-x-auto">
@@ -1599,12 +1601,12 @@
                 <p class="text-[11px] text-slate-500 mt-0.5">Filter berdasarkan aktor, rentang tanggal, atau kata kunci</p>
               </div>
               <div class="flex items-center gap-2">
-                <button type="button" onclick="exportAuditLogsCSV()"
+                <button type="button" data-click="exportAuditLogsCSV"
                   class="px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-xs font-bold text-emerald-800 transition flex items-center gap-1.5">
                   <i data-lucide="download" class="w-3.5 h-3.5"></i>
                   <span>Export CSV</span>
                 </button>
-                <button type="button" onclick="loadAuditLogs(false)"
+                <button type="button" data-click="loadAuditLogs" data-click-args="[false]"
                   class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 transition flex items-center gap-1.5">
                   <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
                   <span>Refresh</span>
@@ -1617,7 +1619,7 @@
               <div class="lg:col-span-3">
                 <label for="auditActorFilter" class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Tipe
                   Aktor</label>
-                <select id="auditActorFilter" onchange="loadAuditLogs(false)"
+                <select id="auditActorFilter" data-change="loadAuditLogs" data-change-args="[false]"
                   class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-white focus:outline-none focus:border-[#033172]">
                   <option value="ALL">SEMUA AKTOR</option>
                   <option value="NASABAH">NASABAH</option>
@@ -1630,27 +1632,27 @@
                   class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Pencarian Kata Kunci</label>
                 <input type="text" id="auditSearchInput"
                   placeholder="Cari aksi, nama aktor, target, IP, atau rincian..."
-                  onkeyup="if(event.key==='Enter') loadAuditLogs(false)"
+                  data-keyup="dmbCallOnEnter" data-keyup-args="[&quot;$event&quot;, &quot;loadAuditLogs&quot;, false]"
                   class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:border-[#033172]">
               </div>
               <div class="lg:col-span-2">
                 <label for="auditFromDate" class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Dari
                   Tanggal</label>
-                <input type="date" id="auditFromDate" onchange="loadAuditLogs(false)"
+                <input type="date" id="auditFromDate" data-change="loadAuditLogs" data-change-args="[false]"
                   class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:border-[#033172]">
               </div>
               <div class="lg:col-span-2">
                 <label for="auditToDate" class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Sampai
                   Tanggal</label>
-                <input type="date" id="auditToDate" onchange="loadAuditLogs(false)"
+                <input type="date" id="auditToDate" data-change="loadAuditLogs" data-change-args="[false]"
                   class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:border-[#033172]">
               </div>
               <div class="lg:col-span-1 flex items-end gap-1">
-                <button type="button" onclick="loadAuditLogs(false)" title="Terapkan Filter"
+                <button type="button" data-click="loadAuditLogs" data-click-args="[false]" title="Terapkan Filter"
                   class="flex-1 py-2 px-2.5 rounded-xl text-xs font-bold text-white bg-[#033172] hover:bg-[#022454] transition">
                   Filter
                 </button>
-                <button type="button" onclick="resetAuditFilters()" title="Reset Filter"
+                <button type="button" data-click="resetAuditFilters" title="Reset Filter"
                   class="py-2 px-2 rounded-xl text-xs font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100">
                   Reset
                 </button>
@@ -1685,7 +1687,7 @@
                 <span id="auditPageInfo">Menampilkan 0–0 dari 0 entri</span>
                 <div class="flex items-center gap-1.5">
                   <span>Tampil</span>
-                  <select id="auditPageSizeSelect" onchange="changeAuditPageSize(this.value)"
+                  <select id="auditPageSizeSelect" data-change="changeAuditPageSize" data-change-args="[&quot;$value&quot;]"
                     class="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#033172]">
                     <option value="15" selected>15</option>
                     <option value="25">25</option>
@@ -1697,7 +1699,7 @@
               <div class="flex items-center gap-2 flex-wrap justify-center">
                 <div id="auditPageButtons" class="flex items-center gap-1"></div>
                 <div id="auditLoadMoreWrap" class="hidden">
-                  <button type="button" id="auditLoadMoreBtn" onclick="loadAuditLogs(true)"
+                  <button type="button" id="auditLoadMoreBtn" data-click="loadAuditLogs" data-click-args="[true]"
                     class="px-3 py-1.5 rounded-lg text-xs font-bold text-[#033172] bg-[#EFF6FF] hover:bg-blue-100 border border-blue-200 transition flex items-center gap-1.5">
                     <i data-lucide="chevrons-down" class="w-3.5 h-3.5"></i>
                     <span>Muat 100 Lagi</span>
@@ -1717,13 +1719,13 @@
               <p class="tab-navy-header-sub">Persetujuan dua petugas untuk perubahan konfigurasi OTP, reset perangkat, buka blokir nasabah, dan publikasi konten.</p>
             </div>
             <div class="relative z-10 flex items-center gap-2">
-              <select id="approvalsFilterStatus" onchange="loadApprovals()" class="px-3 py-2 text-xs rounded-xl border border-white/25 bg-white text-slate-800 font-semibold">
+              <select id="approvalsFilterStatus" data-change="loadApprovals" class="px-3 py-2 text-xs rounded-xl border border-white/25 bg-white text-slate-800 font-semibold">
                 <option value="PENDING">Menunggu Persetujuan</option>
                 <option value="APPROVED">Disetujui</option>
                 <option value="REJECTED">Ditolak</option>
                 <option value="">Semua Status</option>
               </select>
-              <button type="button" onclick="loadApprovals()"
+              <button type="button" data-click="loadApprovals"
                 style="padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28); color: #ffffff;">Muat Ulang</button>
             </div>
           </div>
@@ -1739,12 +1741,12 @@
               <p class="tab-navy-header-sub">Kelola akun operasional bank, peran petugas (Roles), reset sandi, dan pembagian wewenang sistem.</p>
             </div>
             <div class="relative z-10 flex items-center gap-2">
-              <button type="button" onclick="loadAdminUsers()"
+              <button type="button" data-click="loadAdminUsers"
                 style="padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28); color: #ffffff; display: inline-flex; align-items: center; gap: 6px;">
                 <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
                 <span>Refresh</span>
               </button>
-              <button type="button" onclick="openCreateAdminModal()"
+              <button type="button" data-click="openCreateAdminModal"
                 style="padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; background: #ffffff; color: #033172; display: inline-flex; align-items: center; gap: 6px;">
                 <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
                 <span>Tambah Petugas</span>
@@ -1812,10 +1814,10 @@
                 <span>Daftar Petugas &amp; Pengelola Backoffice</span>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <input type="text" id="adminUserSearchInput" oninput="filterAdminUsersTable()"
+                <input type="text" id="adminUserSearchInput" data-input="filterAdminUsersTable"
                   placeholder="Cari nama, username, email..."
                   class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-[#033172]">
-                <select id="adminUserRoleFilter" onchange="filterAdminUsersTable()"
+                <select id="adminUserRoleFilter" data-change="filterAdminUsersTable"
                   class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-slate-50 focus:outline-none focus:border-[#033172]">
                   <option value="ALL">Semua Peran</option>
                   <option value="SUPER_ADMIN">SUPER_ADMIN</option>
@@ -1855,7 +1857,7 @@
               <h2 class="tab-navy-header-title">Pengaturan Operasional &amp; Core Banking</h2>
               <p class="tab-navy-header-sub">Kelola identitas bank, logo institusi, kebijakan keamanan login, gateway OTP, dan koneksi CBS.</p>
             </div>
-            <button type="button" onclick="loadConfig()" class="relative z-10"
+            <button type="button" data-click="loadConfig" class="relative z-10"
               style="padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28); color: #ffffff; display: inline-flex; align-items: center; gap: 6px;">
               <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
               <span>Muat Ulang</span>
@@ -1881,12 +1883,12 @@
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-2 shrink-0">
-                <button type="button" onclick="checkCbsHealth()"
+                <button type="button" data-click="checkCbsHealth"
                   class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 transition flex items-center gap-1.5">
                   <i data-lucide="activity" class="w-3.5 h-3.5 text-[#033172]"></i>
                   <span>Periksa Kesehatan CBS</span>
                 </button>
-                <button type="button" id="cbsRefreshTokenBtn" onclick="refreshCbsConnectionToken()"
+                <button type="button" id="cbsRefreshTokenBtn" data-click="refreshCbsConnectionToken"
                   class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#033172] hover:bg-[#022454] transition flex items-center gap-1.5 shadow-sm">
                   <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
                   <span>Segarkan Token Koneksi</span>
@@ -1895,7 +1897,7 @@
             </div>
           </div>
 
-          <form id="configForm" onsubmit="handleSaveConfig(event)" class="space-y-6">
+          <form id="configForm" data-submit="handleSaveConfig" data-submit-args="[&quot;$event&quot;]" class="space-y-6">
             <!-- Grid: Logo & Identitas -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <!-- Card 1: Logo Preview -->
@@ -1930,13 +1932,13 @@
                     <label class="block text-xs font-bold text-slate-700 mb-1">Nama Resmi Institusi (Badan Hukum)
                       *</label>
                     <input type="text" id="cfgBankName" required placeholder="BANK DMB"
-                      oninput="document.getElementById('cfgBankNameBadge').innerText=this.value"
+                      data-input="dmbSetTextById" data-input-args="[&quot;cfgBankNameBadge&quot;, &quot;$value&quot;]"
                       class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-[#033172]">
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Nama Singkat / Brand Aplikasi *</label>
                     <input type="text" id="cfgBankShortName" required placeholder="Bank DMB"
-                      oninput="document.getElementById('cfgBankShortNameDisplay').innerText=this.value"
+                      data-input="dmbSetTextById" data-input-args="[&quot;cfgBankShortNameDisplay&quot;, &quot;$value&quot;]"
                       class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-[#033172]">
                   </div>
                 </div>
@@ -1944,7 +1946,7 @@
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-1">Tagline / Slogan Bank</label>
                   <input type="text" id="cfgTagline" placeholder="Mitra Terpercaya Menuju Sejahtera"
-                    oninput="document.getElementById('cfgTaglineDisplay').innerText=this.value"
+                    data-input="dmbSetTextById" data-input-args="[&quot;cfgTaglineDisplay&quot;, &quot;$value&quot;]"
                     class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-[#033172]">
                 </div>
 
@@ -1954,9 +1956,9 @@
 
                   <div id="logoUploadBox"
                     class="border-2 border-dashed border-emerald-300 hover:border-emerald-500 bg-emerald-50/40 hover:bg-emerald-50/80 rounded-2xl p-5 text-center transition cursor-pointer relative group"
-                    onclick="document.getElementById('logoFileInput').click()">
+                    data-click="dmbClickById" data-click-args="[&quot;logoFileInput&quot;]">
                     <input type="file" id="logoFileInput" accept="image/png,image/jpeg,image/webp" class="hidden"
-                      onchange="handleLogoUpload(this)">
+                      data-change="handleLogoUpload" data-change-args="[&quot;$el&quot;]">
                     <div class="flex flex-col items-center justify-center space-y-2" id="logoUploadText">
                       <div
                         class="w-12 h-12 rounded-2xl bg-white shadow-sm border border-emerald-100 flex items-center justify-center text-emerald-600 group-hover:scale-105 transition">
@@ -1972,7 +1974,7 @@
                   <div class="mt-2.5 flex items-center gap-2">
                     <span class="text-[11px] font-semibold text-slate-500">Tautan Gambar:</span>
                     <input type="text" id="cfgLogoUrl" required placeholder="/admin/uploads/logo... atau https://..."
-                      oninput="document.getElementById('cfgLogoPreview').src=this.value"
+                      data-input="dmbSetImageSrcById" data-input-args="[&quot;cfgLogoPreview&quot;, &quot;$value&quot;]"
                       class="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:border-[#033172] font-mono text-[11px] bg-white">
                   </div>
                 </div>
@@ -2152,11 +2154,11 @@
         </div>
       </div>
       <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
-        <button type="button" onclick="performLogout('Anda telah keluar dari sistem.')"
+        <button type="button" data-click="performLogout" data-click-args="[&quot;Anda telah keluar dari sistem.&quot;]"
           class="px-4 py-2.5 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition">
           Keluar Sekarang
         </button>
-        <button type="button" onclick="extendIdleSession()"
+        <button type="button" data-click="extendIdleSession"
           class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#033172] hover:bg-[#022454] transition">
           Tetap Masuk (Perpanjang Sesi)
         </button>
@@ -2178,13 +2180,13 @@
             <p class="text-[11px] text-slate-500">Perbarui kata sandi akun petugas Anda</p>
           </div>
         </div>
-        <button type="button" onclick="closeChangeMyPasswordModal()"
+        <button type="button" data-click="closeChangeMyPasswordModal"
           class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
-      <form id="changeMyPasswordForm" onsubmit="handleChangeMyPassword(event)" class="space-y-3.5">
+      <form id="changeMyPasswordForm" data-submit="handleChangeMyPassword" data-submit-args="[&quot;$event&quot;]" class="space-y-3.5">
         <div id="changeMyPasswordError"
           class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700"></div>
 
@@ -2210,7 +2212,7 @@
         </div>
 
         <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-          <button type="button" onclick="closeChangeMyPasswordModal()"
+          <button type="button" data-click="closeChangeMyPasswordModal"
             class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
             Batal
           </button>
@@ -2239,13 +2241,13 @@
             <p class="text-[11px] text-slate-500">Tentukan identitas dan hak akses petugas (Role)</p>
           </div>
         </div>
-        <button type="button" onclick="closeCreateAdminModal()"
+        <button type="button" data-click="closeCreateAdminModal"
           class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
-      <form id="createAdminForm" onsubmit="handleCreateAdmin(event)" class="space-y-4">
+      <form id="createAdminForm" data-submit="handleCreateAdmin" data-submit-args="[&quot;$event&quot;]" class="space-y-4">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap Petugas *</label>
           <input type="text" id="newAdminFullName" required placeholder="Contoh: Siti Rahmawati, S.E."
@@ -2277,7 +2279,7 @@
 
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Hak Akses / Peran (Role) *</label>
-          <select id="newAdminRole" required onchange="updateRoleDescription()"
+          <select id="newAdminRole" required data-change="updateRoleDescription"
             class="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-[#033172] bg-white font-semibold">
             <option value="CS">CUSTOMER_SERVICE - Operasional Nasabah &amp; Reset Device</option>
             <option value="SUPER_ADMIN">SUPER_ADMIN - Administrator Penuh (Seluruh Modul)</option>
@@ -2298,7 +2300,7 @@
         </div>
 
         <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
-          <button type="button" onclick="closeCreateAdminModal()"
+          <button type="button" data-click="closeCreateAdminModal"
             class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
             Batal
           </button>
@@ -2328,13 +2330,13 @@
                 class="font-mono font-bold text-slate-700">@admin</span></p>
           </div>
         </div>
-        <button type="button" onclick="closeEditAdminModal()"
+        <button type="button" data-click="closeEditAdminModal"
           class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
-      <form id="editAdminForm" onsubmit="handleEditAdminSubmit(event)" class="space-y-4">
+      <form id="editAdminForm" data-submit="handleEditAdminSubmit" data-submit-args="[&quot;$event&quot;]" class="space-y-4">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap Petugas *</label>
           <input type="text" id="editAdminFullName" required
@@ -2368,7 +2370,7 @@
         </div>
 
         <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
-          <button type="button" onclick="closeEditAdminModal()"
+          <button type="button" data-click="closeEditAdminModal"
             class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
             Batal
           </button>
@@ -2390,7 +2392,7 @@
           <h3 class="text-sm font-bold" id="ekycModalTitle">Tinjau Foto e-KTP &amp; Selfie Liveness</h3>
           <p class="text-[11px] text-blue-100 mt-0.5" id="ekycModalSubtitle">Foto otomatis terhapus permanen begitu Anda klik Setujui atau Tolak.</p>
         </div>
-        <button type="button" onclick="closeEkycModal()" class="text-white/80 hover:text-white text-lg font-bold px-2">&times;</button>
+        <button type="button" data-click="closeEkycModal" class="text-white/80 hover:text-white text-lg font-bold px-2">&times;</button>
       </div>
       <div class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2415,9 +2417,9 @@
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#033172]" />
         </div>
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-          <button type="button" onclick="closeEkycModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">Tutup</button>
-          <button type="button" onclick="submitEkycDecision('REJECTED')" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Tolak &amp; Hapus Foto</button>
-          <button type="button" onclick="submitEkycDecision('APPROVED')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Setujui &amp; Hapus Foto</button>
+          <button type="button" data-click="closeEkycModal" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">Tutup</button>
+          <button type="button" data-click="submitEkycDecision" data-click-args="[&quot;REJECTED&quot;]" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Tolak &amp; Hapus Foto</button>
+          <button type="button" data-click="submitEkycDecision" data-click-args="[&quot;APPROVED&quot;]" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Setujui &amp; Hapus Foto</button>
         </div>
       </div>
     </div>
@@ -2436,21 +2438,21 @@
   </div>
 
   <!-- ==================== MODULAR JAVASCRIPT ARCHITECTURE (CACHE BUSTED) ==================== -->
-  <script src="js/api.js?v=20261119_02"></script>
-  <script src="js/auth.js?v=20261120_03"></script>
-  <script src="js/dashboard.js?v=20261130_01"></script>
-  <script src="js/customers.js?v=20261119_02"></script>
-  <script src="js/ekyc.js?v=20261130_01"></script>
-  <script src="js/helpdesk.js?v=20261127_01"></script>
-  <script src="js/cs_voice.js?v=20261130_04"></script>
-  <script src="js/audit_logs.js?v=20261120_01"></script>
-  <script src="js/approvals.js?v=20261120_03"></script>
-  <script src="js/admin_users.js?v=20261120_03"></script>
-  <script src="js/settings.js?v=20261119_02"></script>
-  <script src="js/legal_terms.js?v=20261119_02"></script>
-  <script src="js/content.js?v=20261130_01"></script>
-  <script src="js/push.js?v=20261119_02"></script>
-  <script src="js/app.js?v=20261130_01"></script>
+  <script src="js/api.js?v=20261201_01"></script>
+  <script src="js/auth.js?v=20261201_01"></script>
+  <script src="js/dashboard.js?v=20261201_01"></script>
+  <script src="js/customers.js?v=20261201_01"></script>
+  <script src="js/ekyc.js?v=20261201_01"></script>
+  <script src="js/helpdesk.js?v=20261201_02"></script>
+  <script src="js/cs_voice.js?v=20261201_01"></script>
+  <script src="js/audit_logs.js?v=20261201_01"></script>
+  <script src="js/approvals.js?v=20261201_01"></script>
+  <script src="js/admin_users.js?v=20261201_01"></script>
+  <script src="js/settings.js?v=20261201_01"></script>
+  <script src="js/legal_terms.js?v=20261201_01"></script>
+  <script src="js/content.js?v=20261201_01"></script>
+  <script src="js/push.js?v=20261201_01"></script>
+  <script src="js/app.js?v=20261201_01"></script>
 </body>
 
 </html>

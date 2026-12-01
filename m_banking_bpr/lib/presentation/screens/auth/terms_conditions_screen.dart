@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pdfx/pdfx.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/content/app_content.dart';
@@ -15,7 +14,6 @@ import '../../../data/repositories/terms_repository.dart';
 import '../../blocs/auth/auth_cubit.dart';
 import '../../widgets/app_validation_feedback.dart';
 import '../../widgets/dmb_robot_loading.dart';
-import '../splash/splash_screen.dart';
 import 'login_screen.dart';
 
 typedef TermsPdfViewBuilder = Widget Function(
@@ -50,7 +48,6 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
   late final TermsRepository _repo;
   TermsDocument? _doc;
   Uint8List? _pdfBytes;
-  List<Uint8List> _renderedPages = const [];
   bool _loading = true;
   String? _error;
   bool _pdfReady = false;
@@ -73,20 +70,17 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
       _loading = true;
       _error = null;
       _pdfReady = false;
-      _renderedPages = const [];
     });
     try {
       final doc = await _repo.fetchActive();
-      Uint8List? bytes;
-      if (widget.pdfViewBuilder != null) {
-        bytes = await _repo.fetchPdf(doc);
-      }
+      // Audit FL-03: the PDF is the document whose hash is recorded when the customer
+      // agrees; fetchPdf verifies that SHA-256 before anything can be accepted.
+      final bytes = await _repo.fetchPdf(doc);
       if (!mounted) return;
       setState(() {
         _doc = doc;
         _pdfBytes = bytes;
-        _renderedPages = const [];
-        _pdfReady = widget.pdfViewBuilder == null ? true : false;
+        _pdfReady = widget.pdfViewBuilder == null;
         _checks = List<bool>.filled(doc.consentStatements.length, false);
         _loading = false;
       });
@@ -96,7 +90,6 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
         _loading = false;
         _doc = null;
         _pdfBytes = null;
-        _renderedPages = const [];
         _error = e is ApiException || e is TermsIntegrityException
             ? e.toString()
             : 'Syarat dan Ketentuan belum dapat dimuat. Periksa koneksi internet Anda lalu coba kembali.';
@@ -270,10 +263,8 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
                     ),
                     const SizedBox(height: 12),
                     _buildTextTermsSection(),
-                    if (widget.pdfViewBuilder != null) ...[
-                      const SizedBox(height: 12),
-                      _buildPdfArea(context),
-                    ],
+                    const SizedBox(height: 12),
+                    _buildPdfArea(context),
                     if (!widget.readOnly && doc != null)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
@@ -644,18 +635,39 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
       );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: _renderedPages
-          .map(
-            (pageBytes) => Image.memory(
-              pageBytes,
-              width: double.infinity,
-              fit: BoxFit.fitWidth,
-              gaplessPlayback: true,
+    final doc = _doc;
+    return Padding(
+      key: const Key('termsPdfVerified'),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF0FDF4),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFBBF7D0)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.verified_rounded, color: Color(0xFF15803D), size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                doc == null
+                    ? 'Dokumen resmi (PDF) telah diverifikasi.'
+                    : 'Dokumen resmi Syarat & Ketentuan versi ${doc.versionNumber} (PDF) telah diverifikasi dan menjadi dasar persetujuan Anda.',
+                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4),
+              ),
             ),
-          )
-          .toList(),
+            const SizedBox(width: 8),
+            TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => _TermsPdfViewerPage(bytes: _pdfBytes!)),
+              ),
+              child: const Text('Lihat PDF'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -709,6 +721,34 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Full-screen view of the verified official PDF (audit FL-03).
+class _TermsPdfViewerPage extends StatefulWidget {
+  const _TermsPdfViewerPage({required this.bytes});
+
+  final Uint8List bytes;
+
+  @override
+  State<_TermsPdfViewerPage> createState() => _TermsPdfViewerPageState();
+}
+
+class _TermsPdfViewerPageState extends State<_TermsPdfViewerPage> {
+  late final PdfControllerPinch _controller = PdfControllerPinch(document: PdfDocument.openData(widget.bytes));
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Syarat & Ketentuan (PDF Resmi)')),
+      body: PdfViewPinch(controller: _controller),
     );
   }
 }

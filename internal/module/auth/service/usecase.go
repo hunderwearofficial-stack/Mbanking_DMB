@@ -75,6 +75,8 @@ type AuthService interface {
 	ChangePassword(ctx context.Context, userID string, req domain.ChangePasswordRequest, client ClientInfo) error
 	ChangePIN(ctx context.Context, userID string, req domain.ChangePINRequest, client ClientInfo) error
 	RevealProfile(ctx context.Context, userID, pin string, client ClientInfo) (*domain.CBSNasabahData, error)
+	// VerifyPIN checks the PIN on the server with the shared lockout (SEC-03 / SEC-12).
+	VerifyPIN(ctx context.Context, userID, pin, deviceID, failAction, failDetail string) (*model.User, error)
 
 	DeviceChallenge(ctx context.Context, req domain.DeviceChallengeRequest, client ClientInfo) (*domain.DeviceChallengeResponse, error)
 	SessionDeviceChallenge(ctx context.Context, userID string, req domain.DeviceChallengeRequest, client ClientInfo) (*domain.DeviceChallengeResponse, error)
@@ -462,10 +464,14 @@ func (s *authService) VerifyActivation(ctx context.Context, req domain.ActivateV
 		return nil, errors.New("nomor handphone tidak valid")
 	}
 
+	// SEC-04: every refusal gets the same answer so the form cannot be used to test which
+	// account numbers exist or which phone belongs to which account. The exact reason is
+	// recorded in the audit trail for the customer service desk.
+	const errActivationNotVerified = "data rekening dan nomor handphone tidak dapat diverifikasi. Pastikan nomor rekening tabungan dan nomor handphone yang tercatat di bank sudah benar, atau hubungi kantor cabang Bank DMB"
 	const (
-		errAccountNotFound = "nomor rekening tidak ditemukan. Pastikan nomor rekening tabungan Anda benar"
-		errNoPhoneOnFile   = "nomor handphone belum terdaftar pada rekening ini di bank. Silakan hubungi kantor cabang Bank DMB terdekat"
-		errPhoneMismatch   = "nomor handphone tidak sesuai dengan data rekening yang terdaftar di bank"
+		errAccountNotFound = errActivationNotVerified
+		errNoPhoneOnFile   = errActivationNotVerified
+		errPhoneMismatch   = errActivationNotVerified
 	)
 
 	var targetUserID string
@@ -530,11 +536,11 @@ func (s *authService) VerifyActivation(ctx context.Context, req domain.ActivateV
 			return nil, ErrServiceUnavailable
 		} else if inUse {
 			audit.Record(ctx, s.repo.DB(), "NASABAH", targetUserID, targetFullName, "ACTIVATION_PHONE_CONFLICT", maskPhoneNumber(normInputPhone), "DANGER", deviceID, "Nomor HP sudah terikat pada nasabah lain")
-			return nil, errors.New("nomor handphone sudah terdaftar pada akun nasabah lain")
+			return nil, errors.New(errActivationNotVerified)
 		}
 	} else if existingPhoneUser, err := s.repo.FindByIdentifier(ctx, normInputPhone); err == nil && existingPhoneUser != nil {
 		audit.Record(ctx, s.repo.DB(), "NASABAH", targetCIF, "", "ACTIVATION_PHONE_CONFLICT", maskPhoneNumber(normInputPhone), "DANGER", deviceID, "Nomor HP sudah terikat pada nasabah lain")
-		return nil, errors.New("nomor handphone sudah terdaftar pada akun nasabah lain")
+		return nil, errors.New(errActivationNotVerified)
 	}
 
 	otpRecipientName := targetFullName
@@ -622,10 +628,25 @@ func stripBase64DataURI(raw string) (string, []byte, error) {
 
 func maskNIKValue(nik string) string {
 	clean := strings.TrimSpace(nik)
-	if len(clean) <= 6 {
-		return clean
+	if len(clean) < 8 {
+		// BUG-03: never panic (strings.Repeat with a negative count) and never echo a short
+		// value back unmasked.
+		return strings.Repeat("•", len(clean))
 	}
 	return clean[:4] + strings.Repeat("•", len(clean)-8) + clean[len(clean)-4:]
+}
+
+// validNIK: an e-KTP NIK is exactly 16 digits.
+func validNIK(nik string) bool {
+	if len(nik) != 16 {
+		return false
+	}
+	for _, r := range nik {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 func (s *authService) SubmitActivationEKYC(ctx context.Context, req domain.ActivateEKYCRequest, client ClientInfo) (*domain.ActivateEKYCResponse, error) {
@@ -636,6 +657,9 @@ func (s *authService) SubmitActivationEKYC(ctx context.Context, req domain.Activ
 	sess, err := s.otpStore.PeekVerified(ctx, req.SessionID, otp.PurposeActivation, deviceID)
 	if err != nil {
 		return nil, err
+	}
+	if !validNIK(strings.TrimSpace(req.NikOCR)) {
+		return nil, errors.New("NIK e-KTP harus terdiri dari 16 digit angka")
 	}
 	ktpDataURI, _, err := stripBase64DataURI(req.KtpImageBase64)
 	if err != nil {
@@ -657,7 +681,13 @@ func (s *authService) SubmitActivationEKYC(ctx context.Context, req domain.Activ
 	nikMasked := maskNIKValue(nikClean)
 	expiresAt := time.Now().Add(24 * time.Hour)
 
-	tilakaClient := tilaka.NewClientFromEnv()
+	tilakaClient := tilaka.NewClient(tilaka.Config{
+		Enabled:      s.cfg.TilakaEnabled,
+		BaseURL:      s.cfg.TilakaBaseURL,
+		ClientID:     s.cfg.TilakaClientID,
+		ClientSecret: s.cfg.TilakaClientSecret,
+		ChannelID:    s.cfg.TilakaChannelID,
+	})
 	tilakaRes, tilakaErr := tilakaClient.VerifyKTPAndSelfie(ctx, tilaka.VerifyRequest{
 		NIK:               nikClean,
 		FullName:          firstNonEmpty(strings.TrimSpace(req.OcrName), strings.TrimSpace(sess.FullName)),
@@ -717,7 +747,19 @@ func (s *authService) RequestOnboardingOTP(ctx context.Context, req domain.Onboa
 		return nil, errors.New("nomor handphone tidak valid")
 	}
 	if existing, err := s.repo.FindByIdentifier(ctx, normPhone); err == nil && existing != nil && existing.PasswordHash != "" {
-		return nil, errors.New("nomor handphone sudah terdaftar di Bank DMB. Silakan gunakan jalur Nasabah dengan Rekening atau menu Masuk")
+		// SEC-04: same answer as for a new number (no OTP is sent), so this form cannot be used
+		// to find out which phone numbers are customers. The app text tells registered
+		// customers to use "Masuk".
+		decoy, genErr := otp.Generate()
+		if genErr != nil {
+			return nil, ErrServiceUnavailable
+		}
+		sid, cErr := s.otpStore.Create(ctx, otp.Session{Purpose: otp.PurposeOnboarding, PhoneNumber: normPhone, DeviceID: deviceID}, decoy)
+		if cErr != nil {
+			return nil, ErrServiceUnavailable
+		}
+		audit.Record(ctx, s.repo.DB(), "CALON_NASABAH", existing.ID, existing.FullName, "ONBOARDING_OTP_REGISTERED_NUMBER", maskPhoneNumber(normPhone), "WARNING", deviceID, "Permintaan pembukaan rekening baru dengan nomor nasabah terdaftar; OTP tidak dikirim")
+		return &domain.ActivateVerifyResponse{SessionID: sid, MaskedPhone: maskPhoneNumber(normPhone)}, nil
 	}
 	code, err := otp.Send(ctx, s.repo.DB(), normPhone, "Calon Nasabah Bank DMB", "Pembukaan Rekening Baru")
 	if err != nil {
@@ -781,8 +823,10 @@ func (s *authService) SubmitNewAccountOnboarding(ctx context.Context, req domain
 	if err != nil {
 		return nil, ErrServiceUnavailable
 	}
-	randNum, _ := rand.Int(rand.Reader, big.NewInt(9000))
-	bookingCode := fmt.Sprintf("DMB-%s-%04d", time.Now().Format("20060102"), 1000+randNum.Int64())
+	bookingCode, err := s.newBookingCode(ctx)
+	if err != nil {
+		return nil, ErrServiceUnavailable
+	}
 	nikMasked := maskNIKValue(nikClean)
 	expiresAt := time.Now().Add(72 * time.Hour)
 
@@ -851,7 +895,13 @@ func (s *authService) CompleteActivation(ctx context.Context, req domain.Activat
 	alreadyHasCreds := existingUser != nil &&
 		strings.TrimSpace(existingUser.PasswordHash) != "" &&
 		strings.TrimSpace(existingUser.PINHash) != ""
-	isReactivation := req.IsReactivation || (alreadyHasCreds && pin == "")
+	// SEC-01: re-activation is decided by the server from the account state, never by the
+	// client flag. An account that already has a password and PIN can only bind a new device
+	// with its current password; replacing credentials goes through "Lupa Kata Sandi".
+	isReactivation := alreadyHasCreds
+	if req.IsReactivation && !alreadyHasCreds {
+		return nil, errors.New("akun belum memiliki kata sandi dan PIN, silakan lengkapi aktivasi awal")
+	}
 
 	var username string
 	var pwHash string
@@ -983,10 +1033,14 @@ func (s *authService) CompleteActivation(ctx context.Context, req domain.Activat
 		})
 		if txErr != nil {
 			if cbsCompleted {
-				logger.GetLogger().Error("RECONCILE_REQUIRED: CBS RegistrationComplete sukses tetapi commit lokal gagal",
+				// FL-06: no manual reconciliation is needed. The local account stays inactive and the
+				// customer simply repeats the activation: VerifyActivation does not refuse an account
+				// the CBS already lists as registered, and the RegistrationComplete step above treats
+				// "already registered" as done. The event is kept for monitoring repeated failures.
+				logger.GetLogger().Error("ACTIVATION_LOCAL_SAVE_FAILED: CBS sudah tercatat, penyimpanan lokal gagal; nasabah dapat mengulang aktivasi",
 					map[string]interface{}{"error": txErr.Error(), "account": maskPhoneNumber(primary), "cif": maskPhoneNumber(sess.CIF)})
-				audit.Record(ctx, db, "SYSTEM", userID, "ACTIVATION", "ACTIVATION_RECONCILE_REQUIRED", maskPhoneNumber(sess.CIF), "DANGER", deviceID,
-					"CBS RegistrationComplete sukses tetapi penyimpanan lokal gagal; perlu rekonsiliasi manual")
+				audit.Record(ctx, db, "SYSTEM", userID, "ACTIVATION", "ACTIVATION_LOCAL_SAVE_FAILED", maskPhoneNumber(sess.CIF), "WARNING", deviceID,
+					"Registrasi di CBS tercatat tetapi penyimpanan lokal gagal; nasabah dapat mengulang aktivasi (tidak perlu rekonsiliasi manual)")
 			}
 			return nil, txErr
 		}
@@ -1257,7 +1311,9 @@ var ErrPINRequired = errors.New("PIN transaksi 6 digit wajib diisi")
 // RevealProfile returns the unmasked customer identity after a server-side PIN check
 // (audit D-09). A wrong PIN counts toward the automatic block like Ganti PIN; the reveal
 // itself is audited.
-func (s *authService) RevealProfile(ctx context.Context, userID, pin string, client ClientInfo) (*domain.CBSNasabahData, error) {
+// VerifyPIN checks the customer's PIN on the server with the shared lockout policy
+// (SEC-03 / SEC-12). failAction names the audit event of a wrong PIN.
+func (s *authService) VerifyPIN(ctx context.Context, userID, pin, deviceID, failAction, failDetail string) (*model.User, error) {
 	pin = strings.TrimSpace(pin)
 	if len(pin) != 6 {
 		return nil, ErrPINRequired
@@ -1275,8 +1331,8 @@ func (s *authService) RevealProfile(ctx context.Context, userID, pin string, cli
 		if incErr != nil {
 			return nil, ErrServiceUnavailable
 		}
-		audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "PROFILE_REVEAL_PIN_FAILED", user.CIF, "WARNING", client.DeviceID,
-			fmt.Sprintf("PIN salah saat membuka data identitas (Percobaan %d/%d)", attempts, maxFailedAttempts))
+		audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, failAction, user.CIF, "WARNING", deviceID,
+			fmt.Sprintf("%s (Percobaan %d/%d)", failDetail, attempts, maxFailedAttempts))
 		if blocked {
 			_ = s.sessions.RevokeAllForUser(ctx, user.ID, session.ReasonAccountBlocked, "")
 			notification.CreateAndPush(ctx, s.repo.DB(), user.ID, fmt.Sprintf("Akun Diblokir: %dx Salah PIN", maxFailedAttempts),
@@ -1288,6 +1344,14 @@ func (s *authService) RevealProfile(ctx context.Context, userID, pin string, cli
 	if err := s.repo.ResetFailedPIN(ctx, user.ID); err != nil {
 		return nil, ErrServiceUnavailable
 	}
+	return user, nil
+}
+
+func (s *authService) RevealProfile(ctx context.Context, userID, pin string, client ClientInfo) (*domain.CBSNasabahData, error) {
+	user, err := s.VerifyPIN(ctx, userID, pin, client.DeviceID, "PROFILE_REVEAL_PIN_FAILED", "PIN salah saat membuka data identitas")
+	if err != nil {
+		return nil, err
+	}
 	data, err := s.cbsProv.GetCustomerByCIF(ctx, user.CIF)
 	if err != nil || data == nil {
 		return nil, ErrServiceUnavailable
@@ -1296,4 +1360,34 @@ func (s *authService) RevealProfile(ctx context.Context, userID, pin string, cli
 	out.NamaIbuKandung = "" // verification secret: never sent to clients (audit DMB-022)
 	audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "PROFILE_REVEALED", user.CIF, "SUCCESS", client.DeviceID, "Data identitas dibuka dengan verifikasi PIN")
 	return &out, nil
+}
+
+// newBookingCode returns DMB-YYYYMMDD-XXXXXX (6 random characters without look-alikes,
+// about 8.9e8 codes per day) that is not used yet (audit BUG-08: 4 random digits per day
+// collided and the index on booking_code is not unique).
+func (s *authService) newBookingCode(ctx context.Context) (string, error) {
+	const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+	for attempt := 0; attempt < 5; attempt++ {
+		b := make([]byte, 6)
+		for i := range b {
+			n, err := rand.Int(rand.Reader, big.NewInt(int64(len(alphabet))))
+			if err != nil {
+				return "", err
+			}
+			b[i] = alphabet[n.Int64()]
+		}
+		code := fmt.Sprintf("DMB-%s-%s", time.Now().In(cbsprovider.BankLocation).Format("20060102"), string(b))
+		db := s.repo.DB()
+		if db == nil {
+			return code, nil
+		}
+		var n int64
+		if err := db.WithContext(ctx).Model(&model.EkycSubmission{}).Where("booking_code = ?", code).Count(&n).Error; err != nil {
+			return "", err
+		}
+		if n == 0 {
+			return code, nil
+		}
+	}
+	return "", errors.New("kode booking unik tidak dapat dibuat")
 }

@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"net"
 	"os"
 	"strconv"
 	"strings"
@@ -58,6 +59,9 @@ type Config struct {
 	AdminBootstrapCheckerUsername string
 	AdminBootstrapCheckerPassword string
 	AdminBootstrapCheckerEmail    string
+	// AdminBootstrapForceReset (ADMIN_BOOTSTRAP_FORCE_RESET): one-off emergency reset of an
+	// existing bootstrap account; off by default (audit SEC-08).
+	AdminBootstrapForceReset bool
 
 	DBEncryptionKey         string   // kunci AES-256 aktif (64 hex atau base64 32 byte)
 	DBEncryptionKeyPrevious string   // opsional: kunci lama, hanya dekripsi (rotasi)
@@ -89,6 +93,25 @@ type Config struct {
 	CBSClientSecret  string
 	CBSTimeoutSec    int
 	CBSWebhookSecret string
+	// CBSWebhookAllowedIPs (CBS_WEBHOOK_ALLOWED_IPS): source IPs/CIDRs of the CBS allowed to
+	// call the notification webhook. Empty = any source holding the key (SEC-09).
+	CBSWebhookAllowedIPs []string
+
+	// e-KYC verification provider (Tilaka/Dukcapil). Read here so it is validated with the
+	// rest of the configuration instead of ad-hoc os.Getenv (SEC-06).
+	TilakaEnabled      bool
+	TilakaBaseURL      string
+	TilakaClientID     string
+	TilakaClientSecret string
+	TilakaChannelID    string
+
+	// CS voice calls (SEC-10 / SEC-13 / BUG-06).
+	VoiceRecordingsDir string
+	STUNURLs           []string
+	TURNURL            string
+	TURNUser           string
+	TURNPass           string
+	TURNSharedSecret   string
 
 	// OTP policy and the allowlist of OTP gateway hosts (an officer cannot redirect OTPs
 	// to an arbitrary server from the backoffice; audit E-03).
@@ -269,6 +292,7 @@ func LoadConfig() *Config {
 		AdminJWTSecret:        r.secret("ADMIN_JWT_SECRET"),
 		AdminJWTExpiryMinutes: r.int("ADMIN_JWT_EXPIRY_MINUTES", 60, 1, 120),
 
+		AdminBootstrapForceReset:      r.bool("ADMIN_BOOTSTRAP_FORCE_RESET", false),
 		AdminBootstrapUsername:        r.str("ADMIN_BOOTSTRAP_USERNAME", ""),
 		AdminBootstrapPassword:        r.secret("ADMIN_BOOTSTRAP_PASSWORD"),
 		AdminBootstrapEmail:           r.str("ADMIN_BOOTSTRAP_EMAIL", ""),
@@ -297,11 +321,25 @@ func LoadConfig() *Config {
 		DeviceBindingOffUntil:            r.timestamp("DEVICE_BINDING_OFF_UNTIL"),
 		deviceExplicit:                   explicitVars(deviceSecurityVars),
 
-		CBSBaseURL:       r.str("CBS_BASE_URL", ""),
-		CBSClientID:      r.str("CBS_CLIENT_ID", ""),
-		CBSClientSecret:  r.secret("CBS_CLIENT_SECRET"),
-		CBSTimeoutSec:    r.int("CBS_TIMEOUT_SEC", 15, 1, 60),
-		CBSWebhookSecret: r.secret("CBS_WEBHOOK_SECRET"),
+		CBSBaseURL:           r.str("CBS_BASE_URL", ""),
+		CBSClientID:          r.str("CBS_CLIENT_ID", ""),
+		CBSClientSecret:      r.secret("CBS_CLIENT_SECRET"),
+		CBSTimeoutSec:        r.int("CBS_TIMEOUT_SEC", 15, 1, 60),
+		CBSWebhookSecret:     r.secret("CBS_WEBHOOK_SECRET"),
+		CBSWebhookAllowedIPs: r.list("CBS_WEBHOOK_ALLOWED_IPS"),
+
+		TilakaEnabled:      r.bool("TILAKA_ENABLED", false),
+		TilakaBaseURL:      strings.TrimRight(r.str("TILAKA_BASE_URL", ""), "/"),
+		TilakaClientID:     r.str("TILAKA_CLIENT_ID", ""),
+		TilakaClientSecret: r.secret("TILAKA_CLIENT_SECRET"),
+		TilakaChannelID:    r.str("TILAKA_CHANNEL_ID", ""),
+
+		VoiceRecordingsDir: r.str("VOICE_RECORDINGS_DIR", "storage/call_recordings"),
+		STUNURLs:           r.list("STUN_URLS"),
+		TURNURL:            r.str("TURN_URL", ""),
+		TURNUser:           r.str("TURN_USER", ""),
+		TURNPass:           r.secret("TURN_PASS"),
+		TURNSharedSecret:   r.secret("TURN_SHARED_SECRET"),
 
 		OTPTTLMinutes:          r.int("OTP_TTL_MINUTES", 3, 1, 10),
 		OTPMaxAttempts:         r.int("OTP_MAX_ATTEMPTS", 5, 3, 10),
@@ -406,6 +444,22 @@ func (c *Config) Validate() error {
 	}
 	if c.CBSWebhookSecret != "" && len(c.CBSWebhookSecret) < 32 {
 		errs = append(errs, "CBS_WEBHOOK_SECRET minimal 32 karakter acak bila diisi")
+	}
+	for _, src := range c.CBSWebhookAllowedIPs {
+		if !validIPOrCIDR(src) {
+			errs = append(errs, "CBS_WEBHOOK_ALLOWED_IPS berisi alamat tidak valid: "+src)
+		}
+	}
+	if c.TilakaEnabled {
+		if c.TilakaClientID == "" || c.TilakaClientSecret == "" || c.TilakaChannelID == "" {
+			errs = append(errs, "TILAKA_ENABLED=true memerlukan TILAKA_CLIENT_ID, TILAKA_CLIENT_SECRET, dan TILAKA_CHANNEL_ID")
+		}
+		if !strings.HasPrefix(strings.ToLower(c.TilakaBaseURL), "https://") {
+			errs = append(errs, "TILAKA_BASE_URL wajib diisi dan menggunakan https:// bila TILAKA_ENABLED=true")
+		}
+	}
+	if c.TURNURL != "" && c.TURNSharedSecret != "" && len(c.TURNSharedSecret) < 32 {
+		errs = append(errs, "TURN_SHARED_SECRET minimal 32 karakter acak")
 	}
 	if !c.EnableMockCBS {
 		if c.CBSBaseURL == "" {
@@ -548,4 +602,14 @@ func (c *Config) deviceBindingErrors() []string {
 		}
 	}
 	return errs
+}
+
+// validIPOrCIDR accepts "10.1.2.3" or "10.1.2.0/24".
+func validIPOrCIDR(v string) bool {
+	v = strings.TrimSpace(v)
+	if strings.Contains(v, "/") {
+		_, _, err := net.ParseCIDR(v)
+		return err == nil
+	}
+	return net.ParseIP(v) != nil
 }

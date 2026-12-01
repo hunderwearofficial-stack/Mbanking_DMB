@@ -241,20 +241,15 @@ class _SplashScreenState extends State<SplashScreen>
       builder: (context, _) {
         final config = DynamicConfigService().config;
         const Color defaultBg = Color(0xFF091324);
-        const bool isLightBg = false;
-        final Color centerGlow =
-            Color.lerp(defaultBg, const Color(0xFF1E3A5F), 0.35)!;
+        const bool isLightBg = false; // the splash always uses the dark background
 
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,
-            statusBarIconBrightness:
-                isLightBg ? Brightness.dark : Brightness.light,
-            statusBarBrightness:
-                isLightBg ? Brightness.light : Brightness.dark,
+            statusBarIconBrightness: Brightness.light,
+            statusBarBrightness: Brightness.dark,
             systemNavigationBarColor: defaultBg,
-            systemNavigationBarIconBrightness:
-                isLightBg ? Brightness.dark : Brightness.light,
+            systemNavigationBarIconBrightness: Brightness.light,
           ),
           child: BlocListener<AuthCubit, AuthState>(
             listener: (context, state) {
@@ -270,13 +265,7 @@ class _SplashScreenState extends State<SplashScreen>
                 children: [
                   DecoratedBox(
                     decoration: BoxDecoration(
-                      gradient: isLightBg
-                          ? RadialGradient(
-                              center: const Alignment(0, -0.35),
-                              radius: 1.05,
-                              colors: [centerGlow, defaultBg],
-                            )
-                          : LinearGradient(
+                      gradient: LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                               colors: const [

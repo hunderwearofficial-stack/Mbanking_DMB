@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../widgets/auth_ui_kit.dart';
 import 'camera_preview_box.dart';
 

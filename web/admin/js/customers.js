@@ -129,7 +129,7 @@ async function loadCustomers(resetPage = true) {
             ? `<span class="text-[10px] font-semibold text-slate-400 italic">Read-Only (Kepatuhan)</span>`
             : `<div class="flex items-center justify-center gap-1.5">
                 <button type="button"
-                  onclick="resetCustomerDevice(${jsArg(c.id)}, ${jsArg(c.full_name)})"
+                  data-click="resetCustomerDevice" data-click-args="[${jsArg(c.id)}, ${jsArg(c.full_name)}]"
                   ${!hasDevice ? 'disabled' : ''}
                   title="${hasDevice ? 'Buka ikatan perangkat agar nasabah dapat login di HP baru' : 'Perangkat belum terikat'}"
                   class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-amber-50">
@@ -137,7 +137,7 @@ async function loadCustomers(resetPage = true) {
                   <span>Unbind Device</span>
                 </button>
                 <button type="button"
-                  onclick="toggleCustomerStatus(${jsArg(c.id)}, ${!c.is_active}, ${jsArg(c.full_name)})"
+                  data-click="toggleCustomerStatus" data-click-args="[${jsArg(c.id)}, ${!c.is_active}, ${jsArg(c.full_name)}]"
                   class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${c.is_active ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'} transition">
                   ${c.is_active ? 'Blokir' : 'Aktifkan'}
                 </button>
@@ -414,17 +414,17 @@ function renderProductAppActions(app, isReadOnly, alignClass = 'justify-center')
     return `<span class="inline-block px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-200">Sudah Dibatalkan</span>`;
   }
   const prosesBtn = st === 'CONTACTED' ? '' : `
-    <button type="button" onclick="updateProductAppStatus(${jsArg(app.id)}, 'CONTACTED', ${jsArg(app.product_name)}, ${jsArg(app.full_name)}, ${jsArg(app.admin_notes || '')})"
+    <button type="button" data-click="updateProductAppStatus" data-click-args="[${jsArg(app.id)}, &quot;CONTACTED&quot;, ${jsArg(app.product_name)}, ${jsArg(app.full_name)}, ${jsArg(app.admin_notes || '')}]"
       class="px-2 py-1 rounded-lg text-[10px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition">
       Proses
     </button>`;
   return `<div class="flex items-center ${alignClass} gap-1.5 flex-wrap">
     ${prosesBtn}
-    <button type="button" onclick="updateProductAppStatus(${jsArg(app.id)}, 'APPROVED', ${jsArg(app.product_name)}, ${jsArg(app.full_name)}, ${jsArg(app.admin_notes || '')})"
+    <button type="button" data-click="updateProductAppStatus" data-click-args="[${jsArg(app.id)}, &quot;APPROVED&quot;, ${jsArg(app.product_name)}, ${jsArg(app.full_name)}, ${jsArg(app.admin_notes || '')}]"
       class="px-2 py-1 rounded-lg text-[10px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition">
       Selesai
     </button>
-    <button type="button" onclick="updateProductAppStatus(${jsArg(app.id)}, 'REJECTED', ${jsArg(app.product_name)}, ${jsArg(app.full_name)}, ${jsArg(app.admin_notes || '')})"
+    <button type="button" data-click="updateProductAppStatus" data-click-args="[${jsArg(app.id)}, &quot;REJECTED&quot;, ${jsArg(app.product_name)}, ${jsArg(app.full_name)}, ${jsArg(app.admin_notes || '')}]"
       class="px-2 py-1 rounded-lg text-[10px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">
       Batalkan
     </button>

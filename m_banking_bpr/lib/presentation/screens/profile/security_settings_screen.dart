@@ -26,7 +26,6 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
   static const Color titleDark = AuthUiTokens.titleDark;
   static const Color textMuted = AuthUiTokens.textMuted;
   static const Color borderLight = Color(0xFFE8EEF6);
-  static const Color bgCanvas = AuthUiTokens.canvas;
 
   bool _flagSecureEnabled = true;
   bool _scanningRoot = false;

@@ -1,10 +1,13 @@
 package helpdesk
 
 import (
+	"context"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync"
 
+	"mbanking-bpr/internal/audit"
 	"mbanking-bpr/internal/model"
 	"mbanking-bpr/pkg/response"
 
@@ -13,13 +16,42 @@ import (
 	"gorm.io/gorm"
 )
 
+// ApprovalRequester creates a maker-checker request for the current officer.
+type ApprovalRequester func(ctx context.Context, kind, targetID, summary string, payload interface{}) (*model.ApprovalRequest, error)
+
 type Handler struct {
-	db   *gorm.DB
-	once sync.Once
+	db              *gorm.DB
+	requestApproval ApprovalRequester
+	once            sync.Once
 }
 
 func NewHandler(db *gorm.DB) *Handler {
 	return &Handler{db: db}
+}
+
+// NewHandlerWithApproval: FAQ changes are submitted for approval by a second officer
+// (audit SEC-11). Without a requester FAQ changes are refused (fail closed).
+func NewHandlerWithApproval(db *gorm.DB, requester ApprovalRequester) *Handler {
+	return &Handler{db: db, requestApproval: requester}
+}
+
+// submitFAQChange records the change as a FAQ_CHANGE approval; nothing customers see
+// changes until another officer approves it in "Persetujuan".
+func (h *Handler) submitFAQChange(c *gin.Context, targetID, summary string, p model.FAQChangePayload) {
+	if h.requestApproval == nil {
+		errResp(c, http.StatusServiceUnavailable, "Persetujuan perubahan FAQ belum tersedia")
+		return
+	}
+	appr, err := h.requestApproval(c.Request.Context(), model.ApprovalFAQChange, targetID, clip(summary), p)
+	if err != nil {
+		if strings.Contains(strings.ToLower(err.Error()), "duplicate") || strings.Contains(err.Error(), "23505") {
+			errResp(c, http.StatusConflict, "Masih ada perubahan FAQ ini yang menunggu persetujuan")
+			return
+		}
+		errResp(c, http.StatusInternalServerError, "Gagal mengajukan perubahan FAQ")
+		return
+	}
+	response.Success(c, "Perubahan FAQ diajukan dan akan tampil ke nasabah setelah disetujui petugas lain", gin.H{"approval_request": appr})
 }
 
 func (h *Handler) ensureReady() {
@@ -27,7 +59,7 @@ func (h *Handler) ensureReady() {
 		return
 	}
 	h.once.Do(func() {
-		_ = h.db.AutoMigrate(&model.HelpdeskFAQ{}, &model.HelpdeskInquiry{})
+		// Tables are created by migration 0027 (BUG-07: no runtime DDL).
 		var count int64
 		if err := h.db.Model(&model.HelpdeskFAQ{}).Count(&count).Error; err == nil && count == 0 {
 			defaults := []model.HelpdeskFAQ{
@@ -211,11 +243,9 @@ func (h *Handler) AdminCreateFAQ(c *gin.Context) {
 		IsActive:  active,
 		SortOrder: req.SortOrder,
 	}
-	if err := h.db.WithContext(c.Request.Context()).Create(&faq).Error; err != nil {
-		errResp(c, http.StatusInternalServerError, "Gagal menambah FAQ")
-		return
-	}
-	response.Success(c, "FAQ berhasil ditambahkan", faq)
+	h.submitFAQChange(c, "faq:"+faq.ID,
+		fmt.Sprintf("Tambah FAQ \"%s\" (aktif=%t): %s", faq.Topic, faq.IsActive, clip(faq.Answer)),
+		model.FAQChangePayload{Action: "CREATE", ID: faq.ID, FAQ: &faq})
 }
 
 type faqImportReq struct {
@@ -270,14 +300,9 @@ func (h *Handler) AdminImportFAQs(c *gin.Context) {
 		errResp(c, http.StatusBadRequest, "Tidak ada baris FAQ valid (wajib ada Topik & Jawaban)")
 		return
 	}
-	if err := h.db.WithContext(c.Request.Context()).Create(&created).Error; err != nil {
-		errResp(c, http.StatusInternalServerError, "Gagal mengimpor FAQ")
-		return
-	}
-	response.Success(c, "FAQ berhasil diimpor", gin.H{
-		"imported": len(created),
-		"items":    created,
-	})
+	h.submitFAQChange(c, "faq-import:"+uuid.NewString(),
+		fmt.Sprintf("Impor %d FAQ chatbot (topik pertama: %s)", len(created), created[0].Topic),
+		model.FAQChangePayload{Action: "IMPORT", Items: created})
 }
 
 // Admin: PUT /api/v1/admin/helpdesk/faqs/:id
@@ -298,6 +323,7 @@ func (h *Handler) AdminUpdateFAQ(c *gin.Context) {
 		errResp(c, http.StatusBadRequest, "Topik, kata kunci, dan jawaban wajib diisi")
 		return
 	}
+	before := fmt.Sprintf("aktif=%t; jawaban: %s", faq.IsActive, clip(faq.Answer))
 	faq.Topic = strings.TrimSpace(req.Topic)
 	faq.Keywords = strings.TrimSpace(req.Keywords)
 	faq.Answer = strings.TrimSpace(req.Answer)
@@ -305,11 +331,9 @@ func (h *Handler) AdminUpdateFAQ(c *gin.Context) {
 	if req.IsActive != nil {
 		faq.IsActive = *req.IsActive
 	}
-	if err := h.db.WithContext(c.Request.Context()).Save(&faq).Error; err != nil {
-		errResp(c, http.StatusInternalServerError, "Gagal memperbarui FAQ")
-		return
-	}
-	response.Success(c, "FAQ berhasil diperbarui", faq)
+	h.submitFAQChange(c, "faq:"+faq.ID,
+		fmt.Sprintf("Ubah FAQ \"%s\": sebelum [%s] -> sesudah [aktif=%t; jawaban: %s]", faq.Topic, before, faq.IsActive, clip(faq.Answer)),
+		model.FAQChangePayload{Action: "UPDATE", ID: faq.ID, FAQ: &faq})
 }
 
 // Admin: DELETE /api/v1/admin/helpdesk/faqs/:id
@@ -320,11 +344,14 @@ func (h *Handler) AdminDeleteFAQ(c *gin.Context) {
 	}
 	h.ensureReady()
 	id := c.Param("id")
-	if err := h.db.WithContext(c.Request.Context()).Delete(&model.HelpdeskFAQ{}, "id = ?", id).Error; err != nil {
-		errResp(c, http.StatusInternalServerError, "Gagal menghapus FAQ")
+	var old model.HelpdeskFAQ
+	if err := h.db.WithContext(c.Request.Context()).Where("id = ?", id).First(&old).Error; err != nil {
+		errResp(c, http.StatusNotFound, "FAQ tidak ditemukan")
 		return
 	}
-	response.Success(c, "FAQ berhasil dihapus", nil)
+	h.submitFAQChange(c, "faq:"+old.ID,
+		fmt.Sprintf("Hapus FAQ \"%s\" (jawaban: %s)", old.Topic, clip(old.Answer)),
+		model.FAQChangePayload{Action: "DELETE", ID: old.ID})
 }
 
 // Admin: GET /api/v1/admin/helpdesk/inquiries
@@ -369,5 +396,20 @@ func (h *Handler) AdminResolveInquiry(c *gin.Context) {
 		errResp(c, http.StatusInternalServerError, "Gagal memperbarui status pertanyaan")
 		return
 	}
+	h.auditFAQ(c, "HELPDESK_INQUIRY_STATUS", id, "Status pertanyaan nasabah diubah menjadi "+status)
 	response.Success(c, "Status pertanyaan diperbarui", nil)
+}
+
+// auditFAQ records officer actions on the helpdesk (audit SEC-11). FAQ content changes
+// themselves are recorded by the approval workflow (APPROVAL_REQUESTED / *_APPROVED).
+func (h *Handler) auditFAQ(c *gin.Context, action, target, details string) {
+	audit.Record(c.Request.Context(), h.db, "ADMIN", "", "", action, target, "WARNING", "WEB-BACKOFFICE", details)
+}
+
+func clip(s string) string {
+	s = strings.TrimSpace(s)
+	if len(s) > 300 {
+		return s[:300] + "…"
+	}
+	return s
 }

@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/money/money.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../data/repositories/account_repository.dart';
+import '../../widgets/transaction_pin_dialog.dart';
 import '../../widgets/app_validation_feedback.dart';
 import '../../widgets/auth_ui_kit.dart';
 
@@ -110,6 +110,13 @@ class _DepositDisbursementScreenState extends State<DepositDisbursementScreen> {
       return;
     }
 
+    // SEC-03: the disbursement request is confirmed with the PIN, verified by the server.
+    final pin = await showTransactionPinDialog(
+      context,
+      subtitle: 'Masukkan 6 digit PIN transaksi Anda untuk mengesahkan pengajuan pencairan deposito ini.',
+    );
+    if (pin == null || !mounted) return;
+
     setState(() => _isSubmitting = true);
 
     try {
@@ -139,6 +146,8 @@ class _DepositDisbursementScreenState extends State<DepositDisbursementScreen> {
             productName: labelProduct,
             amount: nominal,
             tenorMonths: safeTenor,
+            pin: pin,
+            accountNumber: accNo,
             interestRate: rateStr,
             estimatedReturn: estimatedMaturity,
             purposeOrSource: purpose,
