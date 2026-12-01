@@ -39,12 +39,12 @@ func TestNormalizeRejectsInvalid(t *testing.T) {
 		base[f.Key] = f.Default
 	}
 	out, err := Normalize(Values{"login.title": "  Halo  "}, base)
-	if err != nil || out["login.title"] != "Halo" || out["splash.tagline"] != base["splash.tagline"] {
+	if err != nil || out["login.title"] != "Halo" || out["app.footer"] != base["app.footer"] {
 		t.Fatalf("normalisasi: %v %v", err, out["login.title"])
 	}
 	for _, in := range []Values{
 		{"x.unknown": "a"}, {"app.logo": "http://insecure.example/a.png"}, {"login.title": strings.Repeat("a", 81)},
-		{"home.banner1_action": "app://transfer"}, {"splash.tagline": "<script>"},
+		{"home.banner1_action": "app://transfer"}, {"app.footer": "<script>"},
 	} {
 		if _, err := Normalize(in, base); !errors.Is(err, ErrInvalid) {
 			t.Fatalf("%v harus ditolak, dapat %v", in, err)

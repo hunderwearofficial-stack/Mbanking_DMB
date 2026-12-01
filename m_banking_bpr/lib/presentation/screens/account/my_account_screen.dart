@@ -123,16 +123,6 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                     fallback: authUser?.fullName ?? 'Nasabah Bank DMB',
                   );
                   final cif = _pickField(data.profile, ['cif', 'cif_number'], fallback: authUser?.cif ?? '-');
-                  final dob = _pickField(
-                    data.profile,
-                    ['tgl_lahir', 'tanggal_lahir', 'birth_date'],
-                    fallback: (authUser?.tglLahir.trim().isNotEmpty ?? false) ? authUser!.tglLahir : '-',
-                  );
-                  final phone = _pickField(
-                    data.profile,
-                    ['phone_number', 'nohp', 'no_hp'],
-                    fallback: authUser?.phoneNumber ?? '-',
-                  );
 
                   Money totalSavings = Money.zero();
                   for (final s in data.savings) {
@@ -142,7 +132,33 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                   for (final d in data.deposits) {
                     totalDeposits = totalDeposits + (Money.tryParse(d['nominal'] ?? d['saldo'] ?? d['balance']) ?? Money.zero());
                   }
+                  Money totalLoans = Money.zero();
+                  for (final l in data.loans) {
+                    totalLoans = totalLoans +
+                        (Money.tryParse(l['baki_debet'] ?? l['outstanding_balance'] ?? l['plafon'] ?? l['plafond']) ??
+                            Money.zero());
+                  }
                   final totalAssets = totalSavings + totalDeposits;
+
+                  final String cardLabel;
+                  final Money cardAmount;
+                  switch (_selectedFilter) {
+                    case 1:
+                      cardLabel = 'Total Saldo Tabungan (${data.savings.length} Rekening)';
+                      cardAmount = totalSavings;
+                      break;
+                    case 2:
+                      cardLabel = 'Total Nominal Deposito (${data.deposits.length} Bilyet)';
+                      cardAmount = totalDeposits;
+                      break;
+                    case 3:
+                      cardLabel = 'Total Sisa Pokok Pinjaman (${data.loans.length} Fasilitas)';
+                      cardAmount = totalLoans;
+                      break;
+                    default:
+                      cardLabel = 'Total Simpanan (Tabungan + Deposito)';
+                      cardAmount = totalAssets;
+                  }
 
                   return ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
@@ -202,26 +218,18 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                             ),
                             const SizedBox(height: 16),
                             Text(
-                              'Total Simpanan (Tabungan + Deposito)',
+                              cardLabel,
                               style: TextStyle(color: Colors.white.withValues(alpha: 0.78), fontSize: 11.5),
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              CurrencyFormatter.formatRupiah(totalAssets),
+                              CurrencyFormatter.formatRupiah(cardAmount),
                               style: GoogleFonts.plusJakartaSans(
                                 color: Colors.white,
                                 fontSize: 22,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: -0.4,
                               ),
-                            ),
-                            const Divider(height: 22, color: Colors.white24),
-                            Row(
-                              children: [
-                                Expanded(child: _identityMeta('Tanggal Lahir', dob, Icons.cake_outlined)),
-                                const SizedBox(width: 12),
-                                Expanded(child: _identityMeta('No. Handphone', phone, Icons.smartphone_rounded)),
-                              ],
                             ),
                           ],
                         ),

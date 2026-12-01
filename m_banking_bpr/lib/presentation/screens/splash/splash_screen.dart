@@ -316,7 +316,7 @@ class _SplashScreenState extends State<SplashScreen>
                             position: _slideAnimation,
                             child: _SplashBrandMark(
                               bankShortName: config.bankShortName,
-                              tagline: AppContent.text('splash.tagline'),
+                              tagline: '',
                               isLightBg: isLightBg,
                             ),
                           ),

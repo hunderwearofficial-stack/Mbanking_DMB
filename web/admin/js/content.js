@@ -299,7 +299,6 @@ function renderMobileMockupPreview() {
 
   if (pageId === 'splash') {
     const bgColor = '#091324';
-    const tagline = v['splash.tagline'] || 'Sahabat Finansial Terpercaya Anda';
     const disclaimer = v['app.footer'] || 'Bank DMB berizin dan diawasi oleh Otoritas Jasa Keuangan (OJK) serta merupakan peserta penjaminan Lembaga Penjamin Simpanan (LPS).';
 
     container.innerHTML = `
@@ -324,7 +323,6 @@ function renderMobileMockupPreview() {
             </g>
           </svg>
           <div class="mt-1 text-lg font-extrabold tracking-tight leading-none text-white">Bank DMB</div>
-          ${tagline ? `<div class="mt-2.5 text-[10.5px] font-semibold tracking-wide leading-snug text-white/95 drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)]">${esc(tagline)}</div>` : ''}
           <div class="mt-3 px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-[7.5px] text-sky-100">
             Latar gedung &amp; logo animasi dibundel di APK
           </div>

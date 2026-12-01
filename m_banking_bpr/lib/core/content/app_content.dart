@@ -25,7 +25,6 @@ class AppContent {
     'app.announcement': ContentSpec(ContentType.multiline, ''),
     'app.footer': ContentSpec(ContentType.multiline,
         'Bank DMB berizin dan diawasi oleh Otoritas Jasa Keuangan (OJK) serta merupakan peserta penjaminan Lembaga Penjamin Simpanan (LPS).'),
-    'splash.tagline': ContentSpec(ContentType.text, 'Sahabat Finansial Terpercaya Anda'),
     'onboarding.background': ContentSpec(ContentType.image, '/admin/uploads/onboarding_hero.jpg'),
     'onboarding.title': ContentSpec(ContentType.text,
         'Selamat datang di Bank DMB'),

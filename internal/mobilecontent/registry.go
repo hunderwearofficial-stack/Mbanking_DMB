@@ -49,12 +49,6 @@ var Pages = []Page{
 	{ID: "umum", Name: "Umum (beberapa layar)", Screen: "lib/core/services/dynamic_config_service.dart",
 		Description: "Elemen yang dipakai di lebih dari satu layar.",
 		Static:      []string{"Warna, font, ikon, dan tata letak — bagian dari desain aplikasi (Flutter)."}},
-	{ID: "splash", Name: "Layar Splash", Screen: "lib/presentation/screens/splash/splash_screen.dart",
-		Description: "Layar pertama saat aplikasi dibuka.",
-		Static: []string{
-			"Gambar latar gedung (splash_building.jpg) dan logo animasi DMB — dibundel langsung di aplikasi.",
-			"Teks versi aplikasi (\"DMB v…\") — berasal dari build aplikasi, bukan konten.",
-		}},
 	{ID: "onboarding", Name: "Tampilan Awal (Onboarding)", Screen: "lib/presentation/screens/onboarding/onboarding_screen.dart",
 		Description: "Layar sambutan penuh sebelum nasabah masuk.",
 		Static: []string{
@@ -95,9 +89,6 @@ var Fields = []Field{
 	{Key: "app.footer", Page: "umum", Group: "Footer", Label: "Teks footer / regulator (OJK & LPS)", Used: "Splash, Login, Aktivasi, Lupa & Reset Password", Type: TypeMultiline, Max: 300, Required: true,
 		Help:    "Tampil di bagian bawah layar Splash, Login, Aktivasi, Lupa & Reset Password.",
 		Default: "Bank DMB berizin dan diawasi oleh Otoritas Jasa Keuangan (OJK) serta merupakan peserta penjaminan Lembaga Penjamin Simpanan (LPS)."},
-
-	{Key: "splash.tagline", Page: "splash", Group: "Teks", Label: "Tagline", Used: "SplashScreen", Type: TypeText, Max: 120, Required: true,
-		Default: "Sahabat Finansial Terpercaya Anda"},
 
 	{Key: "onboarding.background", Page: "onboarding", Group: "Gambar", Label: "Foto latar onboarding", Used: "OnboardingScreen", Type: TypeImage, Max: 300,
 		Help:    "Foto 9:16 dari server. PNG/JPG/WebP maks. 5 MB.",
@@ -225,7 +216,6 @@ func FieldByKey(k string) (*Field, bool) {
 var legacyColumns = map[string]string{
 	"app.logo":                    "logo_url",
 	"app.announcement":            "announcement_text",
-	"splash.tagline":              "tagline",
 	"login.title":                 "login_title",
 	"login.subtitle":              "login_subtitle",
 	"home.greeting_subtitle":      "home_greeting",
