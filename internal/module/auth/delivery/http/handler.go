@@ -258,6 +258,46 @@ func (h *AuthHandler) ResetForgotPassword(c *gin.Context) {
 	response.Success(c, "Password berhasil diperbarui. Silakan masuk kembali.", gin.H{"reset": true})
 }
 
+func (h *AuthHandler) RequestForgotPIN(c *gin.Context) {
+	var req domain.ForgotPasswordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "Nomor handphone wajib diisi", nil)
+		return
+	}
+	res, err := h.authService.RequestForgotPIN(c.Request.Context(), req, clientInfo(c))
+	if err != nil {
+		writeAuthError(c, err, http.StatusBadRequest)
+		return
+	}
+	response.Success(c, "Jika nomor terdaftar, kode OTP reset PIN telah dikirimkan", res)
+}
+
+func (h *AuthHandler) VerifyForgotPINOTP(c *gin.Context) {
+	var req domain.ForgotPasswordVerifyOTPRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "Sesi dan kode OTP wajib diisi", nil)
+		return
+	}
+	if err := h.authService.VerifyForgotPINOTP(c.Request.Context(), req, clientInfo(c)); err != nil {
+		writeAuthError(c, err, http.StatusBadRequest)
+		return
+	}
+	response.Success(c, "Kode OTP berhasil diverifikasi", gin.H{"verified": true})
+}
+
+func (h *AuthHandler) ResetForgotPIN(c *gin.Context) {
+	var req domain.ForgotPINResetRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "PIN baru wajib diisi", nil)
+		return
+	}
+	if err := h.authService.ResetForgotPIN(c.Request.Context(), req, clientInfo(c)); err != nil {
+		writeAuthError(c, err, http.StatusBadRequest)
+		return
+	}
+	response.Success(c, "PIN transaksi berhasil diperbarui.", gin.H{"reset": true})
+}
+
 func (h *AuthHandler) ChangePassword(c *gin.Context) {
 	userID := c.GetString(middleware.CtxUserID)
 	if userID == "" {

@@ -8,6 +8,7 @@ import '../../../core/services/dynamic_config_service.dart';
 import '../../blocs/auth/auth_cubit.dart';
 import '../../widgets/app_validation_feedback.dart';
 import '../../widgets/auth_ui_kit.dart';
+import '../auth/forgot_pin_screen.dart';
 
 class ChangePinScreen extends StatefulWidget {
   const ChangePinScreen({super.key});
@@ -369,8 +370,28 @@ class _ChangePinScreenState extends State<ChangePinScreen> {
             ),
           ),
         ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: _isSubmitting
+                ? null
+                : () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const ForgotPinScreen()),
+                    );
+                  },
+            child: Text(
+              'Lupa PIN Lama? Reset via OTP',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: royalBlue,
+              ),
+            ),
+          ),
+        ),
 
-        const SizedBox(height: 18),
+        const SizedBox(height: 10),
 
         Text(
           'PIN Transaksi Baru (6 Digit)',

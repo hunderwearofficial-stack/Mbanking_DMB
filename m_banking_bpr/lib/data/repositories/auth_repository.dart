@@ -373,6 +373,7 @@ class AuthRepository {
     String username = '',
     required String password,
     String pin = '',
+    String newPin = '',
     bool isReactivation = false,
   }) {
     return AuthSessionLock.instance.run(() async {
@@ -382,6 +383,7 @@ class AuthRepository {
         'username': username,
         'password': password,
         'pin': pin,
+        'new_pin': newPin,
         'is_reactivation': isReactivation,
         'device_id': devId,
         'terms_acceptance_id': TermsConsentStore.instance.acceptanceId ?? '',
@@ -394,9 +396,7 @@ class AuthRepository {
     });
   }
 
-  Future<Map<String, dynamic>> requestForgotPassword({
-    required String phoneNumber,
-  }) async {
+  Future<Map<String, dynamic>> _requestOtpByPhone(String endpoint, String phoneNumber) async {
     String devId;
     try {
       devId = await secureStorage.getDeviceID();
@@ -405,7 +405,7 @@ class AuthRepository {
       devId = (await secureStorage.deviceIdentityService.resetCorruptIdentity()).deviceId;
     }
     final response = await apiClient.post(
-      ApiEndpoints.forgotPasswordRequest,
+      endpoint,
       data: {
         'phone_number': phoneNumber,
         'device_id': devId,
@@ -416,6 +416,11 @@ class AuthRepository {
     }
     return <String, dynamic>{};
   }
+
+  Future<Map<String, dynamic>> requestForgotPassword({
+    required String phoneNumber,
+  }) =>
+      _requestOtpByPhone(ApiEndpoints.forgotPasswordRequest, phoneNumber);
 
   Future<bool> verifyForgotPasswordOtp({
     required String sessionId,
@@ -445,6 +450,41 @@ class AuthRepository {
       },
     );
     await secureStorage.clearDeviceKeyState();
+    return true;
+  }
+
+  Future<Map<String, dynamic>> requestForgotPin({
+    required String phoneNumber,
+  }) =>
+      _requestOtpByPhone(ApiEndpoints.forgotPinRequest, phoneNumber);
+
+  Future<bool> verifyForgotPinOtp({
+    required String sessionId,
+    required String otpCode,
+  }) async {
+    await apiClient.post(
+      ApiEndpoints.forgotPinOtp,
+      data: {
+        'session_id': sessionId,
+        'otp_code': otpCode,
+      },
+    );
+    return true;
+  }
+
+  Future<bool> resetForgotPin({
+    required String sessionId,
+    required String newPin,
+  }) async {
+    final devId = await secureStorage.getDeviceID();
+    await apiClient.post(
+      ApiEndpoints.forgotPinReset,
+      data: {
+        'session_id': sessionId,
+        'new_pin': newPin,
+        'device_id': devId,
+      },
+    );
     return true;
   }
 

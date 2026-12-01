@@ -72,6 +72,9 @@ type AuthService interface {
 	RequestForgotPassword(ctx context.Context, req domain.ForgotPasswordRequest, client ClientInfo) (*domain.ActivateVerifyResponse, error)
 	VerifyForgotPasswordOTP(ctx context.Context, req domain.ForgotPasswordVerifyOTPRequest, client ClientInfo) error
 	ResetForgotPassword(ctx context.Context, req domain.ForgotPasswordResetRequest, client ClientInfo) error
+	RequestForgotPIN(ctx context.Context, req domain.ForgotPasswordRequest, client ClientInfo) (*domain.ActivateVerifyResponse, error)
+	VerifyForgotPINOTP(ctx context.Context, req domain.ForgotPasswordVerifyOTPRequest, client ClientInfo) error
+	ResetForgotPIN(ctx context.Context, req domain.ForgotPINResetRequest, client ClientInfo) error
 	ChangePassword(ctx context.Context, userID string, req domain.ChangePasswordRequest, client ClientInfo) error
 	ChangePIN(ctx context.Context, userID string, req domain.ChangePINRequest, client ClientInfo) error
 	RevealProfile(ctx context.Context, userID, pin string, client ClientInfo) (*domain.CBSNasabahData, error)
@@ -917,6 +920,25 @@ func (s *authService) CompleteActivation(ctx context.Context, req domain.Activat
 		}
 		pwHash = existingUser.PasswordHash
 		pinHash = existingUser.PINHash
+		newPIN := strings.TrimSpace(req.NewPIN)
+		if pin != "" {
+			if !security.CheckPIN(existingUser.PINHash, pin) {
+				audit.Record(ctx, s.repo.DB(), "NASABAH", existingUser.ID, existingUser.FullName, "REACTIVATION_WRONG_PIN", maskPhoneNumber(sess.PhoneNumber), "WARNING", deviceID, "PIN transaksi lama tidak sesuai saat re-aktivasi perangkat")
+				return nil, errors.New("PIN transaksi lama tidak sesuai. Gunakan menu Lupa PIN jika Anda lupa")
+			}
+			if newPIN != "" {
+				if err := security.ValidateNewPIN(newPIN); err != nil {
+					return nil, err
+				}
+				hashedNewPIN, err := security.HashPIN(newPIN)
+				if err != nil {
+					return nil, err
+				}
+				pinHash = hashedNewPIN
+			}
+		} else if newPIN != "" {
+			return nil, errors.New("masukkan PIN transaksi lama terlebih dahulu sebelum membuat PIN baru")
+		}
 		username = strings.TrimSpace(existingUser.Username)
 	} else {
 		if err := security.ValidateNewPassword(req.Password); err != nil {
@@ -1075,7 +1097,7 @@ func (s *authService) CompleteActivation(ctx context.Context, req domain.Activat
 	return resp, nil
 }
 
-func (s *authService) RequestForgotPassword(ctx context.Context, req domain.ForgotPasswordRequest, client ClientInfo) (*domain.ActivateVerifyResponse, error) {
+func (s *authService) requestAccountOTP(ctx context.Context, req domain.ForgotPasswordRequest, client ClientInfo, purpose, otpTitle, auditAction, auditDetail string) (*domain.ActivateVerifyResponse, error) {
 	deviceID, err := validDevice(firstNonEmpty(client.DeviceID, req.DeviceID))
 	if err != nil {
 		return nil, err
@@ -1091,30 +1113,72 @@ func (s *authService) RequestForgotPassword(ctx context.Context, req domain.Forg
 		if genErr != nil {
 			return nil, ErrServiceUnavailable
 		}
-		sid, cErr := s.otpStore.Create(ctx, otp.Session{Purpose: otp.PurposeForgotPassword, PhoneNumber: normPhone, DeviceID: deviceID}, decoy)
+		sid, cErr := s.otpStore.Create(ctx, otp.Session{Purpose: purpose, PhoneNumber: normPhone, DeviceID: deviceID}, decoy)
 		if cErr != nil {
 			return nil, ErrServiceUnavailable
 		}
 		return &domain.ActivateVerifyResponse{SessionID: sid, MaskedPhone: maskPhoneNumber(normPhone)}, nil
 	}
 
-	code, err := otp.Send(ctx, s.repo.DB(), normPhone, user.FullName, "Reset Password M-Banking")
+	code, err := otp.Send(ctx, s.repo.DB(), normPhone, user.FullName, otpTitle)
 	if err != nil {
 		return nil, err
 	}
 	sid, err := s.otpStore.Create(ctx, otp.Session{
-		Purpose: otp.PurposeForgotPassword, UserID: user.ID, PhoneNumber: normPhone, FullName: user.FullName, DeviceID: deviceID,
+		Purpose: purpose, UserID: user.ID, PhoneNumber: normPhone, FullName: user.FullName, DeviceID: deviceID,
 	}, code)
 	if err != nil {
 		return nil, ErrServiceUnavailable
 	}
-	audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "FORGOT_PASSWORD_OTP_SENT", maskPhoneNumber(normPhone), "WARNING", deviceID, "Permintaan kode OTP untuk Lupa Password")
+	audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, auditAction, maskPhoneNumber(normPhone), "WARNING", deviceID, auditDetail)
 	return &domain.ActivateVerifyResponse{SessionID: sid, MaskedPhone: maskPhoneNumber(normPhone)}, nil
+}
+
+func (s *authService) RequestForgotPassword(ctx context.Context, req domain.ForgotPasswordRequest, client ClientInfo) (*domain.ActivateVerifyResponse, error) {
+	return s.requestAccountOTP(ctx, req, client, otp.PurposeForgotPassword, "Reset Password M-Banking", "FORGOT_PASSWORD_OTP_SENT", "Permintaan kode OTP untuk Lupa Password")
 }
 
 func (s *authService) VerifyForgotPasswordOTP(ctx context.Context, req domain.ForgotPasswordVerifyOTPRequest, client ClientInfo) error {
 	_, err := s.otpStore.Verify(ctx, req.SessionID, otp.PurposeForgotPassword, client.DeviceID, req.OTPCode)
 	return err
+}
+
+func (s *authService) RequestForgotPIN(ctx context.Context, req domain.ForgotPasswordRequest, client ClientInfo) (*domain.ActivateVerifyResponse, error) {
+	return s.requestAccountOTP(ctx, req, client, otp.PurposeForgotPIN, "Reset PIN Transaksi M-Banking", "FORGOT_PIN_OTP_SENT", "Permintaan kode OTP untuk Lupa PIN")
+}
+
+func (s *authService) VerifyForgotPINOTP(ctx context.Context, req domain.ForgotPasswordVerifyOTPRequest, client ClientInfo) error {
+	_, err := s.otpStore.Verify(ctx, req.SessionID, otp.PurposeForgotPIN, client.DeviceID, req.OTPCode)
+	return err
+}
+
+func (s *authService) ResetForgotPIN(ctx context.Context, req domain.ForgotPINResetRequest, client ClientInfo) error {
+	deviceID, err := validDevice(firstNonEmpty(client.DeviceID, req.DeviceID))
+	if err != nil {
+		return err
+	}
+	newPIN := strings.TrimSpace(req.NewPIN)
+	if err := security.ValidateNewPIN(newPIN); err != nil {
+		return err
+	}
+	sess, err := s.otpStore.Consume(ctx, req.SessionID, otp.PurposeForgotPIN, deviceID)
+	if err != nil {
+		return err
+	}
+	if sess.UserID == "" {
+		return ErrSessionNotFound
+	}
+	pinHash, err := security.HashPIN(newPIN)
+	if err != nil {
+		return err
+	}
+	if err := s.repo.UpdateOnlyPINHash(ctx, sess.UserID, pinHash); err != nil {
+		return ErrServiceUnavailable
+	}
+	audit.Record(ctx, s.repo.DB(), "NASABAH", sess.UserID, sess.FullName, "RESET_PIN_SUCCESS", maskPhoneNumber(sess.PhoneNumber), "SUCCESS", deviceID, "PIN transaksi di-reset melalui verifikasi OTP")
+	notification.CreateAndPush(ctx, s.repo.DB(), sess.UserID, "PIN Transaksi Berhasil Diperbarui",
+		"PIN transaksi Bank DMB Anda baru saja diperbarui melalui verifikasi OTP. Jika Anda tidak merasa melakukan perubahan ini, segera hubungi CS Bank DMB.", "SECURITY")
+	return nil
 }
 
 func (s *authService) ResetForgotPassword(ctx context.Context, req domain.ForgotPasswordResetRequest, client ClientInfo) error {

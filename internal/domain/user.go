@@ -123,6 +123,7 @@ type ActivateSetupRequest struct {
 	Username          string `json:"username"`
 	Password          string `json:"password" binding:"required"`
 	PIN               string `json:"pin"`
+	NewPIN            string `json:"new_pin"`
 	IsReactivation    bool   `json:"is_reactivation"`
 	DeviceID          string `json:"device_id"`
 	TermsAcceptanceID string `json:"terms_acceptance_id"`
@@ -212,6 +213,12 @@ type ForgotPasswordResetRequest struct {
 	SessionID   string `json:"session_id" binding:"required"`
 	NewPassword string `json:"new_password" binding:"required"`
 	DeviceID    string `json:"device_id"`
+}
+
+type ForgotPINResetRequest struct {
+	SessionID string `json:"session_id" binding:"required"`
+	NewPIN    string `json:"new_pin" binding:"required"`
+	DeviceID  string `json:"device_id"`
 }
 
 type ChangePasswordRequest struct {

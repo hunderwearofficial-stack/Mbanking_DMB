@@ -207,6 +207,9 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 			authGroup.POST("/forgot-password/request", otpRL(5, 600, "fp_ip", middleware.ByIP), otpRL(3, 900, "fp_phone", byIdentity), authHandler.RequestForgotPassword)
 			authGroup.POST("/forgot-password/otp", otpRL(10, 60, "otp_ip", middleware.ByIP), otpRL(5, 600, "otp_session", bySession), authHandler.VerifyForgotPasswordOTP)
 			authGroup.POST("/forgot-password/reset", rl(10, 60, "setup_ip", middleware.ByIP), authHandler.ResetForgotPassword)
+			authGroup.POST("/forgot-pin/request", otpRL(5, 600, "fpin_ip", middleware.ByIP), otpRL(3, 900, "fpin_phone", byIdentity), authHandler.RequestForgotPIN)
+			authGroup.POST("/forgot-pin/otp", otpRL(10, 60, "otp_ip", middleware.ByIP), otpRL(5, 600, "otp_session", bySession), authHandler.VerifyForgotPINOTP)
+			authGroup.POST("/forgot-pin/reset", rl(10, 60, "setup_ip", middleware.ByIP), authHandler.ResetForgotPIN)
 		}
 
 		stunURLs := cfg.STUNURLs

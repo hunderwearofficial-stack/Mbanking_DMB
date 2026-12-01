@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -11,6 +12,7 @@ import '../../widgets/auth_ui_kit.dart';
 import '../home/home_screen.dart';
 import 'activation_flow_data.dart';
 import 'forgot_password_screen.dart';
+import 'forgot_pin_screen.dart';
 import 'terms_conditions_screen.dart';
 
 /// Page 6 of 6 (Re-aktivasi perangkat): Verifikasi kata sandi lama tanpa ubah sandi & PIN.
@@ -24,20 +26,46 @@ class ActivationReactivatePasswordPage extends StatefulWidget {
 
 class _ActivationReactivatePasswordPageState extends State<ActivationReactivatePasswordPage> {
   final _passwordController = TextEditingController();
+  final _oldPinController = TextEditingController();
+  final _newPinController = TextEditingController();
+  final _confirmPinController = TextEditingController();
   bool _obscure = true;
+  bool _obscureOldPin = true;
+  bool _changePin = false;
   bool _isLoading = false;
 
   @override
   void dispose() {
     _passwordController.dispose();
+    _oldPinController.dispose();
+    _newPinController.dispose();
+    _confirmPinController.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     final p = _passwordController.text.trim();
+    final oldPin = _oldPinController.text.trim();
+    final newPin = _changePin ? _newPinController.text.trim() : '';
+    final confirmPin = _changePin ? _confirmPinController.text.trim() : '';
+
     if (p.isEmpty) {
       AppToast.showError(context, 'Kata sandi wajib diisi', title: 'Validasi Sandi');
       return;
+    }
+    if (oldPin.length != 6) {
+      AppToast.showError(context, 'PIN transaksi lama harus 6 digit angka', title: 'Validasi PIN');
+      return;
+    }
+    if (_changePin) {
+      if (newPin.length != 6) {
+        AppToast.showError(context, 'PIN transaksi baru harus 6 digit angka', title: 'Validasi PIN');
+        return;
+      }
+      if (newPin != confirmPin) {
+        AppToast.showError(context, 'Konfirmasi PIN baru tidak cocok', title: 'Validasi PIN');
+        return;
+      }
     }
 
     if (!TermsConsentStore.instance.hasAccepted) {
@@ -57,7 +85,8 @@ class _ActivationReactivatePasswordPageState extends State<ActivationReactivateP
             sessionId: widget.flow.sessionId,
             username: '',
             password: p,
-            pin: '',
+            pin: oldPin,
+            newPin: newPin,
             isReactivation: true,
           );
       if (!mounted) return;
@@ -175,26 +204,135 @@ class _ActivationReactivatePasswordPageState extends State<ActivationReactivateP
               ),
             ),
           ),
-          const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: _isLoading
-                  ? null
-                  : () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const ForgotPasswordScreen()),
-                      );
-                    },
-              child: const Text(
-                'Lupa Kata Sandi?',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AuthUiTokens.deepCobalt,
+          const SizedBox(height: 16),
+          const Text('PIN Transaksi Lama (6 Digit)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _oldPinController,
+            obscureText: _obscureOldPin,
+            maxLength: 6,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: InputDecoration(
+              counterText: '',
+              hintText: 'Masukkan 6 digit PIN lama',
+              filled: true,
+              fillColor: const Color(0xFFF8FAFC),
+              prefixIcon: const Icon(Icons.pin_outlined, color: AuthUiTokens.deepCobalt),
+              suffixIcon: IconButton(
+                icon: Icon(_obscureOldPin ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                onPressed: () => setState(() => _obscureOldPin = !_obscureOldPin),
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(18),
+                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(18),
+                borderSide: const BorderSide(color: AuthUiTokens.royalBlue, width: 1.8),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            value: _changePin,
+            onChanged: _isLoading ? null : (v) => setState(() => _changePin = v),
+            activeColor: AuthUiTokens.deepCobalt,
+            title: const Text(
+              'Sekaligus buat PIN baru?',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AuthUiTokens.titleDark),
+            ),
+            subtitle: const Text(
+              'Opsional: ubah PIN transaksi setelah PIN lama terverifikasi.',
+              style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+            ),
+          ),
+          if (_changePin) ...[
+            const SizedBox(height: 8),
+            const Text('PIN Transaksi Baru (6 Digit)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _newPinController,
+              obscureText: true,
+              maxLength: 6,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: InputDecoration(
+                counterText: '',
+                hintText: 'Masukkan 6 digit PIN baru',
+                filled: true,
+                fillColor: const Color(0xFFF8FAFC),
+                prefixIcon: const Icon(Icons.fiber_pin_outlined, color: AuthUiTokens.deepCobalt),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
                 ),
               ),
             ),
+            const SizedBox(height: 12),
+            const Text('Konfirmasi PIN Baru', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _confirmPinController,
+              obscureText: true,
+              maxLength: 6,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: InputDecoration(
+                counterText: '',
+                hintText: 'Ulangi 6 digit PIN baru',
+                filled: true,
+                fillColor: const Color(0xFFF8FAFC),
+                prefixIcon: const Icon(Icons.check_circle_outline_rounded, color: AuthUiTokens.deepCobalt),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              TextButton(
+                onPressed: _isLoading
+                    ? null
+                    : () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ForgotPinScreen(initialPhone: widget.flow.phoneNumber),
+                          ),
+                        );
+                      },
+                child: const Text(
+                  'Lupa PIN?',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AuthUiTokens.deepCobalt,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: _isLoading
+                    ? null
+                    : () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const ForgotPasswordScreen()),
+                        );
+                      },
+                child: const Text(
+                  'Lupa Kata Sandi?',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AuthUiTokens.deepCobalt,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),

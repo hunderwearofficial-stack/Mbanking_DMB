@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../screens/auth/forgot_pin_screen.dart';
 import 'auth_ui_kit.dart';
 
 /// Prompts the customer for their 6-digit transaction PIN and returns it (null when
@@ -146,7 +147,23 @@ class _TransactionPinDialogBodyState extends State<_TransactionPinDialogBody> {
                 ),
               ),
             ],
-            const SizedBox(height: 20),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: _verifying
+                    ? null
+                    : () {
+                        final nav = Navigator.of(context);
+                        nav.pop();
+                        nav.push(MaterialPageRoute(builder: (_) => const ForgotPinScreen()));
+                      },
+                child: const Text(
+                  'Lupa PIN?',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.primaryNavy),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(

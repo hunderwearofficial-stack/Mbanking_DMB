@@ -24,6 +24,9 @@ class ApiEndpoints {
   static const String forgotPasswordRequest = '/api/v1/auth/forgot-password/request';
   static const String forgotPasswordOtp = '/api/v1/auth/forgot-password/otp';
   static const String forgotPasswordReset = '/api/v1/auth/forgot-password/reset';
+  static const String forgotPinRequest = '/api/v1/auth/forgot-pin/request';
+  static const String forgotPinOtp = '/api/v1/auth/forgot-pin/otp';
+  static const String forgotPinReset = '/api/v1/auth/forgot-pin/reset';
   static const String changePassword = '/api/v1/auth/change-password';
   static const String changePin = '/api/v1/auth/change-pin';
   static const String applications = '/api/v1/applications';
