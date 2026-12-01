@@ -302,7 +302,7 @@ class _ActivationReactivatePasswordPageState extends State<ActivationReactivateP
                     : () {
                         Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => ForgotPinScreen(initialPhone: widget.flow.phoneNumber),
+                            builder: (_) => ForgotPinScreen(initialPhone: widget.flow.phone),
                           ),
                         );
                       },
