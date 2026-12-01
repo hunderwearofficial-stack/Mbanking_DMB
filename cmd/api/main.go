@@ -47,7 +47,7 @@ func main() {
 	}
 	log := logger.InitLogger(cfg.AppEnv)
 	otp.Configure(cfg.IsProductionLike())
-	otp.ConfigureSandbox(cfg.AppEnv == "local")
+	otp.ConfigureSandbox(cfg.AppEnv == "local" || cfg.AppEnv == "development")
 	otp.SetPolicy(time.Duration(cfg.OTPTTLMinutes)*time.Minute, cfg.OTPMaxAttempts)
 	otp.ConfigureGateway(cfg.OTPGatewayHostAllowed)
 	log.Info("Memulai Mobile Banking BPR Middleware Backend", map[string]interface{}{
