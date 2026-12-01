@@ -228,17 +228,15 @@ class _DepositApplicationBottomSheetState extends State<DepositApplicationBottom
       return;
     }
 
-    final pin = await showTransactionPinDialog(context);
-    if (pin == null || !mounted) return;
-
+    final repo = context.read<AccountRepository>();
     setState(() {
       _isSubmitting = true;
       _errorMessage = null;
     });
 
-    try {
-      final repo = context.read<AccountRepository>();
-      await repo.submitProductApplication(
+    final pin = await showTransactionPinDialog(
+      context,
+      onSubmit: (pin) => repo.submitProductApplication(
         productType: 'DEPOSITO',
         productName: _selectedProduct.name,
         amount: Money.rupiah(_nominal),
@@ -247,24 +245,15 @@ class _DepositApplicationBottomSheetState extends State<DepositApplicationBottom
         interestRate: '${_selectedProduct.ratePercent.toStringAsFixed(2)}% p.a. (estimasi)',
         estimatedReturn: Money.rupiah(_netReturn),
         purposeOrSource: '',
-      );
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+    if (pin == null) return;
 
-      if (!mounted) return;
-      Navigator.of(context).pop();
-
-      _showSuccessDialog(context);
-      widget.onSuccess?.call();
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _errorMessage = ApiException.humanize(
-            e,
-            fallback: 'Pengajuan deposito belum dapat dikirim. Silakan coba kembali.',
-          );
-          _isSubmitting = false;
-        });
-      }
-    }
+    Navigator.of(context).pop();
+    _showSuccessDialog(context);
+    widget.onSuccess?.call();
   }
 
   void _showSuccessDialog(BuildContext parentContext) {

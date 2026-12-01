@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/constants/app_colors.dart';
@@ -83,6 +85,18 @@ class _ValidationStyle {
 class AppToast {
   AppToast._();
 
+  static OverlayEntry? _activeEntry;
+  static Timer? _dismissTimer;
+
+  static void dismiss() {
+    _dismissTimer?.cancel();
+    _dismissTimer = null;
+    try {
+      _activeEntry?.remove();
+    } catch (_) {}
+    _activeEntry = null;
+  }
+
   static void show(
     BuildContext context, {
     required String message,
@@ -98,6 +112,40 @@ class AppToast {
         HapticFeedback.lightImpact();
       }
     } catch (_) {}
+
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay != null) {
+      dismiss();
+
+      late OverlayEntry entry;
+      entry = OverlayEntry(
+        builder: (ctx) => _OverlayToastBanner(
+          message: message,
+          title: title,
+          type: type,
+          onClose: () {
+            if (_activeEntry == entry) {
+              dismiss();
+            } else {
+              try {
+                entry.remove();
+              } catch (_) {}
+            }
+            onDismiss?.call();
+          },
+        ),
+      );
+
+      _activeEntry = entry;
+      overlay.insert(entry);
+      _dismissTimer = Timer(duration, () {
+        if (_activeEntry == entry) {
+          dismiss();
+          onDismiss?.call();
+        }
+      });
+      return;
+    }
 
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
@@ -327,6 +375,86 @@ class AppToastCard extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OverlayToastBanner extends StatefulWidget {
+  final String message;
+  final String? title;
+  final ValidationType type;
+  final VoidCallback onClose;
+
+  const _OverlayToastBanner({
+    required this.message,
+    required this.title,
+    required this.type,
+    required this.onClose,
+  });
+
+  @override
+  State<_OverlayToastBanner> createState() => _OverlayToastBannerState();
+}
+
+class _OverlayToastBannerState extends State<_OverlayToastBanner>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  late final Animation<Offset> _slide;
+  late final Animation<double> _fade;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 220),
+    );
+    _slide = Tween<Offset>(
+      begin: const Offset(0, -0.35),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
+    _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
+    _ctrl.forward();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: SlideTransition(
+            position: _slide,
+            child: FadeTransition(
+              opacity: _fade,
+              child: Material(
+                color: Colors.transparent,
+                child: Dismissible(
+                  key: UniqueKey(),
+                  direction: DismissDirection.up,
+                  onDismissed: (_) => widget.onClose(),
+                  child: AppToastCard(
+                    message: widget.message,
+                    title: widget.title,
+                    type: widget.type,
+                    onClose: widget.onClose,
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),

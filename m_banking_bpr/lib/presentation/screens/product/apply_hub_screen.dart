@@ -295,37 +295,32 @@ class _SavingsApplicationScreenState extends State<SavingsApplicationScreen> {
       AppToast.showError(context, 'Setoran awal minimal Rp 50.000');
       return;
     }
-    final pin = await showTransactionPinDialog(context);
-    if (pin == null || !mounted) return;
+    final repo = context.read<AccountRepository>();
     setState(() => _isSubmitting = true);
-    try {
-      await context.read<AccountRepository>().submitProductApplication(
-            productType: 'TABUNGAN',
-            productName: _selectedProduct,
-            amount: Money.rupiah(amountVal),
-            tenorMonths: 1,
-            pin: pin,
-            interestRate: '-',
-            purposeOrSource: _purposeCtrl.text.trim().isEmpty
-                ? 'Pembukaan Tabungan Baru'
-                : _purposeCtrl.text.trim(),
-          );
-      if (!mounted) return;
-      setState(() => _isSubmitting = false);
-      AppToast.showSuccess(
-        context,
-        'Pengajuan pembukaan tabungan berhasil dikirim.',
-        title: 'Pengajuan Terkirim',
-      );
-      Navigator.of(context).pop(true);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _isSubmitting = false);
-      AppToast.showError(
-        context,
-        ApiException.humanize(e, fallback: 'Gagal mengirim pengajuan tabungan.'),
-      );
-    }
+    final pin = await showTransactionPinDialog(
+      context,
+      onSubmit: (pin) => repo.submitProductApplication(
+        productType: 'TABUNGAN',
+        productName: _selectedProduct,
+        amount: Money.rupiah(amountVal),
+        tenorMonths: 1,
+        pin: pin,
+        interestRate: '-',
+        purposeOrSource: _purposeCtrl.text.trim().isEmpty
+            ? 'Pembukaan Tabungan Baru'
+            : _purposeCtrl.text.trim(),
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+    if (pin == null) return;
+
+    AppToast.showSuccess(
+      context,
+      'Pengajuan pembukaan tabungan berhasil dikirim.',
+      title: 'Pengajuan Terkirim',
+    );
+    Navigator.of(context).pop(true);
   }
 
   @override

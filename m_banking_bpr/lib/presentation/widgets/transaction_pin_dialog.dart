@@ -3,17 +3,19 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/network/api_exception.dart';
 import '../screens/auth/forgot_pin_screen.dart';
 import 'auth_ui_kit.dart';
 
 /// Prompts the customer for their 6-digit transaction PIN and returns it (null when
-/// cancelled). The PIN is sent WITH the submission and verified by the server on that same
-/// request (audit SEC-03 / SEC-12): a separate "check" call could be skipped by calling the
-/// API directly, and it used to fetch the full unmasked identity data for nothing.
+/// cancelled). When [onSubmit] is provided, the dialog stays open while [onSubmit] runs
+/// and displays any error (such as an invalid PIN) directly inside the dialog so it is
+/// never hidden behind a popup or modal bottom sheet.
 Future<String?> showTransactionPinDialog(
   BuildContext context, {
   String title = 'Verifikasi PIN Transaksi',
   String subtitle = 'Masukkan 6 digit PIN transaksi Anda untuk mengesahkan pengajuan ini.',
+  Future<void> Function(String pin)? onSubmit,
 }) async {
   final result = await showDialog<String>(
     context: context,
@@ -21,6 +23,7 @@ Future<String?> showTransactionPinDialog(
     builder: (dialogCtx) => _TransactionPinDialogBody(
       title: title,
       subtitle: subtitle,
+      onSubmit: onSubmit,
     ),
   );
   return (result != null && result.length == 6) ? result : null;
@@ -29,10 +32,12 @@ Future<String?> showTransactionPinDialog(
 class _TransactionPinDialogBody extends StatefulWidget {
   final String title;
   final String subtitle;
+  final Future<void> Function(String pin)? onSubmit;
 
   const _TransactionPinDialogBody({
     required this.title,
     required this.subtitle,
+    this.onSubmit,
   });
 
   @override
@@ -42,6 +47,7 @@ class _TransactionPinDialogBody extends StatefulWidget {
 class _TransactionPinDialogBodyState extends State<_TransactionPinDialogBody> {
   final _pinCtrl = TextEditingController();
   bool _obscure = true;
+  bool _verifying = false;
   String? _errorMsg;
 
   @override
@@ -51,12 +57,40 @@ class _TransactionPinDialogBodyState extends State<_TransactionPinDialogBody> {
   }
 
   Future<void> _verify() async {
+    if (_verifying) return;
     final pin = _pinCtrl.text.trim();
     if (!RegExp(r'^[0-9]{6}$').hasMatch(pin)) {
       setState(() => _errorMsg = 'PIN transaksi harus tepat 6 digit angka.');
       return;
     }
-    Navigator.of(context).pop(pin);
+
+    if (widget.onSubmit == null) {
+      Navigator.of(context).pop(pin);
+      return;
+    }
+
+    setState(() {
+      _verifying = true;
+      _errorMsg = null;
+    });
+
+    try {
+      await widget.onSubmit!(pin);
+      if (!mounted) return;
+      Navigator.of(context).pop(pin);
+    } catch (e) {
+      try {
+        HapticFeedback.mediumImpact();
+      } catch (_) {}
+      if (!mounted) return;
+      setState(() {
+        _verifying = false;
+        _errorMsg = ApiException.humanize(
+          e,
+          fallback: 'PIN transaksi salah atau pengajuan gagal diproses.',
+        );
+      });
+    }
   }
 
   @override
@@ -104,10 +138,17 @@ class _TransactionPinDialogBodyState extends State<_TransactionPinDialogBody> {
             TextField(
               controller: _pinCtrl,
               autofocus: true,
+              enabled: !_verifying,
               obscureText: _obscure,
               keyboardType: TextInputType.number,
               maxLength: 6,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              onChanged: (_) {
+                if (_errorMsg != null) {
+                  setState(() => _errorMsg = null);
+                }
+              },
+              onSubmitted: (_) => _verify(),
               textAlign: TextAlign.center,
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 22,
@@ -127,23 +168,55 @@ class _TransactionPinDialogBodyState extends State<_TransactionPinDialogBody> {
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
-                  borderSide: const BorderSide(color: AppColors.borderLight),
+                  borderSide: BorderSide(
+                    color: _errorMsg != null ? AppColors.danger : AppColors.borderLight,
+                  ),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(
+                    color: _errorMsg != null ? AppColors.danger : AppColors.borderLight,
+                  ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
-                  borderSide: const BorderSide(color: AppColors.royalBlue, width: 1.6),
+                  borderSide: BorderSide(
+                    color: _errorMsg != null ? AppColors.danger : AppColors.royalBlue,
+                    width: 1.6,
+                  ),
                 ),
               ),
             ),
             if (_errorMsg != null) ...[
               const SizedBox(height: 10),
-              Text(
-                _errorMsg!,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.danger,
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppColors.dangerLight,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.dangerBorder),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 1),
+                      child: Icon(Icons.error_outline_rounded, color: AppColors.danger, size: 16),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _errorMsg!,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF991B1B),
+                          height: 1.35,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -170,7 +243,7 @@ class _TransactionPinDialogBodyState extends State<_TransactionPinDialogBody> {
                   child: SizedBox(
                     height: 46,
                     child: OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(),
+                      onPressed: _verifying ? null : () => Navigator.of(context).pop(),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.textMuted,
                         side: const BorderSide(color: AppColors.borderLight),
@@ -185,14 +258,23 @@ class _TransactionPinDialogBodyState extends State<_TransactionPinDialogBody> {
                   child: SizedBox(
                     height: 46,
                     child: ElevatedButton(
-                      onPressed: _verify,
+                      onPressed: _verifying ? null : _verify,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primaryNavy,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(23)),
                       ),
-                      child: const Text('Lanjutkan', style: TextStyle(fontWeight: FontWeight.w700)),
+                      child: _verifying
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.2,
+                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              ),
+                            )
+                          : const Text('Lanjutkan', style: TextStyle(fontWeight: FontWeight.w700)),
                     ),
                   ),
                 ),

@@ -110,68 +110,56 @@ class _DepositDisbursementScreenState extends State<DepositDisbursementScreen> {
       return;
     }
 
+    final repo = context.read<AccountRepository>();
+    final d = widget.depositDetail;
+    final accNo = (d['nomor_rekening'] ?? d['no_rekening'] ?? '').toString().trim();
+    final bilyet = (d['nomor_bilyet'] ?? '-').toString().trim();
+    final productName =
+        (d['nama_produk'] ?? 'Deposito Berjangka').toString().trim();
+    final tenor = int.tryParse((d['jangka_waktu_bulan'] ?? '1').toString()) ?? 1;
+    final safeTenor = tenor > 0 ? tenor : 1;
+    final nominal = Money.tryParse(d['nominal']) ?? Money.zero();
+    final accrued = Money.tryParse(d['bunga_berjalan']) ?? Money.zero();
+    final rateNum = double.tryParse((d['suku_bunga_tahunan'] ?? '0').toString()) ?? 0;
+    final rateStr = rateNum > 0
+        ? '${rateNum.toStringAsFixed(rateNum.truncateToDouble() == rateNum ? 0 : 2)}% p.a.'
+        : '-';
+    final estimatedMaturity = nominal + accrued;
+
+    final labelProduct = bilyet.isNotEmpty && bilyet != '-'
+        ? '$productName ($accNo • Bilyet $bilyet)'
+        : '$productName ($accNo)';
+    final purpose =
+        'Jenis: $_selectedType | Bank: $_selectedBank | Rek: $targetAcc | Jatuh Tempo: ${_formatDate(d['tanggal_jatuh_tempo'])}';
+
+    setState(() => _isSubmitting = true);
+
     // SEC-03: the disbursement request is confirmed with the PIN, verified by the server.
     final pin = await showTransactionPinDialog(
       context,
       subtitle: 'Masukkan 6 digit PIN transaksi Anda untuk mengesahkan pengajuan pencairan deposito ini.',
+      onSubmit: (pin) => repo.submitProductApplication(
+        productType: 'PENCAIRAN_DEPOSITO',
+        productName: labelProduct,
+        amount: nominal,
+        tenorMonths: safeTenor,
+        pin: pin,
+        accountNumber: accNo,
+        interestRate: rateStr,
+        estimatedReturn: estimatedMaturity,
+        purposeOrSource: purpose,
+      ),
     );
-    if (pin == null || !mounted) return;
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+    if (pin == null) return;
 
-    setState(() => _isSubmitting = true);
-
-    try {
-      final d = widget.depositDetail;
-      final accNo = (d['nomor_rekening'] ?? d['no_rekening'] ?? '').toString().trim();
-      final bilyet = (d['nomor_bilyet'] ?? '-').toString().trim();
-      final productName =
-          (d['nama_produk'] ?? 'Deposito Berjangka').toString().trim();
-      final tenor = int.tryParse((d['jangka_waktu_bulan'] ?? '1').toString()) ?? 1;
-      final safeTenor = tenor > 0 ? tenor : 1;
-      final nominal = Money.tryParse(d['nominal']) ?? Money.zero();
-      final accrued = Money.tryParse(d['bunga_berjalan']) ?? Money.zero();
-      final rateNum = double.tryParse((d['suku_bunga_tahunan'] ?? '0').toString()) ?? 0;
-      final rateStr = rateNum > 0
-          ? '${rateNum.toStringAsFixed(rateNum.truncateToDouble() == rateNum ? 0 : 2)}% p.a.'
-          : '-';
-      final estimatedMaturity = nominal + accrued;
-
-      final labelProduct = bilyet.isNotEmpty && bilyet != '-'
-          ? '$productName ($accNo • Bilyet $bilyet)'
-          : '$productName ($accNo)';
-      final purpose =
-          'Jenis: $_selectedType | Bank: $_selectedBank | Rek: $targetAcc | Jatuh Tempo: ${_formatDate(d['tanggal_jatuh_tempo'])}';
-
-      await context.read<AccountRepository>().submitProductApplication(
-            productType: 'PENCAIRAN_DEPOSITO',
-            productName: labelProduct,
-            amount: nominal,
-            tenorMonths: safeTenor,
-            pin: pin,
-            accountNumber: accNo,
-            interestRate: rateStr,
-            estimatedReturn: estimatedMaturity,
-            purposeOrSource: purpose,
-          );
-
-      if (!mounted) return;
-      setState(() => _isSubmitting = false);
-      AppToast.showSuccess(
-        context,
-        'Pengajuan pencairan deposito berhasil dikirim ke Bank DMB.',
-        title: 'Pengajuan Terkirim',
-      );
-      Navigator.of(context).pop(true);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _isSubmitting = false);
-      AppToast.showError(
-        context,
-        ApiException.humanize(
-          e,
-          fallback: 'Gagal mengirim pengajuan pencairan. Silakan coba kembali.',
-        ),
-      );
-    }
+    AppToast.showSuccess(
+      context,
+      'Pengajuan pencairan deposito berhasil dikirim ke Bank DMB.',
+      title: 'Pengajuan Terkirim',
+    );
+    Navigator.of(context).pop(true);
   }
 
   @override
