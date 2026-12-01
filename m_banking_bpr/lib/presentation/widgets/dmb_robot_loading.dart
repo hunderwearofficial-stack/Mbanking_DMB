@@ -6,13 +6,13 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 
 /// Global Bank DMB loading indicator matching SplashScreen's animated emblem
-/// (cyan-blue ring, white U-arc, bottom arch, and 3 radiating signal arcs).
-/// On light/white backgrounds (`onDark == false`), the emblem sits inside a
-/// Deep Cobalt Navy squircle so the white U-arc and cyan strokes stay crisp.
+/// (cyan-blue ring, U-arc, bottom arch, and 3 radiating signal arcs) without a
+/// background box. Adapts its stroke palette automatically for light (`onDark: false`)
+/// and dark (`onDark: true`) surfaces.
 class DmbRobotLoading extends StatefulWidget {
   const DmbRobotLoading({
     super.key,
-    this.size = 76,
+    this.size = 96,
     this.onDark = false,
   });
 
@@ -71,37 +71,14 @@ class _DmbRobotLoadingState extends State<DmbRobotLoading> with TickerProviderSt
             final scale = 0.96 + 0.04 * math.sin(t * 2 * math.pi);
 
             final emblem = CustomPaint(
-              size: Size.square(widget.onDark ? s : s * 0.72),
-              painter: _DmbSplashLoaderPainter(pulse: t),
-            );
-
-            if (widget.onDark) {
-              return Transform.scale(scale: scale, child: emblem);
-            }
-
-            return Transform.scale(
-              scale: scale,
-              child: Container(
-                width: s,
-                height: s,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFF033172), Color(0xFF0F52BA)],
-                  ),
-                  borderRadius: BorderRadius.circular(s * 0.28),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primaryNavy.withValues(alpha: 0.22),
-                      blurRadius: 18,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Center(child: emblem),
+              size: Size.square(s),
+              painter: _DmbSplashLoaderPainter(
+                pulse: t,
+                onDark: widget.onDark,
               ),
             );
+
+            return Transform.scale(scale: scale, child: emblem);
           },
         ),
       ),
@@ -110,9 +87,13 @@ class _DmbRobotLoadingState extends State<DmbRobotLoading> with TickerProviderSt
 }
 
 class _DmbSplashLoaderPainter extends CustomPainter {
-  const _DmbSplashLoaderPainter({required this.pulse});
+  const _DmbSplashLoaderPainter({
+    required this.pulse,
+    required this.onDark,
+  });
 
   final double pulse;
+  final bool onDark;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -122,35 +103,43 @@ class _DmbSplashLoaderPainter extends CustomPainter {
     canvas.translate(108, 124);
     canvas.rotate(-0.18);
 
+    final accentColors = onDark
+        ? const [Color(0xFF57DDD3), Color(0xFF2EA2CE), Color(0xFF38BDF8)]
+        : const [Color(0xFF0EA5E9), Color(0xFF0284C7), Color(0xFF0F52BA)];
+
+    final signalColors = onDark
+        ? const [Color(0xFF57DDD3), Color(0xFF7DD3FC)]
+        : const [Color(0xFF0EA5E9), Color(0xFF0F52BA)];
+
     final Shader ringShader = ui.Gradient.linear(
       const Offset(-24, -32),
       const Offset(24, 16),
-      const [Color(0xFF57DDD3), Color(0xFF2EA2CE), Color(0xFF38BDF8)],
+      accentColors,
       const [0.0, 0.55, 1.0],
     );
 
     final Shader bottomArchShader = ui.Gradient.linear(
       const Offset(-48, 70),
       const Offset(48, 92),
-      const [Color(0xFF57DDD3), Color(0xFF2EA2CE), Color(0xFF38BDF8)],
+      accentColors,
       const [0.0, 0.5, 1.0],
     );
 
     final Shader signalShader = ui.Gradient.linear(
       const Offset(0, -82),
       const Offset(82, 0),
-      const [Color(0xFF57DDD3), Color(0xFF7DD3FC)],
+      signalColors,
       const [0.0, 1.0],
     );
 
-    // 1. White cradling U-arc (always crisp against the Deep Cobalt Navy container)
+    // 1. Cradling U-arc (white on dark backgrounds, Deep Navy on light backgrounds)
     canvas.drawArc(
       Rect.fromCircle(center: const Offset(0, -4), radius: 46),
       math.pi * 0.04,
       math.pi * 0.92,
       false,
       Paint()
-        ..color = Colors.white
+        ..color = onDark ? Colors.white : AppColors.primaryNavy
         ..style = PaintingStyle.stroke
         ..strokeWidth = 18
         ..strokeCap = StrokeCap.butt,
@@ -209,5 +198,5 @@ class _DmbSplashLoaderPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DmbSplashLoaderPainter oldDelegate) =>
-      oldDelegate.pulse != pulse;
+      oldDelegate.pulse != pulse || oldDelegate.onDark != onDark;
 }

@@ -45,7 +45,7 @@ class AppLoadingOverlay extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const DmbRobotLoading(size: 68),
+                        const DmbRobotLoading(size: 92),
                         const SizedBox(height: 14),
                         Text(
                           message,
