@@ -1,11 +1,6 @@
-/**
- * Syarat & Ketentuan (SK) — manajemen versi, PDF, maker-checker (internal/legaldoc)
- * Dilengkapi Structured Visual Section & Block Builder + Mode JSON Lanjutan,
- * RBAC read-only untuk CS, dan pemilih tanggal berlaku (datetime-local -> RFC3339 +07:00).
- */
 let termsVersions = [];
 let termsEditingId = null;
-let termsEditorMode = 'visual'; // 'visual' | 'json'
+let termsEditorMode = 'visual';
 let termsVisualData = null;
 
 const TERMS_STATUS_LABEL = {
@@ -141,9 +136,6 @@ async function createTermsDraft() {
     'Draf versi baru dibuat dari versi terakhir.');
 }
 
-/**
- * Normalize Content JSON into a rich Visual Builder state and back to canonical legaldoc.Content
- */
 function inferBlockType(block) {
   const items = Array.isArray(block.items) ? block.items : [];
   const txt = (block.text || '').trim();
@@ -263,12 +255,12 @@ async function openTermsEditor(id) {
 function toggleTermsEditorMode(mode) {
   if (mode === termsEditorMode) return;
   if (mode === 'json') {
-    // Sync visual -> JSON textarea
+
     const canonical = serializeVisualToCanonicalContent(termsVisualData);
     document.getElementById('termsContentJson').value = JSON.stringify(canonical, null, 2);
     termsEditorMode = 'json';
   } else {
-    // Sync JSON textarea -> visual
+
     try {
       const parsed = JSON.parse(document.getElementById('termsContentJson').value);
       termsVisualData = normalizeVisualContent(parsed);
@@ -644,9 +636,6 @@ async function uploadTermsPdf(id, input) {
   }
 }
 
-/**
- * Downloads a PDF fetched with the officer token (the token is never put in a URL).
- */
 async function openTermsPdf(id, type) {
   try {
     const kind = type === 'draft' ? 'draft' : 'final';

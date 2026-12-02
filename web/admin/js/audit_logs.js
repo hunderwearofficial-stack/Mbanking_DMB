@@ -1,10 +1,3 @@
-/**
- * Audit Trail & Log Keamanan Sistem (Kepatuhan POJK MRTI)
- * Mendukung filter Actor Type (ALL, NASABAH, ADMIN, SYSTEM), pencarian kata kunci,
- * rentang tanggal (Dari & Sampai Tanggal), keyset pagination (before_seq),
- * kolom No. Urut (#seq), IP & Perangkat, Detail Perubahan, Hash Integritas SHA-256, dan Export CSV.
- */
-
 let cachedAuditLogs = [];
 let auditHasMore = false;
 let auditLastSeq = 0;
@@ -58,7 +51,6 @@ async function loadAuditLogs(append = false) {
     if (ok && Array.isArray(json.data)) {
       let rows = json.data;
 
-      // Client-side fallback filtering in case backend ignores search/from/to
       if (search) {
         const q = search.toLowerCase();
         rows = rows.filter(l =>
@@ -94,7 +86,6 @@ async function loadAuditLogs(append = false) {
         cachedAuditLogs = rows;
       }
 
-      // Compute lowest seq for keyset pagination
       if (json.data.length > 0) {
         const seqs = json.data.map(x => Number(x.seq) || 0).filter(n => n > 0);
         if (seqs.length > 0) {

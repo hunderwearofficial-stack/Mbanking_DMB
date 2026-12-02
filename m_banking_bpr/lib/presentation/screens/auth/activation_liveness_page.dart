@@ -9,7 +9,6 @@ import 'activation_password_page.dart';
 import 'activation_reactivate_password_page.dart';
 import 'widgets/liveness_selfie_step.dart';
 
-/// Page 5 of 7: Selfie Liveness Wajah.
 class ActivationLivenessPage extends StatefulWidget {
   const ActivationLivenessPage({super.key, required this.flow});
   final ActivationFlowData flow;

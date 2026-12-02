@@ -20,7 +20,6 @@ class _ChatMessage {
   });
 }
 
-/// Chatbot Interaktif DMB Assistant (Pak Franky #9).
 class ChatbotScreen extends StatefulWidget {
   const ChatbotScreen({super.key});
 

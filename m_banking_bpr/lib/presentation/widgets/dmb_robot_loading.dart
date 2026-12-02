@@ -5,10 +5,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 
-/// Global Bank DMB loading indicator matching SplashScreen's animated emblem
-/// (cyan-blue ring, U-arc, bottom arch, and 3 radiating signal arcs) without a
-/// background box. Adapts its stroke palette automatically for light (`onDark: false`)
-/// and dark (`onDark: true`) surfaces.
 class DmbRobotLoading extends StatefulWidget {
   const DmbRobotLoading({
     super.key,
@@ -132,7 +128,6 @@ class _DmbSplashLoaderPainter extends CustomPainter {
       const [0.0, 1.0],
     );
 
-    // 1. Cradling U-arc (white on dark backgrounds, Deep Navy on light backgrounds)
     canvas.drawArc(
       Rect.fromCircle(center: const Offset(0, -4), radius: 46),
       math.pi * 0.04,
@@ -145,7 +140,6 @@ class _DmbSplashLoaderPainter extends CustomPainter {
         ..strokeCap = StrokeCap.butt,
     );
 
-    // 2. Cyan-blue downward arch below U-arc
     canvas.drawArc(
       Rect.fromCircle(center: const Offset(0, 108), radius: 46),
       -math.pi * 0.92,
@@ -158,7 +152,6 @@ class _DmbSplashLoaderPainter extends CustomPainter {
         ..strokeCap = StrokeCap.butt,
     );
 
-    // 3. Center ring
     canvas.drawCircle(
       const Offset(0, -8),
       19,
@@ -168,7 +161,6 @@ class _DmbSplashLoaderPainter extends CustomPainter {
         ..strokeWidth = 13,
     );
 
-    // 4. 3 Wi-Fi signal arcs pulsing sequentially 1 -> 2 -> 3
     canvas.save();
     canvas.translate(6, -12);
     const arcs = [

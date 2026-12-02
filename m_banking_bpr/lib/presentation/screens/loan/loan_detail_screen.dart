@@ -132,7 +132,7 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-            // Summary Navy Panel (seragam dengan Rekening Utama)
+
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(

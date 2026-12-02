@@ -1,18 +1,3 @@
-/**
- * CSP-compatible event wiring for the backoffice (audit: script-src without 'unsafe-inline').
- *
- * Markup declares handlers as data attributes instead of inline JavaScript:
- *   <button data-click="loadApprovals">            → loadApprovals()
- *   <button data-click="decideApproval"
- *           data-click-args="[&quot;id-1&quot;, true]"> → decideApproval("id-1", true)
- *
- * Supported events: click, change, input, submit, keyup, error. Arguments are a JSON array;
- * the tokens "$el", "$event", "$value", "$checked" and "$files" stand for the element, the
- * event, element.value, element.checked and element.files. Only named global functions are
- * called: nothing is evaluated, so no inline script or eval needs to be allowed.
- *
- * This file is loaded first (in <head>) so image error events are caught from the start.
- */
 (function () {
   'use strict';
 
@@ -63,8 +48,7 @@
     var selector = '[data-' + type + ']';
     document.addEventListener(type, function (ev) {
       var node = ev.target instanceof Element ? ev.target : null;
-      // Same order as inline handlers: innermost element first, then its ancestors, until a
-      // handler stops propagation.
+
       var el = node ? node.closest(selector) : null;
       while (el) {
         if (type === 'click' && el.tagName === 'A' && el.getAttribute('href') === '#') {
@@ -77,13 +61,10 @@
     });
   });
 
-  // error does not bubble: listen in the capture phase.
   document.addEventListener('error', function (ev) {
     var el = ev.target;
     if (el && el.nodeType === 1 && el.hasAttribute('data-error')) invoke(el, 'error', ev);
   }, true);
-
-  // ---- small named helpers replacing former inline statements -------------------------
 
   window.dmbHideAndReveal = function (el, revealId) {
     el.classList.add('hidden');
@@ -151,15 +132,13 @@
     if (obj != null) obj[path[path.length - 1]] = value;
   }
 
-  // termsVisualData is a top-level `let` in legal_terms.js: reachable by name from this
-  // script (shared global lexical scope), not as window.termsVisualData.
   window.dmbSetTermsValue = function (value) {
-    // eslint-disable-next-line no-undef
+
     setPath(termsVisualData, Array.prototype.slice.call(arguments, 1), value);
   };
 
   window.dmbSetTermsLines = function (value) {
-    // eslint-disable-next-line no-undef
+
     setPath(termsVisualData, Array.prototype.slice.call(arguments, 1), String(value).split('\n'));
   };
 })();

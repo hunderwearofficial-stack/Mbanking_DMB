@@ -7,10 +7,6 @@ import '../../core/network/api_exception.dart';
 import '../screens/auth/forgot_pin_screen.dart';
 import 'auth_ui_kit.dart';
 
-/// Prompts the customer for their 6-digit transaction PIN and returns it (null when
-/// cancelled). When [onSubmit] is provided, the dialog stays open while [onSubmit] runs
-/// and displays any error (such as an invalid PIN) directly inside the dialog so it is
-/// never hidden behind a popup or modal bottom sheet.
 Future<String?> showTransactionPinDialog(
   BuildContext context, {
   String title = 'Verifikasi PIN Transaksi',

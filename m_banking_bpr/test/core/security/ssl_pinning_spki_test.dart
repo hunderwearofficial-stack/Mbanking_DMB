@@ -4,9 +4,6 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:m_banking_bpr/core/security/ssl_pinning_service.dart';
 
-// Throwaway self-signed certificate (CN=pin-test.invalid, private key discarded). The
-// expected hashes were computed independently with OpenSSL:
-//   openssl x509 -pubkey -noout | openssl pkey -pubin -outform DER | openssl dgst -sha256
 const _certB64 =
     'MIIBijCCATGgAwIBAgIUelqHf1Ral2bm0Eg3uOW8emaU15kwCgYIKoZIzj0EAwIwGzEZMBcGA1UEAwwQcGluLXRlc3QuaW52YWxpZDAeFw0yNjExMjAwNjU2NDBaFw0yNjExMjEwNjU2NDBaMBsxGTAXBgNVBAMMEHBpbi10ZXN0LmludmFsaWQwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAATIKSKKH36ItsddQi+g8e0iwBvwiC3/dimjeVdT2gecuoTo3yXz2BSkabt3LcjhmjwnGpg/HnMcEkU5INxClTe3o1MwUTAdBgNVHQ4EFgQU6yZAbR04qjWD+cGzj17Vm6scfy4wHwYDVR0jBBgwFoAU6yZAbR04qjWD+cGzj17Vm6scfy4wDwYDVR0TAQH/BAUwAwEB/zAKBggqhkjOPQQDAgNHADBEAiEA+QQTKUwXcWvgNotOXL50jvCJ+y6PwnjKfI5UrpPBMIwCHzDs+MIGAxNG+alycS2NT0MUP2LCgWRnPhudHlCLt6E=';
 const _spkiSha256 = '14e2500d68167a8b6ad1442f9c96529ccbd07fdc8b0328df969f0b9d91e2a3e3';

@@ -217,7 +217,6 @@ async function resolveHelpdeskInquiry(id, silent = false) {
   } catch (_) {}
 }
 
-// ==================== EXCEL / CSV FAQ IMPORT ====================
 let pendingFaqImportItems = [];
 
 function downloadFaqExcelTemplate() {
@@ -376,7 +375,7 @@ function parseCsvRows(text) {
     } else {
       if (ch === '"') { inQuotes = true; }
       else if (ch === delim) { row.push(cell); cell = ''; }
-      else if (ch === '\r') { /* skip */ }
+      else if (ch === '\r') {  }
       else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
       else { cell += ch; }
     }
@@ -388,7 +387,7 @@ function parseCsvRows(text) {
 async function parseXlsxFirstSheet(arrayBuffer) {
   const bytes = new Uint8Array(arrayBuffer);
   const view = new DataView(arrayBuffer);
-  // Locate End of Central Directory (0x06054b50)
+
   let eocd = -1;
   for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
     if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }

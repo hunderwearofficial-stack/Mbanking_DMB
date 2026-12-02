@@ -9,8 +9,6 @@ import '../../loan/loan_screen.dart';
 import '../../product/application_status_screen.dart';
 import '../../product/product_catalog_screen.dart';
 
-/// 4-column clean banking quick menu grid with duotone fintech icons
-/// matching Bank DMB brand palette.
 enum _DmbMenuIconType {
   balance,
   deposit,
@@ -204,7 +202,7 @@ class _DuotoneMenuIconPainter extends CustomPainter {
 
     switch (type) {
       case _DmbMenuIconType.balance:
-        // Document sheet with folded corner (like Informasi Saldo in reference)
+
         final doc = RRect.fromRectAndRadius(
           Rect.fromLTWH(w * 0.20, h * 0.12, w * 0.60, h * 0.76),
           const Radius.circular(3.5),
@@ -217,26 +215,26 @@ class _DuotoneMenuIconPainter extends CustomPainter {
         break;
 
       case _DmbMenuIconType.deposit:
-        // Piggy bank + coin (like Deposito in reference)
+
         final body = RRect.fromRectAndRadius(
           Rect.fromLTWH(w * 0.16, h * 0.32, w * 0.64, h * 0.44),
           const Radius.circular(10),
         );
         canvas.drawRRect(body, fill);
         canvas.drawRRect(body, stroke);
-        // Coin on top
+
         canvas.drawCircle(Offset(w * 0.48, h * 0.18), w * 0.10, fill);
         canvas.drawCircle(Offset(w * 0.48, h * 0.18), w * 0.10, stroke);
-        // Legs
+
         canvas.drawLine(Offset(w * 0.30, h * 0.76), Offset(w * 0.30, h * 0.86), stroke);
         canvas.drawLine(Offset(w * 0.64, h * 0.76), Offset(w * 0.64, h * 0.86), stroke);
-        // Snout
+
         canvas.drawLine(Offset(w * 0.80, h * 0.48), Offset(w * 0.88, h * 0.48), stroke);
         canvas.drawLine(Offset(w * 0.80, h * 0.58), Offset(w * 0.88, h * 0.58), stroke);
         break;
 
       case _DmbMenuIconType.credit:
-        // Bank card with sky-blue fill & magnetic band (like Kartu Debit in reference)
+
         final card = RRect.fromRectAndRadius(
           Rect.fromLTWH(w * 0.12, h * 0.24, w * 0.76, h * 0.52),
           const Radius.circular(4),
@@ -248,7 +246,7 @@ class _DuotoneMenuIconPainter extends CustomPainter {
         break;
 
       case _DmbMenuIconType.schedule:
-        // Calendar with sky-blue header & date dots
+
         final cal = RRect.fromRectAndRadius(
           Rect.fromLTWH(w * 0.14, h * 0.20, w * 0.72, h * 0.66),
           const Radius.circular(4),
@@ -268,7 +266,7 @@ class _DuotoneMenuIconPainter extends CustomPainter {
         break;
 
       case _DmbMenuIconType.applyCredit:
-        // Rising chart bars + arrow (like Investasi in reference)
+
         final b1 = Rect.fromLTWH(w * 0.18, h * 0.56, w * 0.14, h * 0.26);
         final b2 = Rect.fromLTWH(w * 0.43, h * 0.44, w * 0.14, h * 0.38);
         final b3 = Rect.fromLTWH(w * 0.68, h * 0.30, w * 0.14, h * 0.52);
@@ -286,7 +284,7 @@ class _DuotoneMenuIconPainter extends CustomPainter {
         break;
 
       case _DmbMenuIconType.applyDeposit:
-        // Smartphone + plus badge (like Top Up in reference)
+
         final phone = RRect.fromRectAndRadius(
           Rect.fromLTWH(w * 0.22, h * 0.12, w * 0.46, h * 0.74),
           const Radius.circular(4),
@@ -302,7 +300,7 @@ class _DuotoneMenuIconPainter extends CustomPainter {
         break;
 
       case _DmbMenuIconType.status:
-        // Shield with check (like Keamanan in reference)
+
         final shield = Path()
           ..moveTo(w * 0.50, h * 0.12)
           ..lineTo(w * 0.82, h * 0.24)
@@ -318,7 +316,7 @@ class _DuotoneMenuIconPainter extends CustomPainter {
         break;
 
       case _DmbMenuIconType.attendance:
-        // Two people duotone
+
         canvas.drawCircle(Offset(w * 0.38, h * 0.32), w * 0.13, fill);
         canvas.drawCircle(Offset(w * 0.38, h * 0.32), w * 0.13, stroke);
         final arc1 = Path()
@@ -336,7 +334,7 @@ class _DuotoneMenuIconPainter extends CustomPainter {
         break;
 
       case _DmbMenuIconType.catalog:
-        // 2x2 rounded grid (like Katalog / Lainnya duotone)
+
         final r1 = RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.16, h * 0.16, w * 0.28, h * 0.28), const Radius.circular(3.5));
         final r2 = RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.56, h * 0.16, w * 0.28, h * 0.28), const Radius.circular(3.5));
         final r3 = RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.16, h * 0.56, w * 0.28, h * 0.28), const Radius.circular(3.5));

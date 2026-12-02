@@ -25,9 +25,9 @@ class DeviceIdentityInfo {
 
 class DeviceKeyInfo {
   final bool exists;
-  final String? publicKey; // SubjectPublicKeyInfo DER, base64 (Android / iOS SE key)
+  final String? publicKey;
   final String? securityLevel;
-  final List<String> attestationChain; // Android Key Attestation, leaf first
+  final List<String> attestationChain;
 
   const DeviceKeyInfo({required this.exists, this.publicKey, this.securityLevel, this.attestationChain = const []});
 

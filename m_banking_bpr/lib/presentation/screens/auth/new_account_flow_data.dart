@@ -1,4 +1,3 @@
-/// Shared mutable state passed across each separate new-account onboarding page.
 class NewAccountFlowData {
   Map<String, dynamic>? selectedProduct;
 

@@ -11,7 +11,6 @@ import 'activation_flow_data.dart';
 import 'new_account_flow_data.dart';
 import 'new_account_otp_page.dart';
 
-/// Page 2 of 7: Nomor Handphone & Email untuk penerimaan kode OTP.
 class NewAccountContactPage extends StatefulWidget {
   const NewAccountContactPage({super.key, required this.flow});
   final NewAccountFlowData flow;

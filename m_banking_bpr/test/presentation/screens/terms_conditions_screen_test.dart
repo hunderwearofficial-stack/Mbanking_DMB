@@ -11,7 +11,6 @@ import 'package:m_banking_bpr/presentation/screens/auth/terms_conditions_screen.
 import '../../data/repositories/terms_repository_test.dart' show activeJson, samplePdf;
 import '../../helpers/fake_api_client.dart';
 
-/// Repository double: scripted metadata/PDF/accept outcomes.
 class FakeTermsRepository extends TermsRepository {
   Object? fetchError;
   Object? pdfError;
@@ -41,7 +40,6 @@ class FakeTermsRepository extends TermsRepository {
   }
 }
 
-/// PDF viewer double: reports the page count on demand (or a corrupt document).
 class FakePdf {
   void Function(int)? loaded;
   void Function(Object)? error;
@@ -86,10 +84,9 @@ void main() {
 
     expect(find.byKey(const Key('fakePdf')), findsOneWidget);
     expect(find.textContaining('Versi 3'), findsWidgets);
-    expect(find.text('Satu'), findsOneWidget); // statements come from the published version
+    expect(find.text('Satu'), findsOneWidget);
     expect(proceed(tester).onPressed, isNull);
 
-    // Before the PDF is rendered, consent can not be given.
     await checkAll(tester);
     expect(proceed(tester).onPressed, isNull);
 
@@ -130,7 +127,7 @@ void main() {
     expect(proceed(tester).onPressed, isNull);
 
     repo.fetchError = null;
-    // The retry button sits below the fold of the redesigned screen.
+
     await tester.ensureVisible(find.text('Coba Lagi'));
     await tester.tap(find.text('Coba Lagi'));
     await tester.pumpAndSettle();
@@ -149,8 +146,6 @@ void main() {
     expect(find.textContaining('tidak sesuai dengan versi'), findsOneWidget);
   });
 
-  // Audit FL-03: without an injected viewer (production) the official PDF is still downloaded
-  // and verified, and consent is impossible when that verification fails.
   testWidgets('produksi: PDF resmi diverifikasi sebelum persetujuan', (tester) async {
     Future<void> pumpProd(FakeTermsRepository repo) async {
       tester.view.physicalSize = const Size(1080, 2400);

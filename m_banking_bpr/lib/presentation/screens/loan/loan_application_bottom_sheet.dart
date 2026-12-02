@@ -608,7 +608,7 @@ class _LoanApplicationBottomSheetState extends State<LoanApplicationBottomSheet>
               ),
 
               const SizedBox(height: 14),
-              // Simulasi Estimasi Angsuran Kredit (Suku bunga diatur dari Backoffice)
+
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(

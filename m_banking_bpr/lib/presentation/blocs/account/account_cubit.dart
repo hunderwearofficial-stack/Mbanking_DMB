@@ -57,8 +57,7 @@ class AccountCubit extends Cubit<AccountState> {
         account = results[0];
         mutations = results[1];
       } catch (e) {
-        // If a saved primary account is no longer valid (e.g. different user logged in),
-        // clear it and retry with the default primary account.
+
         if (targetAccount != null && accountNumber == null) {
           try {
             final prefs = await SharedPreferences.getInstance();

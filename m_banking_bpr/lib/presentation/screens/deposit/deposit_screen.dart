@@ -29,7 +29,7 @@ class _DepositScreenState extends State<DepositScreen> {
   bool _isLoading = true;
   String? _errorMessage;
   List<Map<String, dynamic>> _deposits = [];
-  int _selectedFilterIndex = 0; // 0: Semua, 1: Aktif, 2: Non-Aktif / Lainnya
+  int _selectedFilterIndex = 0;
 
   @override
   void initState() {

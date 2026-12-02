@@ -134,7 +134,6 @@ class _DepositDisbursementScreenState extends State<DepositDisbursementScreen> {
 
     setState(() => _isSubmitting = true);
 
-    // SEC-03: the disbursement request is confirmed with the PIN, verified by the server.
     final pin = await showTransactionPinDialog(
       context,
       subtitle: 'Masukkan 6 digit PIN transaksi Anda untuk mengesahkan pengajuan pencairan deposito ini.',
@@ -194,7 +193,7 @@ class _DepositDisbursementScreenState extends State<DepositDisbursementScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Blue Summary Card
+
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
@@ -270,7 +269,6 @@ class _DepositDisbursementScreenState extends State<DepositDisbursementScreen> {
 
                     const SizedBox(height: 14),
 
-                    // Maturity Info Card
                     Container(
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
@@ -299,7 +297,6 @@ class _DepositDisbursementScreenState extends State<DepositDisbursementScreen> {
 
                     const SizedBox(height: 16),
 
-                    // Form Data Pencairan
                     Container(
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
@@ -374,7 +371,6 @@ class _DepositDisbursementScreenState extends State<DepositDisbursementScreen> {
 
                     const SizedBox(height: 14),
 
-                    // Yellow Warning Notice
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
@@ -408,7 +404,6 @@ class _DepositDisbursementScreenState extends State<DepositDisbursementScreen> {
 
                     const SizedBox(height: 14),
 
-                    // Consent Checkbox
                     InkWell(
                       onTap: () => setState(() => _agreed = !_agreed),
                       borderRadius: BorderRadius.circular(12),

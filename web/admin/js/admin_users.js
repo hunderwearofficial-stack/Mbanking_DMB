@@ -1,9 +1,3 @@
-/**
- * Admin Users & Role-Based Access Control (RBAC) Module
- * Dilengkapi pencarian & filter peran, validasi sandi minimal 12 karakter (kombinasi huruf & angka),
- * indikator lockout akun petugas, serta Edit / Reset Sandi Petugas (PUT /api/v1/admin/users/:id).
- */
-
 let allAdminUsers = [];
 let editingAdminUserId = null;
 
@@ -208,7 +202,7 @@ async function handleCreateAdmin(e) {
   const password = document.getElementById('newAdminPassword').value.trim();
   const newRole = document.getElementById('newAdminRole').value;
   const checkerRole = newRole === 'SUPER_ADMIN' || newRole === 'COMPLIANCE';
-  // Checker roles get a system-issued password on approval (MA-03); the input is not sent.
+
   if (!checkerRole) {
     const pwErr = validateOfficerPassword(password);
     if (pwErr) {
@@ -253,9 +247,6 @@ async function handleCreateAdmin(e) {
   }
 }
 
-/**
- * Edit / Reset Sandi Petugas Modal (PUT /api/v1/admin/users/:id)
- */
 function openEditAdminModal(id) {
   const user = allAdminUsers.find(u => u.id === id);
   if (!user) return;

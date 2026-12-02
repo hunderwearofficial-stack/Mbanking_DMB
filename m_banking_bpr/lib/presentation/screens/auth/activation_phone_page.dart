@@ -10,7 +10,6 @@ import '../../widgets/auth_ui_kit.dart';
 import 'activation_flow_data.dart';
 import 'activation_otp_page.dart';
 
-/// Page 2 of 7: Nomor Handphone Terdaftar.
 class ActivationPhonePage extends StatefulWidget {
   const ActivationPhonePage({super.key, required this.flow});
   final ActivationFlowData flow;

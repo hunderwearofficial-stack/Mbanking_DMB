@@ -63,7 +63,6 @@ class CompanyProfileScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
 
-              // Architectural Photo Showcase Card
               Container(
                 width: double.infinity,
                 decoration: BoxDecoration(

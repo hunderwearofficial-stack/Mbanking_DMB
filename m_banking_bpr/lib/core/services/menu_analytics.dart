@@ -3,7 +3,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../data/repositories/auth_repository.dart';
 
-/// Fire-and-forget menu visit analytics tracker (self-hosted backend).
 class MenuAnalytics {
   MenuAnalytics._();
 
@@ -19,7 +18,7 @@ class MenuAnalytics {
             .catchError((_) => null),
       );
     } catch (_) {
-      // Never block UI navigation if provider is unavailable or offline.
+
     }
   }
 }

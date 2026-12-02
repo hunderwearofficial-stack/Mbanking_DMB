@@ -18,8 +18,6 @@ enum _LivenessStage {
   done,
 }
 
-/// Interactive BNI/wondr-style front-camera liveness check using live ML Kit
-/// face stream detection (Hadap Lurus -> Toleh Kanan -> Tersenyum -> Ambil Foto).
 class LivenessSelfieStep extends StatefulWidget {
   const LivenessSelfieStep({
     super.key,
@@ -221,7 +219,7 @@ class _LivenessSelfieStepState extends State<LivenessSelfieStep> {
           break;
       }
     } catch (_) {
-      // Ignore single-frame detection errors.
+
     } finally {
       _isDetecting = false;
     }
@@ -356,7 +354,7 @@ class _LivenessSelfieStepState extends State<LivenessSelfieStep> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Step pills (1. Lurus -> 2. Toleh Kanan -> 3. Senyum)
+
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -369,7 +367,6 @@ class _LivenessSelfieStepState extends State<LivenessSelfieStep> {
         ),
         const SizedBox(height: 18),
 
-        // Circular camera frame with live progress ring (no squishing!)
         Center(
           child: SizedBox(
             width: 244,
@@ -426,7 +423,6 @@ class _LivenessSelfieStepState extends State<LivenessSelfieStep> {
         ),
         const SizedBox(height: 16),
 
-        // Animated Instruction Banner
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(

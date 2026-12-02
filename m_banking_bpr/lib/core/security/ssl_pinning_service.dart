@@ -4,12 +4,6 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
-/// Certificate pinning (audit DMB-010 / MA-08).
-///
-/// A pin is the SHA-256 of the server's SubjectPublicKeyInfo (SPKI, preferred: it survives
-/// certificate renewal with the same key) or of the whole leaf certificate (legacy). Pins
-/// are given as 64 hex characters or base64 of 32 bytes, comma separated, and must include
-/// a backup pin for the next key.
 class SslPinningService {
   static const String _pinsDefine = String.fromEnvironment('API_CERT_PINS');
 
@@ -33,7 +27,7 @@ class SslPinningService {
           out.add(bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join());
         }
       } catch (_) {
-        // Not a valid pin: ignored (the release gate refuses a build without valid pins).
+
       }
     }
     return out;
@@ -41,7 +35,6 @@ class SslPinningService {
 
   static String fingerprint(List<int> der) => sha256.convert(der).toString();
 
-  /// SHA-256 of the certificate's SubjectPublicKeyInfo, or null when the DER cannot be read.
   static String? spkiFingerprint(List<int> der) {
     final spki = extractSpki(Uint8List.fromList(der));
     return spki == null ? null : sha256.convert(spki).toString();
@@ -49,10 +42,10 @@ class SslPinningService {
 
   static bool validateCertificate(X509Certificate? cert, String host, int port) {
     if (!isPinningConfigured) {
-      return true; // standard CA validation still applies
+      return true;
     }
     if (cert == null) {
-      return false; // no TLS => refuse when pinning is required
+      return false;
     }
     return matches(cert.der, pins);
   }
@@ -63,7 +56,6 @@ class SslPinningService {
     return spki != null && pinSet.contains(spki);
   }
 
-  /// Returns the DER encoding (tag, length and value) of tbsCertificate.subjectPublicKeyInfo.
   static Uint8List? extractSpki(Uint8List der) {
     try {
       final cert = _readTlv(der, 0);
@@ -73,9 +65,9 @@ class SslPinningService {
       var pos = tbs.valueStart;
       var field = _readTlv(der, pos);
       if (field != null && field.tag == 0xA0) {
-        pos = field.end; // explicit [0] version
+        pos = field.end;
       }
-      // serialNumber, signature, issuer, validity, subject, then subjectPublicKeyInfo.
+
       for (var i = 0; i < 5; i++) {
         field = _readTlv(der, pos);
         if (field == null) return null;

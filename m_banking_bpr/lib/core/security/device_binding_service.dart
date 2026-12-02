@@ -32,7 +32,7 @@ class AuthSessionLock {
 
 class DeviceProof {
   final String challengeId;
-  final String signature; // ES256 DER signature or App Attest assertion (base64)
+  final String signature;
 
   const DeviceProof(this.challengeId, this.signature);
 
@@ -99,16 +99,12 @@ class DeviceBindingService {
     }
   }
 
-  /// Kind of the device key of this installation. The stored value is used first; when the
-  /// secure storage was reset or is unreadable (SR-8), the key is rediscovered from the
-  /// native key store (Keystore / Secure Enclave / App Attest key id), so a storage reset
-  /// does not force an OTP re-binding. No key is ever created here.
   Future<String?> resolveKeyKind() async {
     try {
       final stored = await storage.getDeviceKeyKind();
       if (stored != null) return stored;
     } on DeviceSecurityException {
-      // unreadable storage: fall through to the native key store
+
     }
     try {
       if (isIOS() && await identity.appAttestKeyExists()) return keyKindAppAttest;

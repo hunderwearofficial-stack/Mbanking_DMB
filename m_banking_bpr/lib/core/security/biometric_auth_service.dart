@@ -147,4 +147,3 @@ class BiometricAuthService {
     return await storage.isBiometricEnabled();
   }
 }
-

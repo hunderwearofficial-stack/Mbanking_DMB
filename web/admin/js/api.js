@@ -1,20 +1,7 @@
-/**
- * API Client & Network Service
- * Centralizes all HTTP calls, token authorization headers, error handling, and branding sync.
- */
-
-// The console is served by the backend itself (/admin) and talks to the same origin
-// (/api/v1) on any host or port — the CSP only allows same-origin requests anyway.
-// Only a file opened directly from disk falls back to the local backend.
 const API_BASE = window.location.protocol === 'file:'
   ? 'http://localhost:8080/api/v1'
   : `${window.location.origin}/api/v1`;
 
-/**
- * SECURITY (audit DMB-017): every server-provided value inserted into HTML must
- * be escaped. esc() escapes for HTML text/attribute context; jsArg() produces a
- * HTML-escaped JSON string for data-*-args attributes (see js/events.js; no inline handlers).
- */
 function esc(value) {
   if (value === null || value === undefined) return '';
   return String(value)
@@ -30,16 +17,12 @@ function jsArg(value) {
   return esc(JSON.stringify(value === null || value === undefined ? '' : String(value)));
 }
 
-/** Prevents spreadsheet formula injection when exporting CSV. */
 function csvCell(value) {
   let s = value === null || value === undefined ? '' : String(value);
   if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
   return '"' + s.replace(/"/g, '""') + '"';
 }
 
-/**
- * Returns standard authorization headers with JWT Bearer Token and CSRF header
- */
 function getAuthHeaders(includeJsonContentType = true) {
   const headers = {
     'X-Requested-With': 'dmb-admin'
@@ -50,9 +33,6 @@ function getAuthHeaders(includeJsonContentType = true) {
   return headers;
 }
 
-/**
- * Robust wrapper around fetch with JSON response parsing, CSRF headers, credentials, and HTTP error detection
- */
 async function safeFetch(endpoint, options = {}) {
   const url = endpoint.startsWith('http') ? endpoint : `${API_BASE}${endpoint}`;
 
@@ -68,7 +48,6 @@ async function safeFetch(endpoint, options = {}) {
   try {
     const res = await fetch(url, fetchOpts);
 
-    // Auto-detect expired token for authenticated requests (exclude login & MFA enrollment confirm/setup)
     if (res.status === 401 && !endpoint.includes('/login') && !endpoint.includes('/mfa/')) {
       handleSessionExpired();
       return { ok: false, status: 401, json: { message: 'Sesi telah berakhir. Silakan login kembali.' } };
@@ -97,13 +76,8 @@ async function safeFetch(endpoint, options = {}) {
   }
 }
 
-// Alias apiCall to safeFetch for convenience
 const apiCall = safeFetch;
 
-/**
- * Global Branding & Logo Synchronizer
- * Loads the official bank logo from backend on page load and updates everywhere
- */
 async function initAppBranding() {
   try {
     const res = await fetch(`${API_BASE}/config`);
@@ -132,7 +106,6 @@ function updateDOMBranding(c) {
   const shortName = c.bank_short_name || 'Bank DMB';
   const tagline = c.tagline || 'Mitra Terpercaya Menuju Sejahtera';
 
-  // 1. Sidebar Brand & Mobile Drawer Brand (Dark Navy Sidebar uses white-text official logo)
   const sidebarLogo = document.getElementById('sidebarLogoImg');
   const sidebarFallback = document.getElementById('sidebarLogoFallback');
   if (sidebarLogo) {
@@ -155,7 +128,6 @@ function updateDOMBranding(c) {
   const sidebarBankSub = document.getElementById('sidebarBankSub');
   if (sidebarBankSub) sidebarBankSub.innerText = bankName.toUpperCase();
 
-  // 2. Login Page Brand
   const loginLogo = document.getElementById('loginLogoImg');
   const loginFallback = document.getElementById('loginLogoFallback');
   if (loginLogo) {
@@ -182,7 +154,6 @@ function updateDOMBranding(c) {
   const loginHeroTagline = document.getElementById('loginHeroTagline');
   if (loginHeroTagline) loginHeroTagline.innerText = tagline;
 
-  // 3. Settings Tab Preview
   const cfgLogoPreview = document.getElementById('cfgLogoPreview');
   if (cfgLogoPreview && logoUrl) cfgLogoPreview.src = logoUrl;
   const cfgBankShortNameDisplay = document.getElementById('cfgBankShortNameDisplay');
@@ -192,6 +163,5 @@ function updateDOMBranding(c) {
   const cfgBankNameBadge = document.getElementById('cfgBankNameBadge');
   if (cfgBankNameBadge) cfgBankNameBadge.innerText = bankName;
 
-  // 4. Browser Title & Favicon
   document.title = `${shortName} - Backoffice & Portal Admin M-Banking`;
 }

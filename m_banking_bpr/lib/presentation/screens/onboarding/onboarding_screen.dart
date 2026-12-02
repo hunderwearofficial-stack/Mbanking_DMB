@@ -9,9 +9,6 @@ import '../auth/activation_screen.dart';
 import '../auth/new_account_onboarding_screen.dart';
 import '../auth/terms_conditions_screen.dart';
 
-/// Wondr-style Onboarding shown before the user has successfully registered/logged in
-/// on this device: asks whether the user already has a Bank DMB account ("rekening") or not.
-/// Once registration or login succeeds, SplashScreen skips this and goes straight to LoginScreen.
 class OnboardingScreen extends StatelessWidget {
   const OnboardingScreen({super.key});
 
@@ -208,7 +205,6 @@ class OnboardingScreen extends StatelessWidget {
                     ),
                   ),
 
-                  // Bottom Sheet: Tanya punya rekening Bank DMB atau belum
                   Container(
                     padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
                     decoration: const BoxDecoration(

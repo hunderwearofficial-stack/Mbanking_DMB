@@ -9,7 +9,6 @@ import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart
 import '../../../widgets/auth_ui_kit.dart';
 import 'camera_preview_box.dart';
 
-/// Guided e-KTP camera capture + on-device ML Kit OCR auto-fill step.
 class KtpScanStep extends StatefulWidget {
   const KtpScanStep({
     super.key,
@@ -155,7 +154,7 @@ class _KtpScanStepState extends State<KtpScanStep> with SingleTickerProviderStat
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Viewfinder / Captured Preview (ID-1 KTP aspect ratio 1.586:1)
+
         AspectRatio(
           aspectRatio: 1.586,
           child: ClipRRect(
@@ -199,7 +198,6 @@ class _KtpScanStepState extends State<KtpScanStep> with SingleTickerProviderStat
                     ),
                   ),
 
-                  // Guide Border & Animated Scan Line
                   if (!hasPhoto)
                     Padding(
                       padding: const EdgeInsets.all(14),

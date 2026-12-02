@@ -136,10 +136,6 @@ class ApiClient {
                 ApiEndpoints.isPreAuth(reqPath) || reqPath.contains(ApiEndpoints.refresh) || reqPath.contains(ApiEndpoints.logout);
             final sent = opts.extra[_sentTokenKey] as String?;
 
-            // SR-1: a request issued inside an AuthSessionLock operation (login, refresh,
-            // activation, enrollment) must never refresh, retry or clear the session here:
-            // the refresh would wait for the lock held by that very operation (deadlock).
-            // The 401 is returned to the operation, which keeps or ends the session itself.
             if (opts.extra[insideAuthLockKey] == true) {
               final data = error.response?.data;
               return handler.reject(DioException(

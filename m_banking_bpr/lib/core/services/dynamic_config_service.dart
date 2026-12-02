@@ -176,7 +176,7 @@ class DynamicConfigService extends ChangeNotifier with WidgetsBindingObserver {
   factory DynamicConfigService() => _instance;
   DynamicConfigService._internal();
 
-  static const String _storageKey = 'dmb_cached_app_config_v3'; // v3: content_version, no fabricated defaults
+  static const String _storageKey = 'dmb_cached_app_config_v3';
   static const String _storageTimeKey = 'dmb_cached_app_config_time';
 
   DynamicAppConfig _config = DynamicAppConfig.defaults();
@@ -278,8 +278,6 @@ class DynamicConfigService extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  /// Sinkronisasi konfigurasi & konten saat aplikasi dibuka.
-  /// Mengembalikan `true` jika layanan dapat dihubungi, atau `false` jika offline/timeout.
   Future<bool> syncStartup() async {
     final results = await Future.wait([
       refreshFromServer(apiClient: _apiClient),

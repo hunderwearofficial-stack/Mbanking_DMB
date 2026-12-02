@@ -10,7 +10,6 @@ import '../../widgets/auth_ui_kit.dart';
 import 'activation_flow_data.dart';
 import 'activation_ktp_page.dart';
 
-/// Page 3 of 7: Verifikasi Kode OTP.
 class ActivationOtpPage extends StatefulWidget {
   const ActivationOtpPage({super.key, required this.flow});
   final ActivationFlowData flow;

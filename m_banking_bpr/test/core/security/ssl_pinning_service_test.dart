@@ -4,7 +4,6 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:m_banking_bpr/core/security/ssl_pinning_service.dart';
 
-/// Certificate pinning (audit DMB-010).
 void main() {
   final der = utf8.encode('example-der-bytes');
   final hex = sha256.convert(der).toString();

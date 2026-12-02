@@ -334,7 +334,7 @@ class _HelpdeskScreenState extends State<HelpdeskScreen> {
         bottom: false,
         child: Column(
           children: [
-            // Clean Light Header (matching Pusat Bantuan reference)
+
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
               child: Row(
@@ -411,7 +411,6 @@ class _HelpdeskScreenState extends State<HelpdeskScreen> {
               ),
             ),
 
-            // Body: Popular Topic Grid (initial) OR Chat History
             Expanded(
               child: showTopicGrid
                   ? SingleChildScrollView(
@@ -419,7 +418,7 @@ class _HelpdeskScreenState extends State<HelpdeskScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Greeting Banner Card
+
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                             decoration: BoxDecoration(
@@ -605,7 +604,6 @@ class _HelpdeskScreenState extends State<HelpdeskScreen> {
                     ),
             ),
 
-            // Floating Pill Input Bar
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: SafeArea(

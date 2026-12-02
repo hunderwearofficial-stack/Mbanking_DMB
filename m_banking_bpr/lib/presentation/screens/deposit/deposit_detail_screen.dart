@@ -183,7 +183,6 @@ class _DepositDetailScreenState extends State<DepositDetailScreen> {
                                 ),
                               ),
 
-                            // Primary Navy Card
                             Container(
                               padding: const EdgeInsets.all(20),
                               decoration: BoxDecoration(
@@ -295,7 +294,6 @@ class _DepositDetailScreenState extends State<DepositDetailScreen> {
 
                             const SizedBox(height: 16),
 
-                            // Bunga & Saldo Blokir Card
                             Container(
                               padding: const EdgeInsets.all(18),
                               decoration: BoxDecoration(
@@ -330,7 +328,6 @@ class _DepositDetailScreenState extends State<DepositDetailScreen> {
 
                             const SizedBox(height: 16),
 
-                            // Informasi Bilyet & Jatuh Tempo
                             Container(
                               padding: const EdgeInsets.all(18),
                               decoration: BoxDecoration(

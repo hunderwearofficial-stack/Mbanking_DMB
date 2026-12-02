@@ -73,8 +73,7 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
     });
     try {
       final doc = await _repo.fetchActive();
-      // Audit FL-03: the PDF is the document whose hash is recorded when the customer
-      // agrees; fetchPdf verifies that SHA-256 before anything can be accepted.
+
       final bytes = await _repo.fetchPdf(doc);
       if (!mounted) return;
       setState(() {
@@ -725,7 +724,6 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
   }
 }
 
-/// Full-screen view of the verified official PDF (audit FL-03).
 class _TermsPdfViewerPage extends StatefulWidget {
   const _TermsPdfViewerPage({required this.bytes});
 

@@ -90,7 +90,7 @@ class AuthRepository {
         await _rethrowDeviceError(e);
       }
       var authResponse = AuthResponseModel.fromJson(response as Map<String, dynamic>);
-      TermsConsentStore.instance.clear(); // linked to the customer by the backend
+      TermsConsentStore.instance.clear();
       await _saveSession(authResponse);
       authResponse = await _enrollIfAllowed(authResponse);
 
@@ -223,8 +223,6 @@ class AuthRepository {
     return <String, dynamic>{};
   }
 
-  /// Verifies the activation OTP. The customer data (name, CIF, suggested username) is
-  /// only released by the server after this step (audit E-04).
   Future<Map<String, dynamic>> verifyActivationOtp({
     required String sessionId,
     required String otpCode,

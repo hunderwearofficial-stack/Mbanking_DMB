@@ -12,8 +12,6 @@ class SessionInactivityDetector extends StatefulWidget {
 
   const SessionInactivityDetector({super.key, required this.child});
 
-  /// Batas tidak aktif sebelum sesi dikunci. Nilai dapat disesuaikan saat build
-  /// melalui `--dart-define=SESSION_IDLE_TIMEOUT_SECONDS=...` (minimal 60 detik).
   static const int standardTimeoutSeconds = _configuredTimeout < 60 ? 60 : _configuredTimeout;
   static const int _configuredTimeout = int.fromEnvironment('SESSION_IDLE_TIMEOUT_SECONDS', defaultValue: 180);
 
@@ -113,4 +111,3 @@ class _SessionInactivityDetectorState extends State<SessionInactivityDetector> {
     );
   }
 }
-

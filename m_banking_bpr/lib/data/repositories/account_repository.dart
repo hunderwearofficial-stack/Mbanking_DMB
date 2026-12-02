@@ -34,8 +34,6 @@ class AccountRepository {
     return page.items;
   }
 
-  /// Newest mutations of the period plus whether the period holds more transactions
-  /// than returned (server flag `has_more`, audit MA-02).
   Future<MutationPage> getMutationsPage({
     int limit = 50,
     String? accountNumber,
@@ -124,7 +122,6 @@ class AccountRepository {
     return const MutationPage(items: []);
   }
 
-  /// Unmasked identity data, released by the server only after it verified the PIN.
   Future<Map<String, dynamic>> revealCustomerProfile(String pin) async {
     final response = await apiClient.post(ApiEndpoints.accountProfileReveal, data: {'pin': pin});
     if (response is Map<String, dynamic>) {
@@ -365,8 +362,6 @@ class AccountRepository {
     } catch (_) {}
   }
 
-  /// [pin] is verified by the server on this request (audit SEC-03).
-  /// [accountNumber] is the deposit concerned by a PENCAIRAN_DEPOSITO request.
   Future<Map<String, dynamic>> submitProductApplication({
     required String productType,
     required String productName,
@@ -399,7 +394,6 @@ class AccountRepository {
   }
 }
 
-/// One page of mutations: the newest [items] of the period and whether more exist.
 class MutationPage {
   final List<MutationModel> items;
   final bool hasMore;

@@ -5,7 +5,6 @@ import '../../widgets/auth_ui_kit.dart';
 import 'activation_flow_data.dart';
 import 'activation_pin_page.dart';
 
-/// Page 6 of 7: Buat Kata Sandi (tanpa input Username; username dibuat otomatis di backend).
 class ActivationPasswordPage extends StatefulWidget {
   const ActivationPasswordPage({super.key, required this.flow});
   final ActivationFlowData flow;

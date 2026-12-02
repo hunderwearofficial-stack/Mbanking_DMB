@@ -6,7 +6,7 @@ void main() {
   setUpAll(() => initializeDateFormatting('id_ID'));
 
   test('a WIB timestamp from the server keeps its date and time (audit MA-01)', () {
-    // Backend now sends the CBS wall-clock time with its offset.
+
     expect(CurrencyFormatter.formatDate('2026-11-20T21:30:00+07:00'), '20 Nov 2026, 21:30 WIB');
     expect(CurrencyFormatter.formatDateShort('2026-11-20T21:30:00+07:00'), '20 Nov 2026');
   });

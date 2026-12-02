@@ -47,4 +47,3 @@ class AccountError extends AccountState {
   @override
   List<Object?> get props => [message];
 }
-

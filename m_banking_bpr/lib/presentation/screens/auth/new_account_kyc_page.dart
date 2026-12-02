@@ -5,7 +5,6 @@ import 'activation_flow_data.dart';
 import 'new_account_flow_data.dart';
 import 'new_account_liveness_page.dart';
 
-/// Page 5 of 7: Informasi Pekerjaan & Sumber Dana (APU-PPT OJK).
 class NewAccountKycPage extends StatefulWidget {
   const NewAccountKycPage({super.key, required this.flow});
   final NewAccountFlowData flow;

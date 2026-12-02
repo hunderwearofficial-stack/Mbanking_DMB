@@ -5,7 +5,6 @@ import 'new_account_flow_data.dart';
 import 'new_account_schedule_page.dart';
 import 'widgets/liveness_selfie_step.dart';
 
-/// Page 6 of 7: Selfie Liveness Wajah.
 class NewAccountLivenessPage extends StatelessWidget {
   const NewAccountLivenessPage({super.key, required this.flow});
   final NewAccountFlowData flow;

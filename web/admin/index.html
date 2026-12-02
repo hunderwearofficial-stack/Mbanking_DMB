@@ -9,31 +9,26 @@
   <meta http-equiv="Expires" content="0">
   <title>Bank DMB - Backoffice &amp; Portal Admin M-Banking</title>
 
-  <!-- Event wiring without inline handlers (CSP script-src 'self'); must load first. -->
   <script src="js/events.js?v=20261201_01"></script>
-  <!-- Self-hosted Tailwind CSS & Lucide Icons (no external CDN) -->
+
   <link rel="stylesheet" href="css/tailwind.min.css">
   <script src="vendor/lucide.min.js"></script>
-  <!-- Google Fonts -->
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
 
-  <!-- Custom Styles -->
   <link rel="stylesheet" href="css/admin.css">
 </head>
 
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
-  <!-- Toast Notification Container -->
   <div id="toastContainer" class="fixed top-5 right-5 z-[99999] flex flex-col gap-2 pointer-events-none"
     style="z-index: 99999;"></div>
 
-  <!-- ==================== MODERN ENTERPRISE LOGIN SCREEN ==================== -->
   <div id="loginScreen" class="fixed inset-0 z-50 overflow-y-auto flex bg-white">
 
-    <!-- LEFT SIDE: Full-Bleed Fintech Illustration Panel (Investor-Grade) -->
     <div class="login-split-left min-h-screen relative overflow-hidden"
       style="flex-direction: column; justify-content: flex-end; padding: 40px 48px;">
       <img src="images/backoffice_login_bg.jpg" alt="Bank DMB Digital Banking"
@@ -62,11 +57,9 @@
       </div>
     </div>
 
-    <!-- RIGHT SIDE: Login Section -->
     <div
       class="login-split-right min-h-screen ml-auto flex flex-col justify-center px-8 sm:px-14 lg:px-16 py-10 relative z-10 bg-white">
 
-      <!-- DUAL BRANDING HEADER WITH VERTICAL DIVIDER -->
       <div class="flex items-center gap-4 mb-8">
         <img id="loginLogoImg" src="images/mydmb_logo_light.png" alt="Logo Bank"
           class="h-12 sm:h-14 w-auto max-w-[170px] object-contain drop-shadow-xs"
@@ -86,10 +79,8 @@
         </div>
       </div>
 
-      <!-- Section Title -->
       <h2 class="text-2xl font-bold text-slate-900 mb-6">Masuk</h2>
 
-      <!-- Login Form -->
       <form id="loginForm" class="space-y-4" data-submit="handleLogin" data-submit-args="[&quot;$event&quot;]">
         <div id="loginAlert"
           class="hidden p-3 rounded-md text-xs font-semibold bg-rose-50 text-rose-600 border border-rose-200"></div>
@@ -131,25 +122,20 @@
         </div>
       </form>
 
-      <!-- Clean Footer -->
       <div class="mt-12 pt-5 border-t border-slate-200/80 text-center">
         <p class="text-[11px] text-slate-400 font-medium">Bank DMB &bull; Portal Konsol Backoffice</p>
       </div>
     </div>
   </div>
 
-  <!-- ==================== MAIN DASHBOARD LAYOUT ==================== -->
   <div id="mainLayout" class="flex-1 flex flex-col lg:flex-row min-h-screen hidden relative">
 
-    <!-- MOBILE / TABLET DRAWER BACKDROP OVERLAY (< 1024px) -->
     <div id="sidebarBackdrop" data-click="closeMobileSidebar"
       class="fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-xs hidden lg:hidden transition-opacity"></div>
 
-    <!-- SIDEBAR (Responsive Slide-Over Drawer on <1024px, Fixed Column on >=1024px) -->
     <aside id="adminSidebar"
       class="fixed lg:static inset-y-0 left-0 z-40 w-72 lg:w-64 bg-white text-slate-800 flex flex-col border-r border-slate-200/90 shadow-xl lg:shadow-sm select-none transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out">
 
-      <!-- App Header with Dynamic Uploaded Bank Logo -->
       <div class="sidebar-brand-header p-4 px-5 flex items-center justify-between border-b border-slate-100">
         <div class="flex items-center gap-3 min-w-0">
           <img id="sidebarLogoImg" src="images/mydmb_logo_official.png" alt="Logo Bank"
@@ -164,14 +150,13 @@
             <div id="sidebarBankSub" style="font-size: 10px; font-weight: 600; color: rgba(186,230,253,0.85); line-height: 1.25; margin-top: 2px;" class="truncate">Backoffice Console</div>
           </div>
         </div>
-        <!-- Close Drawer Button on Mobile/Tablet -->
+
         <button type="button" data-click="closeMobileSidebar"
           class="lg:hidden p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
-      <!-- Navigation Links -->
       <nav class="flex-1 p-3.5 space-y-1 overflow-y-auto custom-scrollbar">
         <div class="px-3 pt-2 pb-1.5 text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Ringkasan</div>
         <button type="button" data-click="switchTab" data-click-args="[&quot;dashboard&quot;]" id="nav-dashboard"
@@ -261,7 +246,6 @@
         </button>
       </nav>
 
-      <!-- User Profile, Change My Password & Logout -->
       <div class="sidebar-footer-area p-3.5 border-t border-slate-200/80 space-y-2">
         <div class="sidebar-user-card flex items-center gap-3 p-2.5 rounded-xl border shadow-xs">
           <div id="adminAvatarInitial"
@@ -287,13 +271,12 @@
       </div>
     </aside>
 
-    <!-- MAIN CONTENT AREA -->
     <main class="flex-1 flex flex-col overflow-y-auto bg-[#F4F9FA] min-w-0">
-      <!-- Topbar -->
+
       <header
         class="h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-20 shadow-xs">
         <div class="flex items-center gap-3 min-w-0">
-          <!-- Mobile Hamburger Trigger (<1024px) -->
+
           <button type="button" data-click="toggleMobileSidebar" aria-label="Buka Menu Navigasi"
             class="lg:hidden p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200/80">
             <i data-lucide="menu" class="w-5 h-5"></i>
@@ -307,7 +290,7 @@
         </div>
 
         <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
-          <!-- Notification Bell -->
+
           <div class="relative">
             <button type="button" id="adminNotifBellBtn" aria-label="Notifikasi Pengajuan"
               class="relative p-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-slate-700 transition">
@@ -335,7 +318,6 @@
             </div>
           </div>
 
-          <!-- Live Date & Clock (initialized dynamically without hardcoded date) -->
           <div id="liveClockDisplay"
             class="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-600 font-semibold px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80">
             <i data-lucide="clock" class="w-3.5 h-3.5 text-[#033172]"></i>
@@ -344,12 +326,10 @@
         </div>
       </header>
 
-      <!-- CONTENT BODY -->
       <div class="p-4 sm:p-6 flex-1">
 
-        <!-- ==================== TAB 1: DASHBOARD ==================== -->
         <section id="tab-dashboard" class="space-y-5">
-          <!-- Clean Professional Page Header -->
+
           <div class="tab-navy-header">
             <div>
               <div class="tab-navy-header-badge">Ringkasan Operasional &bull; OJK &amp; LPS Compliant</div>
@@ -371,9 +351,8 @@
             </div>
           </div>
 
-          <!-- 4-Column KPI Metric Cards -->
           <div class="dash-kpi-grid">
-            <!-- Card 1: Total Nasabah -->
+
             <div class="bg-white rounded-xl p-5 border border-slate-200/90 shadow-xs card-hover">
               <div class="flex items-center justify-between mb-2">
                 <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Nasabah</span>
@@ -388,7 +367,6 @@
               </p>
             </div>
 
-            <!-- Card 2: Rekening Terdaftar -->
             <div class="bg-white rounded-xl p-5 border border-slate-200/90 shadow-xs card-hover">
               <div class="flex items-center justify-between mb-2">
                 <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Rekening Terdaftar</span>
@@ -400,7 +378,6 @@
               <p class="text-xs text-slate-500 mt-2 font-medium">Tabungan &amp; Deposito DMB tersinkronisasi</p>
             </div>
 
-            <!-- Card 3: Antrean Pengajuan -->
             <div class="bg-white rounded-xl p-5 border border-slate-200/90 shadow-xs card-hover cursor-pointer"
               data-click="switchTab" data-click-args="[&quot;product-applications&quot;]">
               <div class="flex items-center justify-between mb-2">
@@ -413,7 +390,6 @@
               <p class="text-xs text-slate-500 mt-2 font-medium" id="statPendingAppsDetail">Menunggu tindak lanjut CS</p>
             </div>
 
-            <!-- Card 4: Konten Aplikasi -->
             <div class="bg-white rounded-xl p-5 border border-slate-200/90 shadow-xs card-hover">
               <div class="flex items-center justify-between mb-2">
                 <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Konten Aplikasi</span>
@@ -427,9 +403,8 @@
             </div>
           </div>
 
-          <!-- Row 2: Recent Applications & Security Audit (Equal 2-Column Grid) -->
           <div class="dash-ops-grid">
-            <!-- Pengajuan Layanan Terbaru -->
+
             <div class="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden flex flex-col">
               <div class="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5">
@@ -463,7 +438,6 @@
               </div>
             </div>
 
-            <!-- Aktivitas & Audit Keamanan Terbaru -->
             <div class="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden flex flex-col">
               <div class="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5">
@@ -484,7 +458,6 @@
             </div>
           </div>
 
-          <!-- Row 2.5: Menu Paling Banyak Dikunjungi -->
           <div class="card" style="margin-bottom:24px;">
             <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
               <div>
@@ -505,9 +478,8 @@
             </div>
           </div>
 
-          <!-- Row 3: CBS Connection & Security Posture (Equal 2-Column Grid) -->
           <div class="dash-ops-grid">
-            <!-- Status Koneksi Layanan Inti (CBS) Card -->
+
             <div id="dashboardCbsCard" class="bg-white rounded-xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between">
               <div>
                 <div class="flex items-start justify-between gap-3 mb-3">
@@ -541,7 +513,6 @@
               </div>
             </div>
 
-            <!-- Postur Keamanan & Tata Kelola Bank -->
             <div class="bg-white rounded-xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between">
               <div class="flex items-center justify-between mb-3">
                 <div>
@@ -585,7 +556,6 @@
             </div>
           </div>
 
-          <!-- Quick Actions -->
           <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
             <div class="flex items-center justify-between mb-3">
               <div>
@@ -654,7 +624,6 @@
           </div>
         </section>
 
-        <!-- ==================== TAB 2: NASABAH & PERANGKAT ==================== -->
         <section id="tab-customers" class="hidden space-y-5">
           <div class="tab-navy-header">
             <div class="relative z-10">
@@ -664,9 +633,8 @@
             </div>
           </div>
 
-          <!-- SECTION 1: DATA NASABAH & IKATAN PERANGKAT -->
           <div id="customerDataSection" class="space-y-5">
-            <!-- Device binding kriptografis: ringkasan pemantauan -->
+
             <div id="deviceBindingSummary" class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
               <div class="flex items-center justify-between mb-3">
                 <div>
@@ -685,7 +653,7 @@
             </div>
 
             <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
-              <!-- Search & Filter Header -->
+
               <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div>
                   <h3 class="text-sm font-bold text-slate-800">Daftar Nasabah Terdaftar</h3>
@@ -708,7 +676,6 @@
                 </div>
               </div>
 
-              <!-- Customers Table -->
               <div class="overflow-x-auto rounded-xl border border-slate-200/70">
                 <table class="w-full text-left text-xs">
                   <thead
@@ -730,7 +697,6 @@
                 </table>
               </div>
 
-              <!-- Full Pagination Controls -->
               <div
                 class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-slate-100 text-xs">
                 <div class="flex items-center gap-3">
@@ -763,7 +729,6 @@
 
         </section>
 
-        <!-- ==================== TAB 1B: VERIFIKASI e-KYC (e-KTP & LIVENESS) ==================== -->
         <section id="tab-ekyc" class="hidden space-y-5">
           <div class="tab-navy-header">
             <div class="relative z-10">
@@ -817,7 +782,6 @@
           </div>
         </section>
 
-        <!-- ==================== TAB 2A: PENGAJUAN PRODUK (KREDIT, DEPOSITO, TABUNGAN) ==================== -->
         <section id="tab-product-applications" class="hidden space-y-5">
           <div class="tab-navy-header">
             <div class="relative z-10">
@@ -887,7 +851,6 @@
 
         </section>
 
-        <!-- ==================== TAB 2B: PENCAIRAN DEPOSITO ==================== -->
         <section id="tab-deposit-disbursements" class="hidden space-y-5">
           <div class="tab-navy-header">
             <div class="relative z-10">
@@ -944,7 +907,6 @@
           </div>
         </section>
 
-        <!-- ==================== TAB 2C: CHATBOT & FAQ ==================== -->
         <section id="tab-helpdesk" class="hidden space-y-5">
           <div class="tab-navy-header">
             <div class="relative z-10">
@@ -953,7 +915,7 @@
               <p class="tab-navy-header-sub">Kelola basis pengetahuan chatbot DMB dan pantau log pertanyaan nasabah secara real-time.</p>
             </div>
           </div>
-          <!-- Form Tambah / Edit FAQ -->
+
           <div id="faqEditorCard" class="hidden bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
             <div class="flex items-center justify-between">
               <h3 id="faqEditorTitle" class="text-sm font-bold text-slate-800">Tambah FAQ Chatbot</h3>
@@ -995,7 +957,6 @@
             </div>
           </div>
 
-          <!-- Daftar FAQ Chatbot -->
           <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -1022,7 +983,7 @@
                 </button>
               </div>
             </div>
-            <!-- Pratinjau Import Excel FAQ -->
+
             <div id="faqImportPreviewCard" class="hidden px-6 py-4 bg-slate-50 border-b border-slate-200 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -1069,7 +1030,6 @@
             </div>
           </div>
 
-          <!-- Log Pertanyaan Nasabah -->
           <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -1106,7 +1066,6 @@
           </div>
         </section>
 
-        <!-- ==================== TAB 2D: PUSAT TELEPON CS (MULTI-OPERATOR & REKAMAN) ==================== -->
         <section id="tab-cs-calls" class="hidden space-y-5">
           <div class="tab-navy-header">
             <div class="relative z-10">
@@ -1182,7 +1141,6 @@
           </div>
         </section>
 
-        <!-- ==================== TAB 3: KONTEN APLIKASI (Maker-Checker + Live Mobile Mockup + Asset Gallery) ==================== -->
         <section id="tab-content" class="hidden space-y-5">
           <div class="tab-navy-header">
             <div class="relative z-10" style="max-width: 680px;">
@@ -1206,7 +1164,6 @@
             </div>
           </div>
 
-          <!-- Status publikasi, Catatan Perubahan & Tindakan -->
           <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 space-y-3">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -1253,7 +1210,6 @@
             </div>
           </div>
 
-          <!-- Editor: daftar layar (3 cols) + formulir (5 cols) + Live Visual Mobile Mockup Preview (4 cols) -->
           <div id="contentEditorView" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <nav id="contentPageList"
               class="lg:col-span-3 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-2 space-y-1"></nav>
@@ -1263,7 +1219,6 @@
               <form id="contentForm" class="space-y-4" data-submit="dmbPreventThen" data-submit-args="[&quot;$event&quot;, &quot;saveContentDraft&quot;]"></form>
             </div>
 
-            <!-- Live Visual Mobile Mockup Preview Card -->
             <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sticky top-20">
               <div class="flex items-center justify-between mb-3">
                 <div>
@@ -1286,7 +1241,6 @@
             </div>
           </div>
 
-          <!-- Galeri Aset & Gambar Server -->
           <div id="contentAssetsView"
             class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-4">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-slate-100">
@@ -1317,11 +1271,9 @@
               </div>
             </div>
 
-            <!-- Slot Selection Info Banner -->
             <div id="assetSelectTargetBanner"
               class="hidden p-3 rounded-xl bg-[#EFF6FF] border border-blue-200 text-xs text-teal-900"></div>
 
-            <!-- Category Filter Pills -->
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" data-click="filterServerAssets" data-click-args="[&quot;ALL&quot;]"
                 class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">Semua
@@ -1341,12 +1293,10 @@
                 BG</button>
             </div>
 
-            <!-- Gallery Grid -->
             <div id="serverAssetsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
             </div>
           </div>
 
-          <!-- Riwayat versi -->
           <div id="contentHistoryView"
             class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="flex items-center justify-between p-4 border-b border-slate-100">
@@ -1374,7 +1324,6 @@
           </div>
         </section>
 
-        <!-- ==================== TAB 4: SYARAT & KETENTUAN (Structured Visual Form Builder + Maker-Checker) ==================== -->
         <section id="tab-terms" class="hidden space-y-5">
           <div class="tab-navy-header">
             <div class="relative z-10">
@@ -1412,7 +1361,6 @@
               </div>
             </div>
 
-            <!-- Editor draf: Structured Visual Section & Block Builder + Mode JSON Lanjutan -->
             <div id="termsEditorCard"
               class="hidden bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
@@ -1446,10 +1394,8 @@
                 </div>
               </div>
 
-              <!-- Visual Form Builder Container -->
               <div id="termsVisualEditorWrap" class="space-y-4"></div>
 
-              <!-- Raw JSON Fallback Container -->
               <div id="termsJsonEditorWrap" class="hidden space-y-2">
                 <p class="text-[11px] text-slate-500">
                   Mode JSON Lanjutan: <code>title</code>, <code>date_note</code>, <code>intro</code>,
@@ -1471,7 +1417,6 @@
               </div>
             </div>
 
-            <!-- Bukti persetujuan nasabah -->
             <div id="termsAcceptancesCard" class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-3">
               <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
                 <i data-lucide="check-square" class="w-4 h-4 text-emerald-600"></i>
@@ -1490,7 +1435,6 @@
           </div>
         </section>
 
-        <!-- ==================== TAB 5: NOTIFIKASI PUSH (Firebase Cloud Messaging HTTP v1) ==================== -->
         <section id="tab-push" class="hidden space-y-5">
           <div class="tab-navy-header">
             <div class="relative z-10" style="max-width: 720px;">
@@ -1500,7 +1444,6 @@
             </div>
           </div>
 
-          <!-- Integrasi Firebase -->
           <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <h4 class="text-sm font-bold text-slate-800">Integrasi Firebase</h4>
@@ -1532,7 +1475,6 @@
             </div>
           </div>
 
-          <!-- Buat notifikasi -->
           <div id="pushComposeCard" class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
             <h4 class="text-sm font-bold text-slate-800 mb-3">Buat Notifikasi</h4>
             <form id="pushComposeForm" class="grid grid-cols-1 lg:grid-cols-2 gap-4"
@@ -1583,7 +1525,6 @@
             </form>
           </div>
 
-          <!-- Riwayat -->
           <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="flex items-center justify-between p-4 border-b border-slate-100">
               <h4 class="text-sm font-bold text-slate-800">Riwayat Notifikasi</h4>
@@ -1609,7 +1550,6 @@
           </div>
         </section>
 
-        <!-- ==================== TAB 6: AUDIT TRAIL KEAMANAN OJK ==================== -->
         <section id="tab-audit" class="hidden space-y-5">
           <div class="tab-navy-header">
             <div class="relative z-10">
@@ -1642,7 +1582,6 @@
               </div>
             </div>
 
-            <!-- Filter Bar: Actor Type, Search Box, Date Range (Dari & Sampai Tanggal) -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
               <div class="lg:col-span-3">
                 <label for="auditActorFilter" class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Tipe
@@ -1709,7 +1648,6 @@
               </table>
             </div>
 
-            <!-- Pagination & Keyset Load More -->
             <div id="auditPaginationBar" class="hidden pt-3 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-100">
               <div class="flex items-center gap-3 text-xs text-slate-500">
                 <span id="auditPageInfo">Menampilkan 0–0 dari 0 entri</span>
@@ -1738,7 +1676,6 @@
           </div>
         </section>
 
-        <!-- ==================== TAB APPROVALS (MAKER-CHECKER) ==================== -->
         <section id="tab-approvals" class="hidden space-y-5">
           <div class="tab-navy-header">
             <div class="relative z-10" style="max-width: 680px;">
@@ -1760,7 +1697,6 @@
           <div id="approvalsList" class="space-y-3"></div>
         </section>
 
-        <!-- ==================== TAB 7: MANAJEMEN PETUGAS & HAK AKSES (RBAC) ==================== -->
         <section id="tab-admin-users" class="hidden space-y-5">
           <div class="tab-navy-header">
             <div class="relative z-10">
@@ -1782,7 +1718,6 @@
             </div>
           </div>
 
-          <!-- Role Explanation Cards (Updated without stale standalone CMS Banner references) -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm relative overflow-hidden">
               <div class="w-1.5 h-full bg-purple-500 absolute left-0 top-0"></div>
@@ -1834,7 +1769,6 @@
             </div>
           </div>
 
-          <!-- Admin Users Table Card with Search & Role Filter -->
           <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
             <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="font-bold text-xs text-slate-700 uppercase tracking-wider flex items-center gap-2">
@@ -1870,14 +1804,13 @@
                   </tr>
                 </thead>
                 <tbody id="adminUsersTableBody" class="divide-y divide-slate-100 text-xs">
-                  <!-- Populated by admin_users.js -->
+
                 </tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- ==================== TAB 8: PENGATURAN OPERASIONAL & KONEKSI CBS ==================== -->
         <section id="tab-settings" class="hidden space-y-5">
           <div class="tab-navy-header">
             <div class="relative z-10">
@@ -1892,7 +1825,6 @@
             </button>
           </div>
 
-          <!-- Status Koneksi Layanan Inti (CBS) Operational Card -->
           <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div class="flex items-start gap-3.5">
@@ -1926,9 +1858,9 @@
           </div>
 
           <form id="configForm" data-submit="handleSaveConfig" data-submit-args="[&quot;$event&quot;]" class="space-y-6">
-            <!-- Grid: Logo & Identitas -->
+
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <!-- Card 1: Logo Preview -->
+
               <div
                 class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex flex-col items-center justify-center text-center">
                 <div
@@ -1948,7 +1880,6 @@
                   M-Banking &amp; dashboard admin.</p>
               </div>
 
-              <!-- Card 2: Form Identitas & URL Logo -->
               <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
                 <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-2">
                   <i data-lucide="building" class="w-4 h-4 text-emerald-600"></i>
@@ -2015,7 +1946,6 @@
               </div>
             </div>
 
-            <!-- Keamanan & Maintenance -->
             <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
               <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-2">
                 <i data-lucide="shield" class="w-4 h-4 text-purple-600"></i>
@@ -2052,7 +1982,6 @@
               </div>
             </div>
 
-            <!-- Integrasi OTP SMS Gateway -->
             <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
               <div class="flex items-center justify-between">
                 <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
@@ -2088,7 +2017,6 @@
               </div>
             </div>
 
-            <!-- Submit Button Bar -->
             <div class="pt-2 flex items-center justify-end gap-3">
               <button type="submit" id="saveConfigBtn"
                 class="px-6 py-3 rounded-xl font-bold text-xs text-white bg-[#033172] hover:bg-[#022454] active:scale-[0.99] shadow-lg shadow-teal-700/20 transition flex items-center gap-2">
@@ -2101,7 +2029,6 @@
 
       </div>
 
-      <!-- FOOTER -->
       <footer
         class="p-6 border-t border-slate-200/80 bg-white text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div>
@@ -2115,7 +2042,6 @@
     </main>
   </div>
 
-  <!-- ==================== REUSABLE ENTERPRISE CONFIRMATION & INPUT MODAL ==================== -->
   <div id="enterpriseConfirmModal" role="dialog" aria-modal="true"
     class="fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
     <div
@@ -2131,7 +2057,6 @@
         </div>
       </div>
 
-      <!-- Optional Select Field -->
       <div id="ecmSelectWrap" class="hidden space-y-1">
         <label id="ecmSelectLabel" for="ecmSelectField" class="block text-xs font-bold text-slate-700">Pilih
           Status</label>
@@ -2140,7 +2065,6 @@
         </select>
       </div>
 
-      <!-- Optional Input / Textarea / Datetime-local Field -->
       <div id="ecmInputWrap" class="hidden space-y-1.5">
         <label id="ecmInputLabel" for="ecmInputField" class="block text-xs font-bold text-slate-700">Keterangan</label>
         <input id="ecmInputField" type="text"
@@ -2164,7 +2088,6 @@
     </div>
   </div>
 
-  <!-- ==================== IDLE SESSION AUTO-LOGOUT WARNING MODAL ==================== -->
   <div id="idleSessionWarningModal" role="alertdialog" aria-modal="true"
     class="fixed inset-0 z-[9998] bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 border border-amber-200 space-y-4 modal-fade-in">
@@ -2194,7 +2117,6 @@
     </div>
   </div>
 
-  <!-- ==================== SELF-SERVICE CHANGE MY PASSWORD MODAL ==================== -->
   <div id="changeMyPasswordModal"
     class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 border border-slate-100 modal-fade-in">
@@ -2254,7 +2176,6 @@
     </div>
   </div>
 
-  <!-- ==================== CREATE ADMIN MODAL ==================== -->
   <div id="createAdminModal"
     class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
     <div
@@ -2342,7 +2263,6 @@
     </div>
   </div>
 
-  <!-- ==================== EDIT ADMIN / RESET PASSWORD MODAL ==================== -->
   <div id="editAdminModal"
     class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
     <div
@@ -2412,7 +2332,6 @@
     </div>
   </div>
 
-  <!-- Modal Tinjau e-KYC -->
   <div id="ekycReviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full overflow-hidden border border-slate-200">
       <div class="px-6 py-4 bg-[#033172] text-white flex items-center justify-between">
@@ -2453,7 +2372,6 @@
     </div>
   </div>
 
-  <!-- Global Floating Incoming/Active CS Voice Call Popup -->
   <div id="csVoiceFloatingPopup" class="hidden fixed bottom-5 right-5 z-50 w-80 bg-white border border-slate-200 rounded-2xl shadow-2xl p-4 space-y-3">
     <div class="flex items-start justify-between gap-2">
       <div>
@@ -2465,7 +2383,6 @@
     <div id="csVoiceFloatActions" class="flex items-center gap-2"></div>
   </div>
 
-  <!-- ==================== MODULAR JAVASCRIPT ARCHITECTURE (CACHE BUSTED) ==================== -->
   <script src="js/api.js?v=20261201_01"></script>
   <script src="js/auth.js?v=20261201_01"></script>
   <script src="js/dashboard.js?v=20261201_01"></script>

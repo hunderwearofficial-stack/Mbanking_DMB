@@ -13,7 +13,6 @@ import 'activation_flow_data.dart';
 import 'new_account_flow_data.dart';
 import 'new_account_ktp_page.dart';
 
-/// Page 3 of 7: Verifikasi Kode OTP.
 class NewAccountOtpPage extends StatefulWidget {
   const NewAccountOtpPage({super.key, required this.flow});
   final NewAccountFlowData flow;

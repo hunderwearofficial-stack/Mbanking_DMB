@@ -547,7 +547,7 @@ class _DepositApplicationBottomSheetState extends State<DepositApplicationBottom
               ),
 
               const SizedBox(height: 16),
-              // Simulasi Estimasi Bunga Deposito (Suku bunga diatur dari Backoffice)
+
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(

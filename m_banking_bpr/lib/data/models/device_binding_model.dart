@@ -1,11 +1,11 @@
 class DeviceBindingStatusModel {
-  final String mode; // off | dual | enforced
-  final String attestationMode; // off | observe | enforce
+  final String mode;
+  final String attestationMode;
   final bool enrolled;
-  final String keyAlgorithm; // ES256 | APPATTEST
-  final String securityLevel; // STRONGBOX | TEE | SECURE_ENCLAVE
-  final String attestationStatus; // HARDWARE_VERIFIED | UNVERIFIED | FAILED (server-verified)
-  final String enrollment; // ALLOWED | OTP_REQUIRED | NOT_NEEDED | NOT_AVAILABLE
+  final String keyAlgorithm;
+  final String securityLevel;
+  final String attestationStatus;
+  final String enrollment;
   final String sessionDeviceId;
 
   const DeviceBindingStatusModel({

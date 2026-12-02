@@ -24,7 +24,7 @@ class _ApplicationStatusScreenState extends State<ApplicationStatusScreen> {
 
   bool _isLoading = true;
   List<Map<String, dynamic>> _apps = [];
-  int _selectedFilter = 0; // 0: Semua, 1: Diajukan, 2: Proses, 3: Selesai
+  int _selectedFilter = 0;
 
   @override
   void initState() {

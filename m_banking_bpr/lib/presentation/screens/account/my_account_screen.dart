@@ -14,9 +14,6 @@ import '../deposit/deposit_screen.dart';
 import '../loan/loan_screen.dart';
 import 'balance_summary_screen.dart';
 
-/// Menu My Account (Livin'-style portfolio & identity view, standar DmbNavyHeader):
-/// Menampilkan Data Identitas Nasabah (termasuk Tanggal Lahir) dan seluruh produk aktif
-/// yang dimiliki nasabah: Tabungan, Deposito, dan Pinjaman.
 class MyAccountScreen extends StatefulWidget {
   const MyAccountScreen({super.key, this.isTab = false});
   final bool isTab;
@@ -26,7 +23,7 @@ class MyAccountScreen extends StatefulWidget {
 }
 
 class _MyAccountScreenState extends State<MyAccountScreen> {
-  int _selectedFilter = 0; // 0: Semua, 1: Tabungan, 2: Deposito, 3: Pinjaman
+  int _selectedFilter = 0;
 
   late Future<({
     Map<String, dynamic> profile,
@@ -164,7 +161,7 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
                     children: [
-                      // Portfolio & Identity Hero Card (seragam dengan Rekening Utama)
+
                       Container(
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
@@ -237,7 +234,6 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
 
                       const SizedBox(height: 16),
 
-                      // Livin'-style Segmented Product Pills
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(

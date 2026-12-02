@@ -13,7 +13,6 @@ import '../home/home_screen.dart';
 import 'activation_flow_data.dart';
 import 'terms_conditions_screen.dart';
 
-/// Page 7 of 7: Buat PIN Transaksi 6 Digit & selesaikan aktivasi.
 class ActivationPinPage extends StatefulWidget {
   const ActivationPinPage({super.key, required this.flow});
   final ActivationFlowData flow;

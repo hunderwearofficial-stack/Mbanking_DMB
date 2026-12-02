@@ -27,11 +27,7 @@ class SecureStorageService {
     DeviceIdentityService? deviceIdentityService,
   })  : _storage = storage ??
             const FlutterSecureStorage(
-              // SR-8: a corrupted EncryptedSharedPreferences store (known on some vendor
-              // ROMs / after a Keystore key invalidation) is reset instead of failing every
-              // start forever. Only this app's secure values are lost (session tokens, key
-              // state); the device identity (ANDROID_ID) and the Keystore device key are not
-              // stored here, so the customer logs in again and the key is rediscovered.
+
               aOptions: AndroidOptions(encryptedSharedPreferences: true, resetOnError: true),
               iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
             ),

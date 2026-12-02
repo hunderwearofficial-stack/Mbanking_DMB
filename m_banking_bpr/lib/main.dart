@@ -143,7 +143,6 @@ class MBankingBPRApp extends StatelessWidget {
   }
 }
 
-
 class ConfigurationErrorApp extends StatelessWidget {
   final String message;
   const ConfigurationErrorApp({super.key, required this.message});

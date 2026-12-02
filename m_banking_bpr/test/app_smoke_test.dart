@@ -16,7 +16,7 @@ void main() {
     await tester.pumpWidget(MBankingBPRApp(authRepository: authRepo, accountRepository: accRepo));
     expect(find.byType(MBankingBPRApp), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
-    // The splash screen schedules a 10 s safety timeout; tear down the tree and let it elapse.
+
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 11));
   });

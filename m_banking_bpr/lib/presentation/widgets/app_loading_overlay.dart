@@ -3,8 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/constants/app_colors.dart';
 import 'dmb_robot_loading.dart';
 
-/// Bank-standard reusable loading overlay for blocking server requests
-/// (Login, OTP, Activation, Product Submission) without creating extra full-screen pages.
 class AppLoadingOverlay extends StatelessWidget {
   final bool isLoading;
   final String message;
@@ -68,8 +66,6 @@ class AppLoadingOverlay extends StatelessWidget {
   }
 }
 
-/// Modern bank-style white rounded popup card for offline / server-unreachable states.
-/// Works both as a full-screen overlay (e.g. on SplashScreen) and as a modal dialog via [showModal].
 class AppConnectionErrorView extends StatelessWidget {
   final String title;
   final String message;
@@ -91,7 +87,6 @@ class AppConnectionErrorView extends StatelessWidget {
     this.showBackdropScrim = true,
   });
 
-  /// Shows this popup card as a modal dialog from any screen when internet/server fails.
   static Future<void> showModal(
     BuildContext context, {
     String title = 'Koneksi internet terputus',

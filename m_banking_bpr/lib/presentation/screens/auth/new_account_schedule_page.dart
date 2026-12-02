@@ -11,7 +11,6 @@ import '../../widgets/auth_ui_kit.dart';
 import 'activation_flow_data.dart';
 import 'new_account_flow_data.dart';
 
-/// Page 7 of 7: Jadwalkan Kunjungan Kantor & Konfirmasi Booking.
 class NewAccountSchedulePage extends StatefulWidget {
   const NewAccountSchedulePage({super.key, required this.flow});
   final NewAccountFlowData flow;

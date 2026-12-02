@@ -10,7 +10,6 @@ import '../../blocs/auth/auth_state.dart';
 import '../../widgets/app_validation_feedback.dart';
 import '../../widgets/auth_ui_kit.dart';
 
-/// OTP-verified Forgot PIN flow (Phone -> 6-digit OTP -> New 6-digit PIN).
 class ForgotPinScreen extends StatefulWidget {
   final String? initialPhone;
 
@@ -32,7 +31,7 @@ class _ForgotPinScreenState extends State<ForgotPinScreen> {
   final _newPinCtrl = TextEditingController();
   final _confirmPinCtrl = TextEditingController();
 
-  int _step = 0; // 0 = phone, 1 = OTP, 2 = new PIN
+  int _step = 0;
   String _sessionId = '';
   String _maskedPhone = '';
   bool _isLoading = false;

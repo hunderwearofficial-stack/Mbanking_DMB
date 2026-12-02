@@ -257,7 +257,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
         return Stack(
           children: [
-            // Deep Bank DMB Navy Architectural Header (blended with real Bank DMB building)
+
             Positioned(
               top: 0,
               left: 0,
@@ -535,7 +535,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
         const SizedBox(height: 16),
 
-        // Greeting Row 1: Ucapan Hari Perayaan / Hari Ulang Tahun Nasabah
         Text(
           _buildCelebrationGreeting(),
           style: GoogleFonts.plusJakartaSans(
@@ -568,7 +567,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ],
         ),
-        // Greeting Row 2: Quotes
+
         const SizedBox(height: 4),
         Text(
           _buildDailyQuote(),
@@ -762,7 +761,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             },
             child: Stack(
               children: [
-                // Subtle translucent curve accent on the right
+
                 Positioned(
                   right: -40,
                   top: -35,

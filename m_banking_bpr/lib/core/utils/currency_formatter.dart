@@ -14,9 +14,6 @@ class CurrencyFormatter {
     return amount.isNegative ? '-$s' : s;
   }
 
-  /// Bank transactions are shown in the bank's timezone (WIB, UTC+7) regardless of the
-  /// device timezone (audit MA-01). A timestamp with an offset/Z is converted; one without
-  /// an offset is already bank wall-clock time and is shown unchanged.
   static const Duration _wibOffset = Duration(hours: 7);
 
   static DateTime? toWib(dynamic date) {
@@ -50,4 +47,3 @@ class CurrencyFormatter {
     return DateFormat('dd MMM yyyy', 'id_ID').format(wib);
   }
 }
-

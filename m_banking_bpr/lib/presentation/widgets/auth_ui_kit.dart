@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Unified visual tokens for all pre-login and authentication screens,
-/// matching the myDMB Splash, Onboarding, and Home design system.
 class AuthUiTokens {
   AuthUiTokens._();
 
@@ -47,8 +45,6 @@ class AuthUiTokens {
   );
 }
 
-/// Clean `#F4F7FB` canvas with optional Bank DMB Navy curved header backdrop
-/// (used across pre-login/auth screens) or subtle top-right waves for inner screens.
 class AuthSwooshCanvas extends StatelessWidget {
   const AuthSwooshCanvas({
     super.key,
@@ -185,7 +181,6 @@ class _AuthSwooshPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Top navigation bar for sub-auth screens (Forgot Password, OTP, Reset, Daftar).
 class AuthTopHeader extends StatelessWidget {
   const AuthTopHeader({
     super.key,
@@ -291,7 +286,6 @@ class AuthTopHeader extends StatelessWidget {
   }
 }
 
-/// Crisp white card matching the myDMB design sheet.
 class AuthSurfaceCard extends StatelessWidget {
   const AuthSurfaceCard({
     super.key,
@@ -323,7 +317,6 @@ class AuthSurfaceCard extends StatelessWidget {
   }
 }
 
-/// Unified gradient pill CTA button (`#033172 -> #0550A6 -> #118CE0`).
 class AuthGradientButton extends StatelessWidget {
   const AuthGradientButton({
     super.key,
@@ -383,8 +376,6 @@ class AuthGradientButton extends StatelessWidget {
   }
 }
 
-/// Official `myDMB` logo asset adapted for light (`#F4F7FB` / `#FFFFFF`) surfaces,
-/// preserving the exact official geometry while shifting white strokes to `#033172`.
 class MyDmbBrandLogo extends StatelessWidget {
   const MyDmbBrandLogo({
     super.key,
@@ -407,8 +398,6 @@ class MyDmbBrandLogo extends StatelessWidget {
   }
 }
 
-/// Reusable Bank DMB Navy Curved Header for inner banking screens
-/// (Mutasi, Deposito, Pinjaman, Info Rekening, Katalog Produk, dll).
 class DmbNavyHeader extends StatelessWidget {
   const DmbNavyHeader({
     super.key,
@@ -542,8 +531,6 @@ class DmbNavyHeader extends StatelessWidget {
   }
 }
 
-/// Unified clean light header matching Pusat Bantuan, Notifikasi, and Akun Saya.
-/// Edit this widget once to update the header across all inner screens.
 class DmbPageHeader extends StatelessWidget {
   const DmbPageHeader({
     super.key,
@@ -656,7 +643,6 @@ class DmbPageHeader extends StatelessWidget {
   }
 }
 
-/// Unified squircle icon container (`#EFF6FF` + `#033172` icon) used across cards.
 class DmbIconSquircle extends StatelessWidget {
   const DmbIconSquircle({
     super.key,

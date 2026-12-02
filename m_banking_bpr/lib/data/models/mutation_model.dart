@@ -3,12 +3,12 @@ import '../../core/money/money.dart';
 class MutationModel {
   final String id;
   final String accountNumber;
-  final String transactionType; // DEBIT / CREDIT
+  final String transactionType;
   final Money amount;
   final Money? balanceAfter;
   final String description;
   final String referenceNumber;
-  final String createdAt; // empty when the source did not provide a date
+  final String createdAt;
 
   MutationModel({
     required this.id,

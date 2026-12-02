@@ -6,7 +6,6 @@ import '../../widgets/auth_ui_kit.dart';
 import 'activation_flow_data.dart';
 import 'activation_phone_page.dart';
 
-/// Page 1 of 7: Wondr-style full-white Nomor Rekening Tabungan screen.
 class ActivationScreen extends StatefulWidget {
   const ActivationScreen({super.key});
 

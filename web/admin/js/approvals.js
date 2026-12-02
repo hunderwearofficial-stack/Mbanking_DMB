@@ -1,6 +1,3 @@
-/**
- * Maker-Checker Approval Queue (C-04)
- */
 async function loadApprovals() {
   const container = document.getElementById('approvalsList');
   if (!container) return;
@@ -81,10 +78,6 @@ async function decideApproval(id, approve) {
   }
 }
 
-/**
- * One-time display of a system-issued officer password (audit MA-03). The console never
- * stores it; closing the dialog removes it from the page.
- */
 function showIssuedPassword(password, message) {
   const modal = document.createElement('div');
   modal.className = 'fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4';

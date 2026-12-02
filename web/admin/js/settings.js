@@ -1,7 +1,3 @@
-/**
- * Bank Identity, Logo, Operational Settings & Core Banking System (CBS) Health Module
- */
-
 async function loadConfig() {
   try {
     const { ok, json } = await safeFetch('/admin/config', { headers: getAuthHeaders() });
@@ -32,8 +28,7 @@ async function loadConfig() {
       if (document.getElementById('cfgOtpGatewayUrl')) {
         document.getElementById('cfgOtpGatewayUrl').value = c.otp_gateway_url || 'https://api.jatismobile.com/v1/sms/send';
       }
-      // Secrets are write-only (audit DMB-006): the API never returns their values,
-      // only whether they are configured. Leave the field empty to keep the current value.
+
       if (document.getElementById('cfgOtpGatewayToken')) {
         const el = document.getElementById('cfgOtpGatewayToken');
         el.value = '';
@@ -42,7 +37,6 @@ async function loadConfig() {
           : 'Masukkan API Key / Token SMS Gateway';
       }
 
-      // Live UI sync everywhere
       updateDOMBranding(c);
     }
   } catch (e) {
@@ -52,10 +46,6 @@ async function loadConfig() {
   checkCbsHealth();
 }
 
-/**
- * Upload Logo File Handler (PNG, JPG, WebP only — max 5MB)
- * Fixes XSS vulnerability by escaping file.name via esc().
- */
 async function handleLogoUpload(input) {
   if (!input.files || input.files.length === 0) return;
   const file = input.files[0];
@@ -97,7 +87,6 @@ async function handleLogoUpload(input) {
       document.getElementById('cfgLogoUrl').value = fileUrl;
       document.getElementById('cfgLogoPreview').src = fileUrl;
 
-      // Update sidebar & login screen branding instantly
       updateDOMBranding({
         logo_url: fileUrl,
         bank_name: document.getElementById('cfgBankName').value,
@@ -181,10 +170,6 @@ async function handleSaveConfig(e) {
   }
 }
 
-/**
- * Core Banking System (CBS) Health Check & OAuth2 Token Refresh
- * Calls GET /api/v1/admin/cbs/health and POST /api/v1/admin/cbs/refresh-token
- */
 async function checkCbsHealth() {
   const badges = [
     document.getElementById('cbsHealthBadge'),

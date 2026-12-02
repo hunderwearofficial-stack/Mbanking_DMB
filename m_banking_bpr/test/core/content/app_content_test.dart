@@ -8,23 +8,23 @@ void main() {
   tearDown(() => DynamicConfigService().applyContentForTest({'version': -1, 'items': <String, dynamic>{}}));
 
   test('nilai terbit diterapkan; nilai tidak valid tidak pernah diterapkan', () {
-    expect(AppContent.text('onboarding.button_text'), 'Masuk Sekarang'); // default registry
+    expect(AppContent.text('onboarding.button_text'), 'Masuk Sekarang');
     DynamicConfigService().applyContentForTest({
       'version': 4,
       'items': {
         'onboarding.button_text': 'Ayo Mulai',
         'contact.call_center_display': '(0251) 000-1111',
-        'login.title': '<script>x</script>', // markup → ditolak
-        'app.logo': 'javascript:alert(1)', // bukan https / unggahan → ditolak
+        'login.title': '<script>x</script>',
+        'app.logo': 'javascript:alert(1)',
         'home.banner2_visible': 'false',
-        'home.banner1_action': 'transfer', // aksi tidak dikenal → ditolak
+        'home.banner1_action': 'transfer',
         'home.banner2_image': '/admin/uploads/login_ab12.jpg',
       },
     });
     expect(DynamicConfigService().contentVersion, 4);
     expect(AppContent.text('onboarding.button_text'), 'Ayo Mulai');
     expect(BankContact.callCenterDisplay, '(0251) 000-1111');
-    expect(AppContent.text('login.title'), 'Verifikasi Kata Sandi'); // markup ditolak -> default
+    expect(AppContent.text('login.title'), 'Verifikasi Kata Sandi');
     expect(AppContent.imageUrl('app.logo'), isNull);
     expect(AppContent.flag('home.banner2_visible'), isFalse);
     expect(AppContent.text('home.banner1_action'), 'profil');

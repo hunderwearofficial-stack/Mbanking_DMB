@@ -121,7 +121,7 @@ class _BalanceSummaryScreenState extends State<BalanceSummaryScreen> {
                 : ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
-                      // Summary Header Panel (seragam dengan Rekening Utama)
+
                       Container(
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(

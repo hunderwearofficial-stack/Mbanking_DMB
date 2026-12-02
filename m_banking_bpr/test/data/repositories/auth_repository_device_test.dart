@@ -118,7 +118,7 @@ void main() {
 
       final login = repo.login(identifier: '0812', password: 'x');
       await Future<void>.delayed(const Duration(milliseconds: 20));
-      final home = h.api.get(ApiEndpoints.balance); // Home screen request during enrollment
+      final home = h.api.get(ApiEndpoints.balance);
       await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(h.backend.to(ApiEndpoints.balance), isEmpty, reason: 'waits for the session operation');
       enrollGate.complete();
@@ -128,7 +128,7 @@ void main() {
       expect(h.backend.to(ApiEndpoints.balance).single.headers['Authorization'], 'Bearer ${testJwt(andId, tag: 'acc-enrolled')}');
       expect(await h.storage.getAccessToken(), testJwt(andId, tag: 'acc-enrolled'));
       expect(await h.storage.getDeviceKeyKind(), keyKindES256);
-      // Android: the challenge nonce is the Key Attestation challenge; the chain is sent.
+
       final body = h.backend.to(ApiEndpoints.deviceEnroll).single.body as Map;
       expect(body['attestation_format'], 'android-key');
       expect(body['attestation_chain'], ['leaf-nonce-1', 'root']);
@@ -178,7 +178,7 @@ void main() {
       h.backend.routes[ApiEndpoints.balance] = (r) async {
         calls++;
         if (calls == 1) {
-          // The session was replaced (e.g. enrollment) while this request was in flight.
+
           await const FlutterSecureStorage().write(key: 'jwt_access_token', value: testJwt(andId, tag: 'new'));
           return (401, apiFail('01', 'Sesi tidak lagi sesuai dengan kunci keamanan perangkat'));
         }
@@ -206,7 +206,6 @@ void main() {
       expect(h.native.count('generateKey'), 0, reason: 'no unattested SE key when App Attest exists');
       expect(await h.storage.getDeviceKeyKind(), keyKindAppAttest);
 
-      // Next login: assertion instead of signature.
       h.backend.routes[ApiEndpoints.deviceChallenge] = (r) => (200, challenge('LOGIN', 2));
       h.backend.routes[ApiEndpoints.login] = (r) => (200, ok(authData(iosId, tag: 'login2', binding: enrolled(iosId))));
       await repo.login(identifier: '0812', password: 'x');

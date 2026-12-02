@@ -1,9 +1,5 @@
-/**
- * Authentication, Session Management, Self-Service Password Change & Idle Session Detector
- */
-
-const IDLE_TIMEOUT_MS = 15 * 60 * 1000;      // 15 minutes total inactivity timeout
-const IDLE_WARNING_MS = 13.5 * 60 * 1000;    // 13.5 minutes warning before auto-logout
+const IDLE_TIMEOUT_MS = 15 * 60 * 1000;
+const IDLE_WARNING_MS = 13.5 * 60 * 1000;
 let idleWarningTimer = null;
 let idleLogoutTimer = null;
 let idleWarningVisible = false;
@@ -15,7 +11,6 @@ function checkAuth() {
   const loginScreen = document.getElementById('loginScreen');
   const mainLayout = document.getElementById('mainLayout');
 
-  // Fetch and apply bank logo and identity immediately
   initAppBranding();
 
   if (!adminData) {
@@ -52,7 +47,6 @@ function checkAuth() {
 
     startIdleDetector();
 
-    // Switch to current or default allowed tab
     const allowed = typeof getAllowedTabsForRole === 'function' ? getAllowedTabsForRole(role) : ['dashboard'];
     const targetTab = allowed.includes(currentTab) ? currentTab : (allowed[0] || 'dashboard');
     switchTab(targetTab);
@@ -157,7 +151,7 @@ async function performLogout(toastMessage, toastType = 'info') {
       headers: getAuthHeaders()
     });
   } catch (_) {
-    // Ignore network failure during logout cleanup
+
   }
   localStorage.removeItem('dmb_admin_token');
   localStorage.removeItem('dmb_admin_user');
@@ -173,9 +167,6 @@ function handleSessionExpired() {
   checkAuth();
 }
 
-/**
- * Self-Service Officer Password Change Modal (POST /api/v1/admin/change-password)
- */
 function openChangeMyPasswordModal() {
   const modal = document.getElementById('changeMyPasswordModal');
   const form = document.getElementById('changeMyPasswordForm');
@@ -259,12 +250,9 @@ async function handleChangeMyPassword(e) {
   }
 }
 
-/**
- * Idle Session Auto-Logout Detector (15 minutes inactivity with warning at 13.5 minutes)
- */
 function resetIdleTimers() {
   if (!localStorage.getItem('dmb_admin_user')) return;
-  if (idleWarningVisible) return; // Don't auto-dismiss warning without explicit user button click
+  if (idleWarningVisible) return;
 
   clearTimeout(idleWarningTimer);
   clearTimeout(idleLogoutTimer);
@@ -392,10 +380,6 @@ async function confirmMfaSetup() {
   }
 }
 
-/**
- * First-login replacement of a password issued by another officer or by the system
- * (audit MA-03). Uses the short-lived setup cookie from /admin/login.
- */
 function openInitialPasswordModal(admin) {
   let modal = document.getElementById('initialPasswordModal');
   if (!modal) {

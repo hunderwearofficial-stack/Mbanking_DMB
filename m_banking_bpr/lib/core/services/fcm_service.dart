@@ -61,8 +61,8 @@ class FCMService {
 
   ApiClient? _api;
   bool _initialized = false;
-  String? _registeredToken; // token already sent to the backend in this login session
-  Map<String, dynamic>? _pendingOpen; // tapped before login
+  String? _registeredToken;
+  Map<String, dynamic>? _pendingOpen;
   final List<String> _shownIds = [];
   final StreamController<void> _incomingController = StreamController<void>.broadcast();
 
@@ -128,7 +128,7 @@ class FCMService {
     final n = message.notification;
     if (n == null) return;
     final id = message.messageId ?? '${n.title}|${n.body}';
-    if (_shownIds.contains(id)) return; // never show the same message twice
+    if (_shownIds.contains(id)) return;
     _shownIds.add(id);
     if (_shownIds.length > 50) _shownIds.removeAt(0);
     _incomingController.add(null);
@@ -186,7 +186,7 @@ class FCMService {
   Future<void> _onOpened(Map<String, dynamic> data) async {
     final loggedIn = await _isLoggedIn();
     if (!loggedIn) {
-      _pendingOpen = data; // details are shown only after the customer authenticates
+      _pendingOpen = data;
       return;
     }
     _pendingOpen = null;
@@ -194,7 +194,7 @@ class FCMService {
     if (ref != null && _api != null) {
       try {
         await _api!.post(ApiEndpoints.notificationsOpened, data: {'ref': ref});
-      } catch (_) {/* reporting is best effort */}
+      } catch (_) {}
     }
     final nav = appNavigatorKey.currentState;
     if (nav == null) return;
@@ -225,13 +225,13 @@ class FCMService {
     final api = _api;
     if (api == null || token.isEmpty || token == _registeredToken) return;
     final loggedIn = await _isLoggedIn();
-    if (!loggedIn) return; // a token is linked to a customer only after authentication
+    if (!loggedIn) return;
     try {
       await api.post(ApiEndpoints.notificationsFcmToken,
           data: {'fcm_token': token, 'platform': Platform.isIOS ? 'ios' : 'android'});
       _registeredToken = token;
     } catch (e) {
-      logDebug('FCM registrasi token gagal: $e'); // token value is never logged
+      logDebug('FCM registrasi token gagal: $e');
     }
   }
 

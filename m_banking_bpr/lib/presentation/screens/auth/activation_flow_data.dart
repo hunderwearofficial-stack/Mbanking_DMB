@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 
 import '../../widgets/auth_ui_kit.dart';
 
-/// Shared mutable state passed across each separate activation page.
 class ActivationFlowData {
   String accountNo = '';
   String phone = '';
@@ -19,7 +18,6 @@ class ActivationFlowData {
   String pin = '';
 }
 
-/// Formats digits into 4-digit groups separated by spaces (e.g. `1080 0012 3456`).
 class AccountNumberGroupFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
@@ -51,10 +49,6 @@ PageRoute<T> buildWondrPageRoute<T>(Widget page) {
   );
 }
 
-/// Wondr-style full-white animated step scaffold:
-/// - Clean top back button + minimal progress indicator (no heavy navy header)
-/// - Gentle floating animated hero illustration/icon at the top
-/// - Pinned bottom CTA button
 class WondrStepScaffold extends StatefulWidget {
   const WondrStepScaffold({
     super.key,
@@ -118,7 +112,7 @@ class _WondrStepScaffoldState extends State<WondrStepScaffold> with SingleTicker
         body: SafeArea(
           child: Column(
             children: [
-              // Minimalist top navigation + pill step progress
+
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 20, 8),
                 child: Row(
@@ -163,7 +157,6 @@ class _WondrStepScaffoldState extends State<WondrStepScaffold> with SingleTicker
                 ),
               ),
 
-              // Main Scrollable Content
               Expanded(
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
@@ -171,7 +164,7 @@ class _WondrStepScaffoldState extends State<WondrStepScaffold> with SingleTicker
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Animated floating hero
+
                       AnimatedBuilder(
                         animation: _floatAnim,
                         builder: (_, child) => Transform.translate(
@@ -239,7 +232,6 @@ class _WondrStepScaffoldState extends State<WondrStepScaffold> with SingleTicker
                 ),
               ),
 
-              // Pinned Bottom CTA
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
                 child: widget.bottomAction,

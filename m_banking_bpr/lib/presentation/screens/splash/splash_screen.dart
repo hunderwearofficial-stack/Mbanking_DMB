@@ -241,7 +241,7 @@ class _SplashScreenState extends State<SplashScreen>
       builder: (context, _) {
         final config = DynamicConfigService().config;
         const Color defaultBg = Color(0xFF091324);
-        const bool isLightBg = false; // the splash always uses the dark background
+        const bool isLightBg = false;
 
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle(
@@ -278,7 +278,6 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                   ),
 
-                  // Bank DMB building anchored cleanly in the lower portion, fading smoothly into the sky
                   Positioned(
                     left: 0,
                     right: 0,
@@ -641,8 +640,6 @@ class _SplashBrandMarkState extends State<_SplashBrandMark>
   }
 }
 
-/// Clean vector emblem matching the official myDMB logo geometry:
-/// cyan ring, white cradling U-arc, cyan-blue bottom arch, and 3 Wi-Fi signal arcs.
 class _MyDmbEmblemPainter extends CustomPainter {
   final double signalReveal;
   final double pulse;
@@ -660,7 +657,7 @@ class _MyDmbEmblemPainter extends CustomPainter {
     canvas.save();
     canvas.scale(scale, scale);
     canvas.translate(112, 128);
-    // Slight counter-clockwise tilt matching the official myDMB emblem.
+
     canvas.rotate(-0.18);
 
     final Shader ringShader = ui.Gradient.linear(
@@ -684,7 +681,6 @@ class _MyDmbEmblemPainter extends CustomPainter {
       const [0.0, 0.55, 1.0],
     );
 
-    // 1. White cradling U-arc (flat butt ends matching official emblem)
     if (isLightBg) {
       canvas.drawArc(
         Rect.fromCircle(center: const Offset(0, -4), radius: 46),
@@ -710,7 +706,6 @@ class _MyDmbEmblemPainter extends CustomPainter {
         ..strokeCap = StrokeCap.butt,
     );
 
-    // 2. Cyan-to-blue downward arch below the U-arc (#57DDD3 -> #1A4B96)
     canvas.drawArc(
       Rect.fromCircle(center: const Offset(0, 108), radius: 46),
       -math.pi * 0.92,
@@ -723,7 +718,6 @@ class _MyDmbEmblemPainter extends CustomPainter {
         ..strokeCap = StrokeCap.butt,
     );
 
-    // 3. Cyan-to-blue center ring
     canvas.drawCircle(
       const Offset(0, -8),
       19,
@@ -733,7 +727,6 @@ class _MyDmbEmblemPainter extends CustomPainter {
         ..strokeWidth = 13,
     );
 
-    // 4. 3 Wi-Fi signal arcs radiating up-right
     canvas.save();
     canvas.translate(6, -12);
     const arcs = [

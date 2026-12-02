@@ -32,7 +32,7 @@ void main() {
       expect(DeviceIdentityInfo.fromMap({'device_id': 'and-00a1b2c3d4e5f607', 'platform': 'android'}).deviceId, 'and-00a1b2c3d4e5f607');
       expect(DeviceIdentityInfo.fromMap({'device_id': 'ios-1b4e28ba-2fa1-41d2-883f-0016d3cca427', 'platform': 'ios'}).platform, 'ios');
       for (final bad in [
-        {'device_id': 'ANDROID-SM-1A2B3C4D', 'platform': 'android'}, // previous app format
+        {'device_id': 'ANDROID-SM-1A2B3C4D', 'platform': 'android'},
         {'device_id': 'SAMSUNG-SM-A515F-1A2B3C4D', 'platform': 'android'},
         {'device_id': 'and-00a1b2c3d4e5f607', 'platform': 'ios'},
         {'device_id': '', 'platform': 'android'},

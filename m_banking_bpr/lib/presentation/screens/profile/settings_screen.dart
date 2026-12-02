@@ -8,11 +8,6 @@ import '../helpdesk/helpdesk_screen.dart';
 import 'company_profile_screen.dart';
 import 'security_settings_screen.dart';
 
-/// Menu Setting standar DmbNavyHeader:
-/// 1. Pengaturan Keamanan
-/// 2. Pusat Bantuan
-/// 3. Tentang DMB
-/// 4. Syarat dan Ketentuan
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 

@@ -1,7 +1,3 @@
-/**
- * Dashboard & KPI Overview Module
- */
-
 async function loadDashboardStats() {
   try {
     const { ok, json } = await safeFetch('/admin/stats', { headers: getAuthHeaders() });
@@ -19,13 +15,11 @@ async function loadDashboardStats() {
 
   if (typeof loadContentSummary === 'function') loadContentSummary();
 
-  // Check CBS health on dashboard if current user is SUPER_ADMIN
   const user = typeof getCurrentUser === 'function' ? getCurrentUser() : {};
   if ((user.role || '').toUpperCase() === 'SUPER_ADMIN' && typeof checkCbsHealth === 'function') {
     checkCbsHealth();
   }
 
-  // Load recent applications, recent audit trail, OTP posture, and top menus
   loadDashboardRecentApplications();
   loadDashboardRecentAudit();
   loadDashboardOtpPosture();

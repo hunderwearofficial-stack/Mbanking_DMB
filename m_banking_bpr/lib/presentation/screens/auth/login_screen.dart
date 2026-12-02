@@ -80,7 +80,7 @@ class _LoginScreenState extends State<LoginScreen> {
             backgroundColor: const Color(0xFFF4F8FF),
             body: Column(
               children: [
-                // 1. Top Curved Promo / Info Banner (wondr style)
+
                 SizedBox(
                   height: 235,
                   child: ClipRRect(
@@ -94,7 +94,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
 
-                // Lower canvas with modern banking silk-wave artwork background
                 Expanded(
                   child: Stack(
                     fit: StackFit.expand,
@@ -124,7 +123,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         children: [
                           const SizedBox(height: 12),
 
-                          // Dots Indicator
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: List.generate(slides.length, (i) {
@@ -142,7 +140,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             }),
                           ),
 
-                          // 2. Centered Brand Showcase & Trust Strip
                           Expanded(
                             child: Center(
                               child: Padding(
@@ -234,7 +231,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
 
-                          // 3. Bottom Main Login Pill
                           SafeArea(
                             top: false,
                             child: Padding(

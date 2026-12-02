@@ -1,4 +1,3 @@
-// Backoffice Real-Time Notification Bell + Desktop Notification + Firebase Web Push Registration
 (function () {
   let adminNotifTimer = null;
   let adminNotifInitialized = false;

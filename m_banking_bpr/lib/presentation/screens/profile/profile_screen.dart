@@ -238,7 +238,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             bottom: false,
             child: Column(
               children: [
-                // Clean Light Header (matching Pusat Bantuan & Notifikasi)
+
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
                   child: Row(
@@ -310,7 +310,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
 
-                    // Profile Summary Card (clean white + subtle diagonal Bank DMB accent)
                     Container(
                       decoration: BoxDecoration(
                         color: Colors.white,
@@ -635,7 +634,7 @@ class _ProfileMenuIconPainter extends CustomPainter {
 
     switch (type) {
       case _ProfileMenuIconType.security:
-        // Shield with check duotone
+
         final shield = Path()
           ..moveTo(w * 0.50, h * 0.12)
           ..lineTo(w * 0.82, h * 0.24)
@@ -651,7 +650,7 @@ class _ProfileMenuIconPainter extends CustomPainter {
         break;
 
       case _ProfileMenuIconType.helpdesk:
-        // Headset duotone
+
         final band = Path()
           ..moveTo(w * 0.20, h * 0.56)
           ..quadraticBezierTo(w * 0.20, h * 0.18, w * 0.50, h * 0.18)
@@ -676,7 +675,7 @@ class _ProfileMenuIconPainter extends CustomPainter {
         break;
 
       case _ProfileMenuIconType.bank:
-        // Bank building duotone
+
         final roof = Path()
           ..moveTo(w * 0.12, h * 0.38)
           ..lineTo(w * 0.50, h * 0.14)
@@ -692,7 +691,7 @@ class _ProfileMenuIconPainter extends CustomPainter {
         break;
 
       case _ProfileMenuIconType.terms:
-        // Document sheet duotone
+
         final doc = RRect.fromRectAndRadius(
           Rect.fromLTWH(w * 0.20, h * 0.12, w * 0.60, h * 0.76),
           const Radius.circular(3.5),
@@ -705,7 +704,7 @@ class _ProfileMenuIconPainter extends CustomPainter {
         break;
 
       case _ProfileMenuIconType.logout:
-        // Door + exit arrow duotone
+
         final door = RRect.fromRectAndRadius(
           Rect.fromLTWH(w * 0.16, h * 0.16, w * 0.38, h * 0.68),
           const Radius.circular(3.5),
@@ -756,11 +755,9 @@ class _DualToneAvatarPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    // Head
     canvas.drawCircle(Offset(w * 0.50, h * 0.36), w * 0.14, fill);
     canvas.drawCircle(Offset(w * 0.50, h * 0.36), w * 0.14, stroke);
 
-    // Shoulders
     final body = Path()
       ..moveTo(w * 0.24, h * 0.76)
       ..quadraticBezierTo(w * 0.24, h * 0.54, w * 0.50, h * 0.54)

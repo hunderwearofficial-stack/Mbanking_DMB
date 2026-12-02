@@ -1,7 +1,3 @@
-/**
- * Notifikasi Push — integrasi Firebase (FCM HTTP v1), pembuatan notifikasi dengan
- * maker-checker, riwayat dan hasil pengiriman (internal/push).
- */
 const pushState = { settings: null, campaigns: [] };
 
 const PUSH_STATUS = {

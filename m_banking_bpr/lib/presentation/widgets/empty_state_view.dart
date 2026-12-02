@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/constants/app_colors.dart';
 
-/// Tampilan empty state yang seragam di seluruh halaman Bank DMB.
 class EmptyStateView extends StatelessWidget {
   final IconData icon;
   final String title;

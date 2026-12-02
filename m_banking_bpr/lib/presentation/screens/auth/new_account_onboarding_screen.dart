@@ -9,7 +9,6 @@ import 'activation_flow_data.dart';
 import 'new_account_contact_page.dart';
 import 'new_account_flow_data.dart';
 
-/// Page 1 of 7: Wondr-style full-white Pilih Produk Tabungan screen.
 class NewAccountOnboardingScreen extends StatefulWidget {
   const NewAccountOnboardingScreen({super.key});
 

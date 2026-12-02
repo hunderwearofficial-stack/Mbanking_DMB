@@ -3,8 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/constants/app_colors.dart';
 
-/// Shown when the server reports more transactions in the period than it returned
-/// (`has_more`, audit MA-02), so a partial history is never mistaken for a complete one.
 class MutationTruncatedNotice extends StatelessWidget {
   final int shown;
   final String message;

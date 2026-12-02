@@ -1,7 +1,3 @@
-/**
- * App Core, Navigation Controller, RBAC & Enterprise Modal System
- */
-
 let currentTab = 'dashboard';
 
 const ROLE_ALLOWED_TABS = {
@@ -53,9 +49,6 @@ function startLiveClock() {
   setInterval(update, 15000);
 }
 
-/**
- * Mobile / Tablet Responsive Sidebar Drawer (< 1024px)
- */
 function openMobileSidebar() {
   const sidebar = document.getElementById('adminSidebar');
   const backdrop = document.getElementById('sidebarBackdrop');
@@ -88,9 +81,6 @@ function toggleMobileSidebar() {
   }
 }
 
-/**
- * Apply Role-Based Access Control (RBAC) visibility to Sidebar & Quick Actions
- */
 function applyRoleNavigation() {
   const user = getCurrentUser();
   const role = (user.role || 'SUPER_ADMIN').toUpperCase();
@@ -104,13 +94,11 @@ function applyRoleNavigation() {
     }
   });
 
-  // Update customers nav label for MARKETING (only Product Applications)
   const navCustomersLabel = document.getElementById('navCustomersLabel');
   if (navCustomersLabel) {
     navCustomersLabel.textContent = role === 'MARKETING' ? 'Pengajuan Produk' : 'Nasabah & Perangkat';
   }
 
-  // Hide empty sidebar section headers
   const grpLayanan = document.getElementById('nav-group-layanan');
   if (grpLayanan) {
     grpLayanan.classList.toggle('hidden', !allowed.has('customers'));
@@ -124,7 +112,6 @@ function applyRoleNavigation() {
     grpTataKelola.classList.toggle('hidden', !(allowed.has('audit') || allowed.has('admin-users') || allowed.has('settings')));
   }
 
-  // Dashboard quick actions visibility based on role
   const qaCustomers = document.getElementById('qaBtnCustomers');
   if (qaCustomers) qaCustomers.classList.toggle('hidden', !allowed.has('customers') || role === 'COMPLIANCE');
   const qaContent = document.getElementById('qaBtnContent');
@@ -134,7 +121,6 @@ function applyRoleNavigation() {
   const qaAudit = document.getElementById('qaBtnAudit');
   if (qaAudit) qaAudit.classList.toggle('hidden', !allowed.has('audit'));
 
-  // Dashboard CBS card only for SUPER_ADMIN
   const dashCbsCard = document.getElementById('dashboardCbsCard');
   if (dashCbsCard) {
     dashCbsCard.classList.toggle('hidden', role !== 'SUPER_ADMIN');
@@ -142,7 +128,7 @@ function applyRoleNavigation() {
 }
 
 function switchTab(tabId) {
-  // Backward compatibility aliases
+
   if (tabId === 'cms-mobile' || tabId === 'cms' || tabId === 'banners') tabId = 'content';
   if (tabId === 'transactions') tabId = 'audit';
 
@@ -204,7 +190,6 @@ function switchTab(tabId) {
   const pageTitleEl = document.getElementById('pageTitle');
   if (pageTitleEl) pageTitleEl.innerText = titleMap[tabId] || 'Portal Admin';
 
-  // Close mobile sidebar drawer on navigation
   closeMobileSidebar();
 
   if (window.lucide && typeof lucide.createIcons === 'function') {
@@ -235,9 +220,6 @@ function refreshCurrentTab() {
   }
 }
 
-/**
- * Floating Toast Notification
- */
 function showToast(message, type = 'info') {
   const container = document.getElementById('toastContainer');
   if (!container) return;
@@ -264,45 +246,15 @@ function showToast(message, type = 'info') {
   }, 4000);
 }
 
-// Keep safe alias in case any legacy inline handler calls toast()
 const toast = showToast;
 
-/**
- * Reusable Accessible Enterprise Confirmation & Input Modal System
- * Replaces all native browser confirm() and prompt() calls.
- *
- * Options:
- * - title: string
- * - message: string (plain text)
- * - htmlMessage: optional trusted HTML string
- * - confirmText: string (default 'Konfirmasi')
- * - cancelText: string (default 'Batal')
- * - variant: 'primary' | 'danger' | 'warning' (default 'primary')
- * - requireInput: boolean | 'optional' (if true, input cannot be empty; if 'optional', input is shown but can be empty)
- * - showInput: boolean (shows input field)
- * - inputType: 'text' | 'textarea' | 'datetime-local' | 'password' | 'select' (default 'text')
- * - inputLabel: string
- * - inputPlaceholder: string
- * - inputDefaultValue: string
- * - inputHelp: string
- * - selectOptions: array of { value, label } (optional secondary or primary select)
- * - selectLabel: string
- * - selectDefaultValue: string
- *
- * Returns a Promise:
- * - If input/select is used: resolves to { confirmed: true, value: string, selectValue: string } or null/false when cancelled.
- *   For convenience:
- *   - When showInput or requireInput is set and selectOptions is NOT set, resolves to the input string (or null if cancelled).
- *   - When selectOptions IS set and showInput/requireInput is set, resolves to { value, selectValue } (or null if cancelled).
- *   - When neither input nor select is used, resolves to boolean (true if confirmed, false if cancelled).
- */
 let activeConfirmResolver = null;
 
 function showConfirmModal(opts = {}) {
   return new Promise((resolve) => {
     const modal = document.getElementById('enterpriseConfirmModal');
     if (!modal) {
-      // Fallback only if DOM missing
+
       resolve(false);
       return;
     }
@@ -341,7 +293,6 @@ function showConfirmModal(opts = {}) {
       msgEl.textContent = opts.message || '';
     }
 
-    // Styling by variant
     if (variant === 'danger') {
       iconWrap.className = 'w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0';
       iconEl.setAttribute('data-lucide', 'alert-triangle');
@@ -360,7 +311,6 @@ function showConfirmModal(opts = {}) {
     cancelBtn.textContent = opts.cancelText || 'Batal';
     cancelBtn.classList.toggle('hidden', opts.hideCancel === true);
 
-    // Optional Select Dropdown
     if (hasSelect) {
       selectWrap.classList.remove('hidden');
       selectLabel.textContent = opts.selectLabel || 'Pilih Status';
@@ -371,7 +321,6 @@ function showConfirmModal(opts = {}) {
       selectWrap.classList.add('hidden');
     }
 
-    // Optional Input / Textarea / Datetime-local
     inputError.classList.add('hidden');
     if (hasInput) {
       inputWrap.classList.remove('hidden');
@@ -471,10 +420,6 @@ function showConfirmModal(opts = {}) {
   });
 }
 
-/**
- * Shared Client-Side Table Pagination Helper
- * Renders uniform pagination controls below any <table> wrapper.
- */
 const _tablePaginators = {};
 
 function hideTablePagination(tbodyId) {
@@ -566,7 +511,7 @@ function renderPaginatedTable(key) {
 
   const prevDisabled = st.page <= 1;
   const nextDisabled = st.page >= totalPages;
-  const keyArg = jsArg(key); // JSON string, HTML-escaped (data-*-args)
+  const keyArg = jsArg(key);
 
   const sizeOptions = [15, 25, 50, 100].map(sz =>
     `<option value="${sz}" ${st.pageSize === sz ? 'selected' : ''}>${sz}</option>`

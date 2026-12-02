@@ -13,10 +13,9 @@ import '../deposit/deposit_application_bottom_sheet.dart';
 import '../loan/loan_application_bottom_sheet.dart';
 import 'application_status_screen.dart';
 
-/// Bubble popover putih dengan panah kecil menunjuk ke tombol "Ajukan" (gaya BCA).
 Future<void> showApplyBottomSheet(BuildContext context) {
   final screenW = MediaQuery.of(context).size.width;
-  // Tab ke-2 dari 4 tab (pusat tab berada di ~37.5% lebar layar)
+
   final tabCenterX = screenW * 0.375;
   const double boxWidth = 185;
   final double leftOffset = (tabCenterX - boxWidth / 2).clamp(16.0, screenW - boxWidth - 16.0);
@@ -165,7 +164,6 @@ class _BubbleArrowPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Tab "Ajukan" di Menu Bar bawah (shortcut Kredit, Tabungan, Deposito)
 class ApplyHubScreen extends StatelessWidget {
   const ApplyHubScreen({super.key});
 
@@ -262,7 +260,6 @@ class ApplyHubScreen extends StatelessWidget {
   }
 }
 
-/// E-Form Ajukan Tabungan -> submit ke /api/v1/applications (product_type: TABUNGAN)
 class SavingsApplicationScreen extends StatefulWidget {
   const SavingsApplicationScreen({super.key});
 

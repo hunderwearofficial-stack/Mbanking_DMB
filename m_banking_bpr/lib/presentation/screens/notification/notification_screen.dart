@@ -22,7 +22,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
   bool _isLoading = true;
   String? _errorMessage;
   List<Map<String, dynamic>> _notifications = [];
-  int _selectedFilterIndex = 0; // 0: Semua, 1: Transaksi, 2: Keamanan, 3: Info & Promo
+  int _selectedFilterIndex = 0;
 
   static const Color royalBlue = AppColors.royalBlue;
   static const Color dmbGreen = AppColors.dmbGreen;
@@ -254,7 +254,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
         bottom: false,
         child: Column(
           children: [
-            // Clean Light Header (matching Pusat Bantuan)
+
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
               child: Row(

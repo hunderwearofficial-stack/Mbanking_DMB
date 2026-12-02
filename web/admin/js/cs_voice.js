@@ -1,4 +1,3 @@
-// Multi-operator WebRTC CS Voice Call + Mixed Audio Recorder + Call History
 let csVoicePeer = null;
 let csVoiceLocalStream = null;
 let csVoiceActiveCallId = null;
@@ -12,7 +11,6 @@ let csVoiceAudioCtx = null;
 const csVoiceNotifiedIds = new Set();
 const csVoiceOrigTitle = document.title;
 
-// Recording state
 let csVoiceRecorder = null;
 let csVoiceRecordedChunks = [];
 let csVoiceMixCtx = null;
@@ -121,7 +119,7 @@ function playCsRingtoneOnce(force = false) {
       _playTonePulse(ctx, 880, 0.44, 0.18, 0.55, 'sawtooth');
       _playTonePulse(ctx, 1108.73, 0.64, 0.26, 0.55, 'sawtooth');
     } else {
-      // Classic loud dual-tone telephone ring ("trrring-trrring")
+
       _playTonePulse(ctx, 440, 0.00, 0.34, 0.42, 'triangle');
       _playTonePulse(ctx, 480, 0.00, 0.34, 0.38, 'sine');
       _playTonePulse(ctx, 440, 0.44, 0.38, 0.42, 'triangle');

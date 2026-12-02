@@ -18,7 +18,7 @@ import 'loan_detail_screen.dart';
 import 'loan_kkm_detail_screen.dart';
 
 class LoanScreen extends StatefulWidget {
-  final String? categoryFilter; // null (all), 'KKM', 'MIL', 'KMG'
+  final String? categoryFilter;
   final bool openAttendanceDirect;
 
   const LoanScreen({
@@ -31,7 +31,6 @@ class LoanScreen extends StatefulWidget {
   State<LoanScreen> createState() => _LoanScreenState();
 }
 
-/// Sub-menu Kredit: KKM, Micro Individual Loan (MIL), Kredit Multi Guna (KMG)
 class LoanSubMenuScreen extends StatelessWidget {
   const LoanSubMenuScreen({super.key});
 
@@ -978,7 +977,7 @@ class _LoanScreenState extends State<LoanScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
                 children: [
-                  // Blue Card: Harus dibayar minggu ini
+
                   Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
@@ -1159,7 +1158,6 @@ class _LoanScreenState extends State<LoanScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // Individual KKM Loan Progress Cards (1 KKM Reguler + 1 KILAT KKM)
                   ...() {
                     final displayed = <LoanKkmBundle>[];
                     LoanKkmBundle? reguler;
@@ -1284,7 +1282,6 @@ class _LoanScreenState extends State<LoanScreen> {
                   });
                   }(),
 
-                  // Quick Buttons: Info Pinjaman & Bayar & Hadir
                   Row(
                     children: [
                       Expanded(

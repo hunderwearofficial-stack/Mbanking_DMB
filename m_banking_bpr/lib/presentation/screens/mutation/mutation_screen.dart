@@ -37,7 +37,7 @@ class _MutationScreenState extends State<MutationScreen> with SingleTickerProvid
   List<Map<String, dynamic>> _savingsAccounts = [];
   List<Map<String, dynamic>> _depositAccounts = [];
   List<Map<String, dynamic>> _loanAccounts = [];
-  int _selectedCategory = 0; // 0: Tabungan, 1: Deposito, 2: Pinjaman
+  int _selectedCategory = 0;
   String? _selectedAccountNumber;
 
   List<Map<String, dynamic>> get _accounts {
@@ -767,7 +767,7 @@ class _MutationScreenState extends State<MutationScreen> with SingleTickerProvid
       padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
       child: Column(
         children: [
-          // Category Switcher: Tabungan | Deposito | Pinjaman
+
           Container(
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(4),

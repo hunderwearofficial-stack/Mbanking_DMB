@@ -1,8 +1,6 @@
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
-/// Renders [CameraPreview] with `BoxFit.cover` while preserving the camera's
-/// true portrait aspect ratio so faces and e-KTP cards never appear stretched.
 class AspectPreservingCameraPreview extends StatelessWidget {
   const AspectPreservingCameraPreview({
     super.key,
@@ -14,7 +12,7 @@ class AspectPreservingCameraPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final previewSize = controller.value.previewSize;
-    // Camera sensor reports landscape dimensions (width > height); swap for portrait.
+
     final double width = previewSize != null ? previewSize.height : 720;
     final double height = previewSize != null ? previewSize.width : 1280;
 

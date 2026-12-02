@@ -9,7 +9,6 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/network/api_exception.dart';
 import '../../blocs/auth/auth_cubit.dart';
 
-/// Free self-hosted WebRTC In-App Voice Call screen (Nasabah <-> CS Backoffice).
 class CsVoiceCallScreen extends StatefulWidget {
   const CsVoiceCallScreen({super.key});
 
@@ -60,8 +59,6 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
         await Helper.setSpeakerphoneOn(_isSpeaker);
       } catch (_) {}
 
-      // ICE servers come only from the bank's server configuration (STUN_URLS / TURN_*),
-      // no third-party server is hard-coded in the app (audit SEC-13).
       List<Map<String, dynamic>> iceServers = <Map<String, dynamic>>[];
       try {
         final iceRes = await authRepo.apiClient.get('/api/v1/cs/call/ice-servers');
@@ -111,7 +108,7 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
 
       final res = await authRepo.apiClient.post(
         '/api/v1/cs/call/start',
-        // The caller identity comes from the session on the server (audit SEC-02).
+
         data: {
           'offer': {'type': offer.type, 'sdp': offer.sdp},
         },
@@ -359,7 +356,7 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
                 ),
               ),
               const SizedBox(height: 14),
-              // Audit SEC-10: the customer is told before talking that the call is recorded.
+
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 28),
                 child: Text(

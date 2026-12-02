@@ -15,7 +15,6 @@ import 'forgot_password_screen.dart';
 import 'forgot_pin_screen.dart';
 import 'terms_conditions_screen.dart';
 
-/// Page 6 of 6 (Re-aktivasi perangkat): Verifikasi kata sandi lama tanpa ubah sandi & PIN.
 class ActivationReactivatePasswordPage extends StatefulWidget {
   const ActivationReactivatePasswordPage({super.key, required this.flow});
   final ActivationFlowData flow;

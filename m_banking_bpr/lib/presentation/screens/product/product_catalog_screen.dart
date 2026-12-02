@@ -338,7 +338,6 @@ class _ProductCatalogScreenState extends State<ProductCatalogScreen> with Single
               onAction: _loadProducts,
             ),
 
-            // 3-Segment Control: Tabungan | Deposit | Kredit
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18),
               child: Container(

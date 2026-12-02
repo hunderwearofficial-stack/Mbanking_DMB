@@ -26,11 +26,10 @@ void main() {
       hh.backend.routes[ApiEndpoints.login] = (r) => (200, ok(authData(andId, tag: 'login', binding: {
                 'mode': 'dual', 'enrolled': false, 'enrollment': 'ALLOWED', 'session_device_id': andId,
               })));
-      // The session is revoked while enrolling: the enrollment requests answer 401.
+
       hh.backend.routes[ApiEndpoints.deviceSessionChallenge] = (r) => (401, apiFail('01', 'Sesi Anda telah berakhir'));
       hh.backend.routes[ApiEndpoints.refresh] = (r) => (200, ok(authData(andId, tag: 'refreshed')));
 
-      // Before the fix this future never completed (refresh waited for the lock held by login).
       final auth = await repo.login(identifier: '0812', password: 'x').timeout(const Duration(seconds: 5));
       expect(auth.accessToken, testJwt(andId, tag: 'acc-login'));
       expect(hh.backend.to(ApiEndpoints.refresh), isEmpty, reason: 'no refresh from inside the lock');
@@ -54,8 +53,8 @@ void main() {
 
   group('SR-8 secure storage reset / failure', () {
     test('after a storage reset the enrolled Keystore key is rediscovered (no OTP needed)', () async {
-      final hh = h = Harness(); // storage empty: device_key_kind lost
-      hh.native.keyExists = true; // the Keystore key survives (it is not stored there)
+      final hh = h = Harness();
+      hh.native.keyExists = true;
       expect(await hh.api.deviceBinding.resolveKeyKind(), keyKindES256);
       final repo = AuthRepository(apiClient: hh.api, secureStorage: hh.storage);
       hh.backend.routes[ApiEndpoints.deviceChallenge] = (r) => (200, challenge('LOGIN'));
@@ -77,7 +76,7 @@ void main() {
       final hh = h = Harness(secureStorage: BrokenSecureStorage());
       await expectLater(hh.api.get(ApiEndpoints.balance), throwsA(anything));
       expect(hh.backend.requests, isEmpty);
-      // The key kind falls back to the native key store only (never to memory).
+
       hh.native.keyExists = false;
       expect(await hh.api.deviceBinding.resolveKeyKind(), isNull);
     });

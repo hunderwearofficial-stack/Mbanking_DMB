@@ -24,9 +24,6 @@ class ApiException implements Exception {
   static const String defaultFallback =
       'Layanan sedang tidak dapat memproses permintaan Anda. Silakan coba kembali beberapa saat lagi.';
 
-  /// Converts any [error] into a clean, customer-friendly Indonesian message
-  /// without leaking technical terms (CBS, Core Banking, Server, API, Database,
-  /// Exception, DioException, FragmentActivity, etc.).
   static String humanize(
     Object? error, {
     String fallback = defaultFallback,
@@ -64,7 +61,6 @@ class ApiException implements Exception {
       return fallback;
     }
 
-    // Replace technical terms with polite banking terminology
     msg = msg
         .replaceAll(RegExp(r'\bCore Banking(\s+System)?\b', caseSensitive: false), 'sistem perbankan')
         .replaceAll(RegExp(r'\bCBS\b'), 'sistem perbankan')

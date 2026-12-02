@@ -1,12 +1,8 @@
-/**
- * Customer, Device Binding & Product Applications (Deposito & Pinjaman) Management Module
- */
-
 const customerPagination = {
   page: 1,
   limit: 20,
   total: 0,
-  subTab: 'customers' // 'customers' | 'applications'
+  subTab: 'customers'
 };
 
 let cachedApplications = [];
@@ -40,8 +36,7 @@ function switchCustomerSubTab(subTab) {
     secCustomers.classList.toggle('hidden', role === 'MARKETING' && subTab !== 'customers');
   }
   if (secApps) {
-    // productApplicationsSection now lives in its own top-level tab (#tab-product-applications),
-    // so never hide it when switching/loading Nasabah & Perangkat.
+
     secApps.classList.remove('hidden');
   }
 
@@ -78,7 +73,6 @@ async function loadCustomers(resetPage = true) {
     return;
   }
 
-  // Ensure sub-tab visibility is initialized
   switchCustomerSubTab(customerPagination.subTab || 'customers');
 
   if (resetPage) {
@@ -225,10 +219,6 @@ function renderCustomerPaginationBar() {
   }
 }
 
-/**
- * Device key status of a customer. "Terverifikasi hardware" is shown ONLY for keys whose
- * attestation was verified by the server (Android Key Attestation / Apple App Attest).
- */
 function deviceKeyBadge(c) {
   const keyStatus = c.device_key_status || (c.device_key_algorithm ? 'ACTIVE' : '');
   const secLevel = esc(c.device_key_security_level || c.device_security_level || '-');

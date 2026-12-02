@@ -2,7 +2,6 @@ import 'package:m_banking_bpr/core/network/api_client.dart';
 import 'package:m_banking_bpr/core/network/api_exception.dart';
 import 'package:m_banking_bpr/core/security/secure_storage_service.dart';
 
-/// Test double: simulates the backend reporting a Core Banking outage (HTTP 503).
 class FailingApiClient extends ApiClient {
   FailingApiClient() : super(secureStorage: SecureStorageService());
 
@@ -11,7 +10,6 @@ class FailingApiClient extends ApiClient {
       throw ApiException(message: 'Data belum dapat ditampilkan. Silakan coba kembali.', statusCode: 503);
 }
 
-/// Test double with scripted responses; records the last POST.
 class ScriptedApiClient extends ApiClient {
   dynamic getResult;
   dynamic postResult;

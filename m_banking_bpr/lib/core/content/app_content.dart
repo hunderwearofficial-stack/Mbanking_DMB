@@ -13,7 +13,7 @@ enum ContentType { text, multiline, image, phone, email, flag, action }
 
 class ContentSpec {
   final ContentType type;
-  final String builtIn; // the value shipped with the app (shown before the first download)
+  final String builtIn;
   const ContentSpec(this.type, this.builtIn);
 }
 
@@ -265,7 +265,7 @@ class RemoteImageCache {
     try {
       await Future.wait(urls.map(getOrFetch)).timeout(const Duration(seconds: 4));
     } catch (_) {
-      // Never block app startup if an optional remote image is slow.
+
     }
   }
 

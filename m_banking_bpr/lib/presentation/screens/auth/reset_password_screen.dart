@@ -23,7 +23,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   bool _obscureConfirm = true;
   bool _isLoading = false;
 
-
   @override
   void initState() {
     super.initState();

@@ -405,7 +405,6 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
                       ),
                     ],
 
-                    // Summary Total Saldo & CIF Card (seragam dengan Rekening Utama)
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(20),

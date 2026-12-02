@@ -15,8 +15,6 @@ class TermsConsentStore {
   String? get acceptanceId => _acceptanceId;
   String? get versionId => _versionId;
 
-  /// True once the user has accepted S&K on this device (even after one-time
-  /// [acceptanceId] is consumed and cleared on login/activation).
   bool get hasAccepted =>
       _completed || (_acceptanceId != null && _acceptanceId!.isNotEmpty);
 
@@ -52,9 +50,6 @@ class TermsConsentStore {
     } catch (_) {}
   }
 
-  /// Clears the one-time pre-login [acceptanceId] after it has been linked
-  /// to a customer account on the backend, while keeping [_completed] so the
-  /// user is not forced back through Onboarding / S&K on every login/restart.
   Future<void> clear() async {
     _acceptanceId = null;
     _versionId = null;

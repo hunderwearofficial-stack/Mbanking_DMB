@@ -70,7 +70,7 @@ class _LoanKkmDetailScreenState extends State<LoanKkmDetailScreen> {
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
               child: Column(
                 children: [
-                  // Top Tab Switcher: Pinjaman | Bayar & Hadir
+
                   Row(
                     children: [
                       Expanded(child: _buildMainTabButton(0, 'Pinjaman')),
@@ -263,7 +263,7 @@ class _LoanKkmDetailScreenState extends State<LoanKkmDetailScreen> {
           ),
           child: Column(
             children: [
-              // Status row
+
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(
@@ -424,7 +424,7 @@ class _LoanKkmDetailScreenState extends State<LoanKkmDetailScreen> {
 
     return Column(
       children: [
-        // 3 Metric Boxes
+
         Row(
           children: [
             Expanded(
@@ -467,7 +467,6 @@ class _LoanKkmDetailScreenState extends State<LoanKkmDetailScreen> {
         ),
         const SizedBox(height: 12),
 
-        // Weekly Table Card
         Expanded(
           child: Container(
             padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),

@@ -5,7 +5,6 @@ import 'new_account_flow_data.dart';
 import 'new_account_kyc_page.dart';
 import 'widgets/ktp_scan_step.dart';
 
-/// Page 4 of 7: Scan e-KTP Cepat.
 class NewAccountKtpPage extends StatelessWidget {
   const NewAccountKtpPage({super.key, required this.flow});
   final NewAccountFlowData flow;

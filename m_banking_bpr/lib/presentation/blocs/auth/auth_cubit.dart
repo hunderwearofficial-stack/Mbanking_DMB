@@ -21,7 +21,7 @@ class AuthCubit extends Cubit<AuthState> {
             return;
           }
         } catch (_) {
-          // Do not bypass authentication into HomeScreen when token refresh fails
+
         }
         await authRepository.secureStorage.clearSessionTokens();
         emit(AuthUnauthenticated());

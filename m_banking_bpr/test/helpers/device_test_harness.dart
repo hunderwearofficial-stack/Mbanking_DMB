@@ -11,7 +11,6 @@ import 'package:m_banking_bpr/core/security/device_binding_service.dart';
 import 'package:m_banking_bpr/core/security/device_identity_service.dart';
 import 'package:m_banking_bpr/core/security/secure_storage_service.dart';
 
-/// Unsigned test JWT carrying only the claims the app reads (`device_id`).
 String testJwt(String deviceId, {String tag = 'a'}) {
   String enc(Map<String, dynamic> m) => base64Url.encode(utf8.encode(jsonEncode(m))).replaceAll('=', '');
   return '${enc({'alg': 'HS256'})}.${enc({'device_id': deviceId, 'jti': tag})}.sig';
@@ -27,8 +26,6 @@ class RecordedRequest {
 
 typedef FakeHandler = FutureOr<(int, Map<String, dynamic>)> Function(RecordedRequest r);
 
-/// In-process HTTP adapter: the real ApiClient (interceptors, refresh, 401 handling) runs
-/// against scripted backend responses.
 class FakeBackend implements HttpClientAdapter {
   final Map<String, FakeHandler> routes = {};
   final List<RecordedRequest> requests = [];
@@ -62,13 +59,12 @@ Map<String, dynamic> authData(String deviceId, {String tag = 'a', Map<String, dy
       if (binding != null) 'device_binding': binding,
     };
 
-/// Fake native device identity / key layer.
 class FakeNative {
   static const channel = MethodChannel(DeviceIdentityService.channelName);
   final List<MethodCall> calls = [];
   String platform = 'android';
   String deviceId = 'and-0123456789abcdef';
-  String? identityError; // e.g. KEYCHAIN_LOCKED
+  String? identityError;
   bool appAttestSupported = false;
   int keyCounter = 0;
   String? keyError;
@@ -122,7 +118,6 @@ class FakeNative {
   int count(String method) => calls.where((c) => c.method == method).length;
 }
 
-/// Secure storage that fails every operation (platform storage unavailable).
 class BrokenSecureStorage implements FlutterSecureStorage {
   @override
   Future<String?> read({required String key, IOSOptions? iOptions, AndroidOptions? aOptions, LinuxOptions? lOptions,

@@ -4,7 +4,6 @@ import 'activation_flow_data.dart';
 import 'activation_liveness_page.dart';
 import 'widgets/ktp_scan_step.dart';
 
-/// Page 4 of 7: Scan e-KTP.
 class ActivationKtpPage extends StatelessWidget {
   const ActivationKtpPage({super.key, required this.flow});
   final ActivationFlowData flow;

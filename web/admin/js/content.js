@@ -1,15 +1,8 @@
-/**
- * Konten Aplikasi — elemen konten layar Flutter yang dikelola dari server
- * (internal/mobilecontent registry), dilengkapi:
- * - Catatan Perubahan (Revision Note) untuk setiap simpan draf
- * - Live Visual Mobile Mockup Preview untuk setiap layar (Splash, Onboarding, Login, Beranda, Pusat Bantuan, Kontak, Syarat & Ketentuan)
- * - Galeri Aset & Gambar Server (GET /api/v1/admin/assets & DELETE /api/v1/admin/assets/:filename)
- */
 const contentState = {
-  schema: null,      // { pages, fields }
-  current: null,     // { live, live_version, published_at, published, open }
-  values: {},        // values being edited
-  note: '',          // revision note
+  schema: null,
+  current: null,
+  values: {},
+  note: '',
   page: null,
   dirty: false,
   history: [],
@@ -271,10 +264,6 @@ function setContentValue(key, value) {
   renderMobileMockupPreview();
 }
 
-/**
- * Live Visual Mobile Mockup Preview
- * Renders an interactive smartphone screen preview reflecting the currently edited page & values
- */
 function renderMobileMockupPreview() {
   const container = document.getElementById('mobileMockupScreen');
   const pageTitleBadge = document.getElementById('mobileMockupPageBadge');
@@ -514,7 +503,6 @@ function renderMobileMockupPreview() {
     return;
   }
 
-  // Default / 'home' / 'umum': Beranda preview matching current HomeScreen
   const greetTitle = v['home.greeting_title'] || 'Selamat datang,';
   const greetSub = v['home.greeting_subtitle'] || 'Semoga harimu lancar.';
   const greetNote = v['home.greeting_note'] || '';
@@ -597,7 +585,6 @@ async function uploadContentImage(key, input) {
   const file = input.files && input.files[0];
   if (!file) return;
 
-  // Strict client-side validation: PNG, JPG, WebP only, max 5MB
   const validTypes = ['image/png', 'image/jpeg', 'image/webp'];
   if (!validTypes.includes(file.type)) {
     showToast('Format gambar harus PNG, JPG, atau WebP.', 'error');
@@ -988,7 +975,6 @@ async function deleteServerAsset(filename, inUse) {
   }
 }
 
-/** Dashboard card: content version shown in the app and pending approvals. */
 async function loadContentSummary() {
   const v = document.getElementById('statContentVersion');
   const p = document.getElementById('statContentPending');

@@ -1,7 +1,3 @@
-/**
- * Assisted e-KYC Review Queue (e-KTP & Selfie Liveness) with Automatic Image Purge
- */
-
 let currentEkycReviewId = null;
 
 async function loadEkycSubmissions() {

@@ -4,9 +4,6 @@ import 'package:m_banking_bpr/data/repositories/account_repository.dart';
 
 import '../../helpers/fake_api_client.dart';
 
-/// Consumer protection (audit DMB-026 / DMB-035): when the backend or Core Banking
-/// is unavailable the failure must reach the screen (retry message). It must never be
-/// turned into fabricated data nor into an "empty portfolio".
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final repo = AccountRepository(apiClient: FailingApiClient());

@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-/// A sanitized error record: the error type and the top stack frames only, never the
-/// message (it may contain customer data such as names or account numbers).
 class CrashRecord {
   final DateTime at;
   final String type;
@@ -14,13 +12,8 @@ class CrashRecord {
   const CrashRecord({required this.at, required this.type, required this.stack, required this.fatal});
 }
 
-/// Destination for crash records (for example a Crashlytics/Sentry adapter). The bank
-/// selects and configures the service; until then records are kept in memory only.
 typedef CrashSink = FutureOr<void> Function(CrashRecord record);
 
-/// Global error capture (audit MA-04): uncaught framework, platform and zone errors are
-/// recorded instead of disappearing, and a release build shows a neutral fallback widget
-/// rather than a red/grey error screen.
 class CrashReporter {
   CrashReporter._();
 
@@ -61,7 +54,7 @@ class CrashReporter {
         final r = s(rec);
         if (r is Future) r.catchError((Object _) {});
       } catch (_) {
-        // Reporting must never crash the app.
+
       }
     }
   }
