@@ -1,7 +1,8 @@
 let currentTab = 'dashboard';
 
 const ROLE_ALLOWED_TABS = {
-  SUPER_ADMIN: ['dashboard', 'customers', 'ekyc', 'product-applications', 'deposit-disbursements', 'helpdesk', 'cs-calls', 'content', 'terms', 'push', 'approvals', 'audit', 'admin-users', 'settings'],
+  SUPER_ADMIN: ['dashboard', 'customers', 'ekyc', 'product-applications', 'deposit-disbursements', 'withdrawals', 'helpdesk', 'cs-calls', 'content', 'terms', 'push', 'approvals', 'audit', 'admin-users', 'settings'],
+  AKUNTING: ['dashboard', 'withdrawals'],
   CS: ['dashboard', 'customers', 'ekyc', 'product-applications', 'deposit-disbursements', 'helpdesk', 'cs-calls', 'terms'],
   MARKETING: ['dashboard', 'content', 'push', 'customers', 'product-applications', 'deposit-disbursements', 'helpdesk'],
   COMPLIANCE: ['dashboard', 'customers', 'ekyc', 'product-applications', 'deposit-disbursements', 'helpdesk', 'cs-calls', 'content', 'terms', 'push', 'approvals', 'audit'],
@@ -85,7 +86,7 @@ function applyRoleNavigation() {
   const user = getCurrentUser();
   const role = (user.role || 'SUPER_ADMIN').toUpperCase();
   const allowed = new Set(getAllowedTabsForRole(role));
-  const allTabs = ['dashboard', 'customers', 'ekyc', 'product-applications', 'deposit-disbursements', 'helpdesk', 'cs-calls', 'content', 'terms', 'push', 'approvals', 'audit', 'admin-users', 'settings'];
+  const allTabs = ['dashboard', 'customers', 'ekyc', 'product-applications', 'deposit-disbursements', 'withdrawals', 'helpdesk', 'cs-calls', 'content', 'terms', 'push', 'approvals', 'audit', 'admin-users', 'settings'];
 
   allTabs.forEach(t => {
     const navBtn = document.getElementById(`nav-${t}`);
@@ -141,7 +142,7 @@ function switchTab(tabId) {
   }
 
   currentTab = tabId;
-  const tabs = ['dashboard', 'customers', 'ekyc', 'product-applications', 'deposit-disbursements', 'helpdesk', 'cs-calls', 'approvals', 'audit', 'content', 'terms', 'push', 'admin-users', 'settings'];
+  const tabs = ['dashboard', 'customers', 'ekyc', 'product-applications', 'deposit-disbursements', 'withdrawals', 'helpdesk', 'cs-calls', 'approvals', 'audit', 'content', 'terms', 'push', 'admin-users', 'settings'];
 
   let matched = false;
   tabs.forEach(t => {
@@ -178,6 +179,7 @@ function switchTab(tabId) {
     'ekyc': 'Verifikasi e-KYC (e-KTP & Liveness)',
     'product-applications': 'Pengajuan Produk (Kredit, Deposito & Tabungan)',
     'deposit-disbursements': 'Pengajuan Pencairan Deposito',
+    'withdrawals': 'Penarikan Tabungan (Akunting)',
     'helpdesk': 'Chatbot & FAQ Pusat Bantuan',
     'cs-calls': 'Pusat Telepon CS',
     'audit': 'Audit Trail & Integritas Keamanan OJK',
@@ -206,6 +208,7 @@ function refreshCurrentTab() {
     if (currentTab === 'ekyc' && typeof loadEkycSubmissions === 'function') loadEkycSubmissions();
     if (currentTab === 'product-applications' && typeof loadProductApplications === 'function') loadProductApplications();
     if (currentTab === 'deposit-disbursements' && typeof loadDepositDisbursements === 'function') loadDepositDisbursements();
+    if (currentTab === 'withdrawals' && typeof loadSavingsWithdrawals === 'function') loadSavingsWithdrawals();
     if (currentTab === 'helpdesk' && typeof loadHelpdeskAdmin === 'function') loadHelpdeskAdmin();
     if (currentTab === 'cs-calls' && typeof loadCsVoiceHistory === 'function') loadCsVoiceHistory();
     if (currentTab === 'content' && typeof loadContent === 'function') loadContent();

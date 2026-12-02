@@ -402,7 +402,7 @@ class _OverlayToastBanner extends StatefulWidget {
 class _OverlayToastBannerState extends State<_OverlayToastBanner>
     with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
-  late final Animation<Offset> _slide;
+  late final Animation<double> _scale;
   late final Animation<double> _fade;
 
   @override
@@ -410,12 +410,12 @@ class _OverlayToastBannerState extends State<_OverlayToastBanner>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 220),
+      duration: const Duration(milliseconds: 200),
     );
-    _slide = Tween<Offset>(
-      begin: const Offset(0, -0.35),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
+    _scale = Tween<double>(
+      begin: 0.92,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutBack));
     _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
     _ctrl.forward();
   }
@@ -428,29 +428,30 @@ class _OverlayToastBannerState extends State<_OverlayToastBanner>
 
   @override
   Widget build(BuildContext context) {
-    return Positioned(
-      top: 0,
-      left: 0,
-      right: 0,
+    return Positioned.fill(
       child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: SlideTransition(
-            position: _slide,
-            child: FadeTransition(
-              opacity: _fade,
-              child: Material(
-                color: Colors.transparent,
-                child: Dismissible(
-                  key: UniqueKey(),
-                  direction: DismissDirection.up,
-                  onDismissed: (_) => widget.onClose(),
-                  child: AppToastCard(
-                    message: widget.message,
-                    title: widget.title,
-                    type: widget.type,
-                    onClose: widget.onClose,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 380),
+              child: ScaleTransition(
+                scale: _scale,
+                child: FadeTransition(
+                  opacity: _fade,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: Dismissible(
+                      key: UniqueKey(),
+                      direction: DismissDirection.horizontal,
+                      onDismissed: (_) => widget.onClose(),
+                      child: AppToastCard(
+                        message: widget.message,
+                        title: widget.title,
+                        type: widget.type,
+                        onClose: widget.onClose,
+                      ),
+                    ),
                   ),
                 ),
               ),

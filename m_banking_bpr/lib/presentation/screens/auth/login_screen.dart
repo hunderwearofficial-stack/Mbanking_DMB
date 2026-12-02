@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -22,6 +24,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _usernameController = TextEditingController();
   final _promoController = PageController();
   int _promoIndex = 0;
+  int _slideCount = 1;
+  Timer? _promoTimer;
   String _appVersion = '1.0.0';
 
   @override
@@ -29,6 +33,20 @@ class _LoginScreenState extends State<LoginScreen> {
     super.initState();
     _loadSavedUsername();
     _loadAppVersion();
+    _startPromoTimer();
+  }
+
+  void _startPromoTimer() {
+    _promoTimer?.cancel();
+    _promoTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted || !_promoController.hasClients || _slideCount <= 1) return;
+      final next = (_promoIndex + 1) % _slideCount;
+      _promoController.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeOutCubic,
+      );
+    });
   }
 
   Future<void> _loadAppVersion() async {
@@ -56,6 +74,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    _promoTimer?.cancel();
     _usernameController.dispose();
     _promoController.dispose();
     super.dispose();
@@ -75,197 +94,231 @@ class _LoginScreenState extends State<LoginScreen> {
         builder: (context, state) {
           final isLoading = state is AuthLoading;
           final slides = _buildWondrSlides();
+          _slideCount = slides.length;
+
+          final savedUser = _usernameController.text.trim();
+          final maskedUser = _maskIdentifier(savedUser);
 
           return Scaffold(
-            backgroundColor: const Color(0xFFF4F8FF),
-            body: Column(
+            backgroundColor: const Color(0xFF033172),
+            body: Stack(
               children: [
-
-                SizedBox(
-                  height: 235,
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
-                    child: PageView.builder(
-                      controller: _promoController,
-                      itemCount: slides.length,
-                      onPageChanged: (i) => setState(() => _promoIndex = i),
-                      itemBuilder: (_, index) => slides[index],
-                    ),
-                  ),
-                ),
-
-                Expanded(
-                  child: Stack(
-                    fit: StackFit.expand,
+                Positioned.fill(
+                  child: Column(
                     children: [
-                      Opacity(
-                        opacity: 0.96,
-                        child: Image.asset(
-                          'assets/images/login_bg_pattern.jpg',
-                          fit: BoxFit.cover,
-                          alignment: Alignment.center,
-                        ),
-                      ),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.white.withValues(alpha: 0.12),
-                              Colors.white.withValues(alpha: 0.22),
-                              const Color(0xFFF4F8FF).withValues(alpha: 0.35),
-                            ],
-                          ),
-                        ),
-                      ),
-                      Column(
-                        children: [
-                          const SizedBox(height: 12),
-
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: List.generate(slides.length, (i) {
-                              final active = i == _promoIndex;
-                              return AnimatedContainer(
-                                duration: const Duration(milliseconds: 220),
-                                margin: const EdgeInsets.symmetric(horizontal: 3),
-                                width: active ? 18 : 6,
-                                height: 6,
-                                decoration: BoxDecoration(
-                                  color: active ? AuthUiTokens.deepCobalt : const Color(0xFFCBD5E1),
-                                  borderRadius: BorderRadius.circular(3),
+                      Expanded(
+                        flex: 6,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (AppContent.imageUrl('login.hero_image') != null)
+                              const ContentImage(
+                                'login.hero_image',
+                                fit: BoxFit.cover,
+                                alignment: Alignment.topRight,
+                              )
+                            else
+                              Image.asset(
+                                'assets/images/login_hero_banner.jpg',
+                                fit: BoxFit.cover,
+                                alignment: Alignment.topRight,
+                              ),
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    const Color(0xFF021A3E).withValues(alpha: 0.92),
+                                    const Color(0xFF033172).withValues(alpha: 0.80),
+                                    const Color(0xFF0F52BA).withValues(alpha: 0.58),
+                                  ],
                                 ),
-                              );
-                            }),
-                          ),
-
-                          Expanded(
-                            child: Center(
+                              ),
+                            ),
+                            Positioned(
+                              top: -70,
+                              left: -90,
+                              child: Container(
+                                width: 320,
+                                height: 320,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: const Color(0xFF02214D).withValues(alpha: 0.45),
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              bottom: -110,
+                              right: -60,
+                              child: Container(
+                                width: 320,
+                                height: 220,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(180),
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [
+                                      const Color(0xFF1D4ED8).withValues(alpha: 0.45),
+                                      const Color(0xFF0284C7).withValues(alpha: 0.25),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            SafeArea(
+                              bottom: false,
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 24),
+                                padding: const EdgeInsets.fromLTRB(24, 16, 24, 48),
                                 child: Column(
-                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(14),
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        gradient: RadialGradient(
-                                          colors: [
-                                            const Color(0xFF57DDD3).withValues(alpha: 0.22),
-                                            AuthUiTokens.royalBlue.withValues(alpha: 0.08),
-                                            Colors.transparent,
-                                          ],
-                                        ),
-                                      ),
-                                      child: Container(
-                                        width: 92,
-                                        height: 92,
-                                        padding: const EdgeInsets.all(15),
-                                        decoration: BoxDecoration(
-                                          gradient: AuthUiTokens.cardGradient,
-                                          borderRadius: BorderRadius.circular(26),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: AuthUiTokens.deepCobalt.withValues(alpha: 0.24),
-                                              blurRadius: 22,
-                                              offset: const Offset(0, 10),
-                                            ),
-                                          ],
-                                        ),
-                                        child: const Center(
-                                          child: MyDmbBrandLogo(height: 58, onDark: true),
-                                        ),
+                                    const Spacer(),
+                                    Transform.translate(
+                                      offset: const Offset(-26, 0),
+                                      child: const MyDmbBrandLogo(height: 84, onDark: true),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    SizedBox(
+                                      height: 78,
+                                      child: PageView.builder(
+                                        controller: _promoController,
+                                        itemCount: slides.length,
+                                        onPageChanged: (i) => setState(() => _promoIndex = i),
+                                        itemBuilder: (_, index) => slides[index],
                                       ),
                                     ),
-                                    const SizedBox(height: 12),
-                                    Text(
-                                      AppContent.text('login.brand_title'),
-                                      style: const TextStyle(
-                                        fontSize: 21,
-                                        fontWeight: FontWeight.w800,
-                                        color: AuthUiTokens.deepCobalt,
-                                        letterSpacing: 0.2,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      AppContent.text('login.brand_tagline'),
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: AuthUiTokens.titleDark,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 20),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withValues(alpha: 0.92),
-                                        borderRadius: BorderRadius.circular(18),
-                                        border: Border.all(color: const Color(0xFFE2EBF8)),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: AuthUiTokens.deepCobalt.withValues(alpha: 0.06),
-                                            blurRadius: 14,
-                                            offset: const Offset(0, 4),
+                                    const SizedBox(height: 10),
+                                    Row(
+                                      children: List.generate(slides.length, (i) {
+                                        final active = i == _promoIndex;
+                                        return AnimatedContainer(
+                                          duration: const Duration(milliseconds: 220),
+                                          margin: const EdgeInsets.only(right: 6),
+                                          width: active ? 22 : 6,
+                                          height: 4,
+                                          decoration: BoxDecoration(
+                                            color: active
+                                                ? const Color(0xFF57DDD3)
+                                                : Colors.white.withValues(alpha: 0.35),
+                                            borderRadius: BorderRadius.circular(2),
                                           ),
-                                        ],
-                                      ),
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                                        children: [
-                                          _buildTrustItem(Icons.verified_user_rounded, AppContent.text('login.trust1')),
-                                          Container(width: 1, height: 24, color: const Color(0xFFE6EEF8)),
-                                          _buildTrustItem(Icons.account_balance_rounded, AppContent.text('login.trust2')),
-                                          Container(width: 1, height: 24, color: const Color(0xFFE6EEF8)),
-                                          _buildTrustItem(Icons.shield_rounded, AppContent.text('login.trust3')),
-                                        ],
-                                      ),
+                                        );
+                                      }),
                                     ),
                                   ],
                                 ),
                               ),
                             ),
-                          ),
-
-                          SafeArea(
-                            top: false,
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(22, 0, 22, 18),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  AuthGradientButton(
-                                    label: isLoading ? 'Memproses...' : AppContent.text('login.button_text'),
-                                    isLoading: isLoading,
-                                    onPressed: isLoading
-                                        ? null
-                                        : () {
-                                            Navigator.of(context).push(
-                                              MaterialPageRoute(
-                                                builder: (_) => LoginPasswordScreen(
-                                                  savedIdentifier: _usernameController.text.trim(),
-                                                ),
-                                              ),
-                                            );
-                                          },
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    'v$_appVersion • ${AppContent.text('login.footer_company')}',
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(fontSize: 10.5, color: AuthUiTokens.textMuted),
-                                  ),
-                                ],
-                              ),
-                            ),
+                          ],
+                        ),
+                      ),
+                      const Expanded(flex: 4, child: SizedBox.shrink()),
+                    ],
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: FractionallySizedBox(
+                    heightFactor: 0.44,
+                    widthFactor: 1.0,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(30),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.14),
+                            blurRadius: 24,
+                            offset: const Offset(0, -6),
                           ),
                         ],
                       ),
-                    ],
+                      child: SafeArea(
+                        top: false,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 28, 24, 18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                maskedUser.isNotEmpty
+                                    ? AppContent.text('login.welcome_back_title')
+                                    : AppContent.text('login.brand_tagline'),
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                  color: AuthUiTokens.titleDark,
+                                  letterSpacing: -0.4,
+                                  height: 1.25,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                maskedUser.isNotEmpty
+                                    ? AppContent.text('login.welcome_back_subtitle')
+                                        .replaceAll('{user}', maskedUser)
+                                    : AppContent.text('login.welcome_subtitle'),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: AuthUiTokens.textMuted,
+                                  height: 1.45,
+                                ),
+                              ),
+                              const Spacer(),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  _buildTrustItem(Icons.verified_user_outlined, AppContent.text('login.trust1')),
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(horizontal: 10),
+                                    child: Text('·', style: TextStyle(color: AuthUiTokens.textMuted, fontWeight: FontWeight.w800)),
+                                  ),
+                                  _buildTrustItem(Icons.account_balance_outlined, AppContent.text('login.trust2')),
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(horizontal: 10),
+                                    child: Text('·', style: TextStyle(color: AuthUiTokens.textMuted, fontWeight: FontWeight.w800)),
+                                  ),
+                                  _buildTrustItem(Icons.shield_outlined, AppContent.text('login.trust3')),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+                              AuthGradientButton(
+                                label: isLoading
+                                    ? 'Memproses...'
+                                    : AppContent.text('login.button_text'),
+                                isLoading: isLoading,
+                                onPressed: isLoading
+                                    ? null
+                                    : () {
+                                        Navigator.of(context).push(
+                                          MaterialPageRoute(
+                                            builder: (_) => LoginPasswordScreen(
+                                              savedIdentifier: savedUser,
+                                            ),
+                                          ),
+                                        );
+                                      },
+                              ),
+                              const SizedBox(height: 14),
+                              Center(
+                                child: Text(
+                                  'v$_appVersion • ${AppContent.text('login.footer_company')}',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    color: AuthUiTokens.textMuted,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -276,18 +329,29 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  String _maskIdentifier(String raw) {
+    final s = raw.trim();
+    if (s.isEmpty) return '';
+    final digitsOnly = s.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digitsOnly.length >= 7 && digitsOnly.length == s.length) {
+      return '${s.substring(0, 4)}••••${s.substring(s.length - 4)}';
+    }
+    if (s.length <= 4) return '${s[0]}•••';
+    return '${s.substring(0, 2)}••••${s.substring(s.length - 2)}';
+  }
+
   Widget _buildTrustItem(IconData icon, String label) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 15, color: AuthUiTokens.royalBlue),
-        const SizedBox(width: 5),
+        Icon(icon, size: 13.5, color: AuthUiTokens.royalBlue),
+        const SizedBox(width: 4),
         Text(
           label,
           style: const TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: AuthUiTokens.titleDark,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+            color: AuthUiTokens.textMuted,
           ),
         ),
       ],
@@ -321,77 +385,42 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     return items.map((item) {
-      return Stack(
-        fit: StackFit.expand,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          Image.asset(
-            'assets/images/login_hero_banner.jpg',
-            fit: BoxFit.cover,
-            alignment: Alignment.centerRight,
-          ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [
-                  AuthUiTokens.deepCobalt.withValues(alpha: 0.96),
-                  AuthUiTokens.deepCobalt.withValues(alpha: 0.82),
-                  AuthUiTokens.royalBlue.withValues(alpha: 0.25),
-                ],
-                stops: const [0.0, 0.55, 1.0],
+          if (item.tag.trim().isNotEmpty)
+            Text(
+              item.tag.toUpperCase(),
+              style: const TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.1,
+                color: Color(0xFF57DDD3),
               ),
             ),
+          const SizedBox(height: 6),
+          Text(
+            item.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+              height: 1.2,
+              letterSpacing: -0.3,
+            ),
           ),
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 16, 80, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (item.tag.trim().isNotEmpty)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF57DDD3).withValues(alpha: 0.22),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        item.tag,
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF57DDD3),
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 10),
-                  Text(
-                    item.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      height: 1.22,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    item.subtitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.white.withValues(alpha: 0.9),
-                      height: 1.35,
-                    ),
-                  ),
-                ],
-              ),
+          const SizedBox(height: 6),
+          Text(
+            item.subtitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12.5,
+              color: Colors.white.withValues(alpha: 0.85),
+              height: 1.35,
             ),
           ),
         ],

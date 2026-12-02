@@ -354,48 +354,52 @@ function renderMobileMockupPreview() {
     const slideTag = v['home.banner1_tag'] || 'UNTUK ANDA';
     const slideTitle = v['home.banner1_title'] || 'Bank DMB';
     const slideSub = v['home.banner1_subtitle'] || 'Lebih Mudah, Lebih Dekat dengan Anda';
-    const brandTitle = v['login.brand_title'] || 'Bank DMB';
-    const brandTagline = v['login.brand_tagline'] || 'Mitra Keuangan Terpercaya Sejak 1989';
+    const welcomeTitle = v['login.welcome_back_title'] || 'Selamat datang kembali';
+    const welcomeSub = (v['login.welcome_back_subtitle'] || 'Lanjutkan masuk sebagai {user} ke layanan mobile banking resmi Bank DMB.').replace(/\{user\}/g, '0812••••1219');
+    const heroImg = (v['login.hero_image'] || '').trim();
     const trust1 = v['login.trust1'] || 'Terenkripsi';
     const trust2 = v['login.trust2'] || 'Diawasi OJK';
     const trust3 = v['login.trust3'] || 'Dijamin LPS';
     const btnText = v['login.button_text'] || 'Masuk';
     const footerCompany = v['login.footer_company'] || 'PT BPR Duta Mandiri Bogor';
 
+    const heroBgStyle = heroImg
+      ? `background: linear-gradient(145deg, rgba(2,26,62,0.88) 0%, rgba(3,49,114,0.80) 55%, rgba(15,82,186,0.68) 100%), url('${esc(heroImg)}') center/cover no-repeat;`
+      : 'background: linear-gradient(145deg, #021A3E 0%, #033172 55%, #0F52BA 100%);';
+
     container.innerHTML = `
-      <div class="h-full flex flex-col justify-between bg-[#F4F8FF] text-slate-800 overflow-hidden relative">
-        <div class="px-4 pt-5 pb-4 rounded-b-[22px] text-white relative overflow-hidden"
-             style="background: linear-gradient(135deg, #033172 0%, #0F52BA 100%);">
-          <span class="inline-block px-2 py-0.5 rounded-full bg-[#57DDD3]/20 text-[#57DDD3] text-[7px] font-extrabold uppercase tracking-wider">${esc(slideTag)}</span>
-          <div class="text-[12px] font-extrabold leading-snug mt-1.5">${esc(slideTitle)}</div>
-          <div class="text-[8.5px] text-white/85 leading-tight mt-0.5">${esc(slideSub)}</div>
-        </div>
-        <div class="flex items-center justify-center gap-1 pt-2">
-          <span class="w-4 h-1 rounded-full bg-[#033172]"></span>
-          <span class="w-1.5 h-1 rounded-full bg-slate-300"></span>
-          <span class="w-1.5 h-1 rounded-full bg-slate-300"></span>
+      <div class="h-full flex flex-col bg-[#033172] text-slate-800 overflow-hidden relative">
+        <div class="flex-[6] px-4 pt-6 pb-8 text-white relative overflow-hidden flex flex-col justify-end"
+             style="${heroBgStyle}">
+          <div class="mb-2">
+            <img src="${esc(logoUrl)}" alt="Logo" class="h-11 object-contain" data-error="dmbHideSelf" data-error-args="[&quot;$el&quot;]">
+          </div>
+          <div class="text-[7.5px] font-extrabold uppercase tracking-widest text-[#57DDD3]">${esc(slideTag)}</div>
+          <div class="text-[14px] font-extrabold leading-tight mt-0.5">${esc(slideTitle)}</div>
+          <div class="text-[9px] text-white/85 leading-snug mt-0.5">${esc(slideSub)}</div>
+          <div class="flex items-center gap-1 mt-2">
+            <span class="w-4 h-1 rounded-full bg-[#57DDD3]"></span>
+            <span class="w-1.5 h-1 rounded-full bg-white/35"></span>
+            <span class="w-1.5 h-1 rounded-full bg-white/35"></span>
+          </div>
         </div>
         ${announceHtml}
-        <div class="flex-1 flex flex-col items-center justify-center px-4 text-center space-y-2">
-          <div class="w-14 h-14 rounded-2xl flex items-center justify-center shadow-md"
-               style="background: linear-gradient(135deg, #033172 0%, #0F52BA 100%);">
-            <img src="${esc(logoUrl)}" alt="Logo" class="h-8 object-contain" data-error="dmbHideSelf" data-error-args="[&quot;$el&quot;]">
-          </div>
+        <div class="flex-1 -mt-4 rounded-t-[22px] bg-white px-4 pt-5 pb-3 flex flex-col justify-between shadow-lg relative z-10">
           <div>
-            <div class="text-[13px] font-extrabold text-[#033172]">${esc(brandTitle)}</div>
-            <div class="text-[8.5px] font-semibold text-slate-700 mt-0.5">${esc(brandTagline)}</div>
+            <div class="text-[13px] font-extrabold text-slate-900 leading-tight">${esc(welcomeTitle)}</div>
+            <div class="text-[8.5px] text-slate-500 leading-snug mt-1">${esc(welcomeSub)}</div>
           </div>
-          <div class="w-full px-2.5 py-2 rounded-xl bg-white/95 border border-slate-200/80 shadow-2xs flex items-center justify-around text-[7.5px] font-bold text-slate-800">
-            <span>✓ ${esc(trust1)}</span>
-            <span class="text-slate-300">|</span>
-            <span>🏛 ${esc(trust2)}</span>
-            <span class="text-slate-300">|</span>
-            <span>🛡 ${esc(trust3)}</span>
+          <div class="space-y-2.5 pt-4">
+            <div class="flex items-center justify-center gap-2 text-[7.5px] font-semibold text-slate-500">
+              <span>✓ ${esc(trust1)}</span>
+              <span>·</span>
+              <span>🏛 ${esc(trust2)}</span>
+              <span>·</span>
+              <span>🛡 ${esc(trust3)}</span>
+            </div>
+            <div class="w-full py-2 rounded-full bg-[#033172] text-white text-center text-[10px] font-bold shadow-sm">${esc(btnText)}</div>
+            <div class="text-center text-[7.5px] text-slate-400">v1.0.0 • ${esc(footerCompany)}</div>
           </div>
-        </div>
-        <div class="px-4 pb-3 space-y-2">
-          <div class="w-full py-2 rounded-full bg-[#033172] text-white text-center text-[10px] font-bold shadow-sm">${esc(btnText)}</div>
-          <div class="text-center text-[7.5px] text-slate-400">v1.0.0 • ${esc(footerCompany)}</div>
         </div>
       </div>`;
     return;

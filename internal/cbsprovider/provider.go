@@ -26,4 +26,5 @@ type CBSProvider interface {
 	GetDepositMutations(ctx context.Context, cifNumber, accountNo, startDate, endDate string, limit int) ([]domain.Mutation, error)
 
 	GetProductsCatalog(ctx context.Context) (*domain.DMBProductsCatalog, error)
+	InquireBankAccount(ctx context.Context, bankCode, accountNumber string) (*domain.BankAccountInquiry, error)
 }

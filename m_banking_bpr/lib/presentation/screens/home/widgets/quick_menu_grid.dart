@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/services/menu_analytics.dart';
 import '../../account/balance_summary_screen.dart';
+import '../../account/savings_withdrawal_screen.dart';
 import '../../deposit/deposit_application_bottom_sheet.dart';
 import '../../deposit/deposit_screen.dart';
 import '../../loan/loan_application_bottom_sheet.dart';
@@ -11,6 +12,7 @@ import '../../product/product_catalog_screen.dart';
 
 enum _DmbMenuIconType {
   balance,
+  withdrawSavings,
   deposit,
   credit,
   schedule,
@@ -36,6 +38,14 @@ class FigmaMenuGrid extends StatelessWidget {
         iconType: _DmbMenuIconType.balance,
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const BalanceSummaryScreen()),
+        ),
+      ),
+      (
+        key: 'withdraw_savings',
+        label: 'Tarik\nTabungan',
+        iconType: _DmbMenuIconType.withdrawSavings,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const SavingsWithdrawalScreen()),
         ),
       ),
       (
@@ -212,6 +222,19 @@ class _DuotoneMenuIconPainter extends CustomPainter {
         canvas.drawLine(Offset(w * 0.34, h * 0.36), Offset(w * 0.66, h * 0.36), stroke);
         canvas.drawLine(Offset(w * 0.34, h * 0.52), Offset(w * 0.66, h * 0.52), stroke);
         canvas.drawLine(Offset(w * 0.34, h * 0.68), Offset(w * 0.52, h * 0.68), stroke);
+        break;
+
+      case _DmbMenuIconType.withdrawSavings:
+        final note = RRect.fromRectAndRadius(
+          Rect.fromLTWH(w * 0.14, h * 0.34, w * 0.72, h * 0.48),
+          const Radius.circular(4.5),
+        );
+        canvas.drawRRect(note, fill);
+        canvas.drawRRect(note, stroke);
+        canvas.drawCircle(Offset(w * 0.50, h * 0.58), w * 0.10, stroke);
+        canvas.drawLine(Offset(w * 0.50, h * 0.34), Offset(w * 0.50, h * 0.14), stroke);
+        canvas.drawLine(Offset(w * 0.38, h * 0.24), Offset(w * 0.50, h * 0.14), stroke);
+        canvas.drawLine(Offset(w * 0.62, h * 0.24), Offset(w * 0.50, h * 0.14), stroke);
         break;
 
       case _DmbMenuIconType.deposit:

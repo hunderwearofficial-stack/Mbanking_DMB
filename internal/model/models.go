@@ -21,11 +21,12 @@ const (
 	AdminRoleCS         = "CS"
 	AdminRoleMarketing  = "MARKETING"
 	AdminRoleCompliance = "COMPLIANCE"
+	AdminRoleAccounting = "AKUNTING"
 )
 
 func IsValidAdminRole(role string) bool {
 	switch role {
-	case AdminRoleSuperAdmin, AdminRoleCS, AdminRoleMarketing, AdminRoleCompliance:
+	case AdminRoleSuperAdmin, AdminRoleCS, AdminRoleMarketing, AdminRoleCompliance, AdminRoleAccounting:
 		return true
 	}
 	return false

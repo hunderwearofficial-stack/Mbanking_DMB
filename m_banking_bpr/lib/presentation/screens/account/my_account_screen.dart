@@ -13,6 +13,7 @@ import '../../widgets/dmb_robot_loading.dart';
 import '../deposit/deposit_screen.dart';
 import '../loan/loan_screen.dart';
 import 'balance_summary_screen.dart';
+import 'savings_withdrawal_screen.dart';
 
 class MyAccountScreen extends StatefulWidget {
   const MyAccountScreen({super.key, this.isTab = false});
@@ -269,15 +270,34 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                               fallback: 'Tabungan Bank DMB',
                             );
                             final bal = Money.tryParse(acc['saldo'] ?? acc['balance']) ?? Money.zero();
-                            return _productCard(
-                              title: name,
-                              subtitle: 'No. Rekening: $no',
-                              trailing: CurrencyFormatter.formatRupiah(bal),
-                              icon: Icons.account_balance_wallet_rounded,
-                              color: AppColors.primaryNavy,
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(builder: (_) => const BalanceSummaryScreen()),
-                              ),
+                            return Column(
+                              children: [
+                                _productCard(
+                                  title: name,
+                                  subtitle: 'No. Rekening: $no',
+                                  trailing: CurrencyFormatter.formatRupiah(bal),
+                                  icon: Icons.account_balance_wallet_rounded,
+                                  color: AppColors.primaryNavy,
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute(builder: (_) => const BalanceSummaryScreen()),
+                                  ),
+                                ),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton.icon(
+                                    onPressed: () => Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => SavingsWithdrawalScreen(initialAccountNo: no),
+                                      ),
+                                    ),
+                                    icon: const Icon(Icons.outbox_rounded, size: 16),
+                                    label: const Text(
+                                      'Tarik Dana dari Tabungan Ini',
+                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             );
                           }),
                         const SizedBox(height: 14),

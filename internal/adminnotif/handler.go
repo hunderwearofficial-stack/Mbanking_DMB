@@ -158,6 +158,34 @@ func (h *Handler) Feed(c *gin.Context) {
 		})
 	}
 
+	type pendingWithdrawalRow struct {
+		ID            string
+		CustomerName  string
+		DestBankName  string
+		DestAccountNo string
+		CreatedAt     time.Time
+	}
+	var withdrawalCount int64
+	var withdrawals []pendingWithdrawalRow
+	_ = h.db.WithContext(ctx).Table("savings_withdrawals").Where("status = ?", "PENDING").Count(&withdrawalCount).Error
+	_ = h.db.WithContext(ctx).Table("savings_withdrawals").
+		Select("id, customer_name, dest_bank_name, dest_account_no, created_at").
+		Where("status = ?", "PENDING").
+		Order("created_at DESC").
+		Limit(10).
+		Scan(&withdrawals).Error
+	for _, w := range withdrawals {
+		items = append(items, NotificationItem{
+			ID:        "withdrawal:" + w.ID,
+			Kind:      "withdrawal",
+			Tab:       "withdrawals",
+			Title:     "Penarikan Tabungan",
+			Subtitle:  fmt.Sprintf("%s • %s (%s)", w.CustomerName, w.DestBankName, w.DestAccountNo),
+			Badge:     "Akunting",
+			CreatedAt: w.CreatedAt,
+		})
+	}
+
 	sort.Slice(items, func(i, j int) bool {
 		return items[i].CreatedAt.After(items[j].CreatedAt)
 	})
@@ -165,7 +193,7 @@ func (h *Handler) Feed(c *gin.Context) {
 		items = items[:25]
 	}
 
-	totalPending := appCount + disbCount + ekycCount + helpdeskCount + approvalCount
+	totalPending := appCount + disbCount + ekycCount + helpdeskCount + approvalCount + withdrawalCount
 	response.Success(c, "Notifikasi admin", gin.H{
 		"total_pending": totalPending,
 		"counts": gin.H{
@@ -174,6 +202,7 @@ func (h *Handler) Feed(c *gin.Context) {
 			"ekyc":                  ekycCount,
 			"helpdesk":              helpdeskCount,
 			"approvals":             approvalCount,
+			"withdrawals":           withdrawalCount,
 		},
 		"items": items,
 	})

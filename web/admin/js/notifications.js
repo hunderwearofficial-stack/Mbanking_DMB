@@ -70,6 +70,7 @@
   }
 
   function badgeColor(kind) {
+    if (kind === 'withdrawal') return 'bg-emerald-100 text-emerald-800';
     if (kind === 'disbursement') return 'bg-amber-100 text-amber-800';
     if (kind === 'ekyc') return 'bg-cyan-100 text-cyan-800';
     if (kind === 'helpdesk') return 'bg-indigo-100 text-indigo-800';
@@ -95,6 +96,7 @@
     const c = data.counts || {};
     if (summaryEl) {
       const pills = [
+        { label: 'Penarikan', count: c.withdrawals || 0, tab: 'withdrawals' },
         { label: 'Pengajuan', count: c.product_applications || 0, tab: 'product-applications' },
         { label: 'Pencairan', count: c.deposit_disbursements || 0, tab: 'deposit-disbursements' },
         { label: 'e-KYC', count: c.ekyc || 0, tab: 'ekyc' },

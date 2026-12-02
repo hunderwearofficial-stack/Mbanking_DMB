@@ -50,6 +50,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Timer? _promoTimer;
   StreamSubscription<void>? _fcmSub;
   DateTime? _lastAutoRefreshAt;
+  DateTime? _lastBackPressAt;
 
   static const Color deepCobalt = Color(0xFF033172);
   static const Color royalBlue = Color(0xFF0550A6);
@@ -188,11 +189,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           systemNavigationBarIconBrightness: Brightness.dark,
         ),
         child: PopScope(
-          canPop: _currentNavIndex == 0,
+          canPop: false,
           onPopInvokedWithResult: (didPop, result) {
-            if (!didPop && _currentNavIndex != 0) {
+            if (didPop) return;
+            if (_currentNavIndex != 0) {
               setState(() => _currentNavIndex = 0);
+              return;
             }
+            final now = DateTime.now();
+            if (_lastBackPressAt == null ||
+                now.difference(_lastBackPressAt!) > const Duration(seconds: 2)) {
+              _lastBackPressAt = now;
+              AppToast.showInfo(
+                context,
+                'Tekan kembali sekali lagi untuk keluar.',
+                title: 'Konfirmasi Keluar',
+                duration: const Duration(seconds: 2),
+              );
+              return;
+            }
+            SystemNavigator.pop();
           },
           child: Scaffold(
             backgroundColor: canvasBg,

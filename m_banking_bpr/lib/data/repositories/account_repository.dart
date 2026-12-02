@@ -392,6 +392,144 @@ class AccountRepository {
     }
     return {};
   }
+
+  Future<Map<String, dynamic>> inquireWithdrawalAccount({
+    required String sourceAccountNo,
+    required String bankCode,
+    required String bankName,
+    required String accountNumber,
+    String accountHolderName = '',
+  }) async {
+    final response = await apiClient.post(
+      ApiEndpoints.withdrawalInquire,
+      data: {
+        'source_account_no': sourceAccountNo,
+        'bank_code': bankCode,
+        'bank_name': bankName,
+        'account_number': accountNumber,
+        if (accountHolderName.trim().isNotEmpty)
+          'account_holder_name': accountHolderName.trim(),
+      },
+    );
+    if (response is Map<String, dynamic>) {
+      if (response['data'] is Map<String, dynamic>) {
+        return response['data'] as Map<String, dynamic>;
+      }
+      return response;
+    }
+    return {};
+  }
+
+  Future<List<Map<String, dynamic>>> getSavedWithdrawalAccounts() async {
+    final response = await apiClient.get(ApiEndpoints.withdrawalSavedAccounts);
+    if (response is List) {
+      return List<Map<String, dynamic>>.from(
+        response.map((e) => Map<String, dynamic>.from(e as Map)),
+      );
+    }
+    if (response is Map && response['data'] is List) {
+      return List<Map<String, dynamic>>.from(
+        (response['data'] as List).map((e) => Map<String, dynamic>.from(e as Map)),
+      );
+    }
+    return [];
+  }
+
+  Future<void> deleteSavedWithdrawalAccount(String id) async {
+    await apiClient.delete('${ApiEndpoints.withdrawalSavedAccounts}/${Uri.encodeComponent(id)}');
+  }
+
+  Future<Map<String, dynamic>> registerSavedWithdrawalAccount({
+    required String bankCode,
+    required String bankName,
+    required String accountNumber,
+    required String accountHolderName,
+    required String pin,
+  }) async {
+    final response = await apiClient.post(
+      ApiEndpoints.withdrawalSavedAccounts,
+      data: {
+        'bank_code': bankCode,
+        'bank_name': bankName,
+        'account_number': accountNumber,
+        'account_holder_name': accountHolderName,
+        'pin': pin,
+      },
+    );
+    if (response is Map<String, dynamic>) {
+      if (response['data'] is Map<String, dynamic>) {
+        return response['data'] as Map<String, dynamic>;
+      }
+      return response;
+    }
+    return {};
+  }
+
+  Future<List<Map<String, dynamic>>> getWithdrawalTransferMethods() async {
+    final response = await apiClient.get(ApiEndpoints.withdrawalMethods);
+    if (response is List) {
+      return List<Map<String, dynamic>>.from(
+        response.map((e) => Map<String, dynamic>.from(e as Map)),
+      );
+    }
+    if (response is Map && response['data'] is List) {
+      return List<Map<String, dynamic>>.from(
+        (response['data'] as List).map((e) => Map<String, dynamic>.from(e as Map)),
+      );
+    }
+    return [];
+  }
+
+  Future<Map<String, dynamic>> submitSavingsWithdrawal({
+    required String sourceAccountNo,
+    required String destBankCode,
+    required String destBankName,
+    required String destAccountNo,
+    required String destAccountHolder,
+    required Money amount,
+    String transferMethod = 'BI_FAST',
+    String note = '',
+    bool saveAccount = true,
+    required String pin,
+  }) async {
+    final response = await apiClient.post(
+      ApiEndpoints.withdrawals,
+      data: {
+        'source_account_no': sourceAccountNo,
+        'dest_bank_code': destBankCode,
+        'dest_bank_name': destBankName,
+        'dest_account_no': destAccountNo,
+        'dest_account_holder': destAccountHolder,
+        'amount': amount.toApiString(),
+        'transfer_method': transferMethod,
+        'note': note,
+        'save_account': saveAccount,
+        'pin': pin,
+      },
+    );
+    if (response is Map<String, dynamic>) {
+      if (response['data'] is Map<String, dynamic>) {
+        return response['data'] as Map<String, dynamic>;
+      }
+      return response;
+    }
+    return {};
+  }
+
+  Future<List<Map<String, dynamic>>> getMySavingsWithdrawals() async {
+    final response = await apiClient.get(ApiEndpoints.withdrawals);
+    if (response is List) {
+      return List<Map<String, dynamic>>.from(
+        response.map((e) => Map<String, dynamic>.from(e as Map)),
+      );
+    }
+    if (response is Map && response['data'] is List) {
+      return List<Map<String, dynamic>>.from(
+        (response['data'] as List).map((e) => Map<String, dynamic>.from(e as Map)),
+      );
+    }
+    return [];
+  }
 }
 
 class MutationPage {

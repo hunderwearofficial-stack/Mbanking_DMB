@@ -198,3 +198,23 @@ func (p *DatabaseCBSProvider) GetDepositMutations(ctx context.Context, cifNumber
 func (p *DatabaseCBSProvider) GetProductsCatalog(ctx context.Context) (*domain.DMBProductsCatalog, error) {
 	return nil, ErrCBSUnavailable
 }
+
+func (p *DatabaseCBSProvider) InquireBankAccount(ctx context.Context, bankCode, accountNumber string) (*domain.BankAccountInquiry, error) {
+	if p.db == nil {
+		return nil, ErrCBSUnavailable
+	}
+	var acc model.Account
+	if err := p.db.WithContext(ctx).Where("account_number = ?", accountNumber).First(&acc).Error; err != nil {
+		return nil, ErrCBSUnavailable
+	}
+	var user model.User
+	if err := p.db.WithContext(ctx).Where("id = ?", acc.UserID).First(&user).Error; err != nil {
+		return nil, ErrAccountNotFound
+	}
+	return &domain.BankAccountInquiry{
+		BankCode:          bankCode,
+		AccountNumber:     accountNumber,
+		AccountHolderName: user.FullName,
+		Source:            "CBS_INQUIRY",
+	}, nil
+}

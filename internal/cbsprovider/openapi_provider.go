@@ -894,3 +894,46 @@ func (p *OpenAPICBSProvider) GetProductsCatalog(ctx context.Context) (*domain.DM
 	}
 	return &catalog, nil
 }
+
+func (p *OpenAPICBSProvider) InquireBankAccount(ctx context.Context, bankCode, accountNumber string) (*domain.BankAccountInquiry, error) {
+	env, statusCode, err := p.doSignedPost(ctx, "/api/bank-account-inquiry", map[string]interface{}{
+		"bank_code":      strings.TrimSpace(bankCode),
+		"nomor_rekening": strings.TrimSpace(accountNumber),
+	})
+	if err != nil || statusCode != http.StatusOK || env == nil || env.Code != 10000 {
+		return nil, ErrCBSUnavailable
+	}
+
+	var payload struct {
+		AccountHolderName string `json:"account_holder_name"`
+		NamaNasabah       string `json:"nama_nasabah"`
+		NamaPemilik       string `json:"nama_pemilik"`
+		NamaRekening      string `json:"nama_rekening"`
+		BankName          string `json:"bank_name"`
+	}
+	if err := json.Unmarshal(env.Data, &payload); err != nil {
+		return nil, ErrCBSUnavailable
+	}
+
+	holder := strings.TrimSpace(payload.AccountHolderName)
+	if holder == "" {
+		holder = strings.TrimSpace(payload.NamaNasabah)
+	}
+	if holder == "" {
+		holder = strings.TrimSpace(payload.NamaPemilik)
+	}
+	if holder == "" {
+		holder = strings.TrimSpace(payload.NamaRekening)
+	}
+	if holder == "" {
+		return nil, ErrAccountNotFound
+	}
+
+	return &domain.BankAccountInquiry{
+		BankCode:          strings.TrimSpace(bankCode),
+		BankName:          strings.TrimSpace(payload.BankName),
+		AccountNumber:     strings.TrimSpace(accountNumber),
+		AccountHolderName: holder,
+		Source:            "CBS_INQUIRY",
+	}, nil
+}

@@ -268,3 +268,11 @@ type CBSRegistrationCompleteData struct {
 	CIF       string `json:"cif"`
 	Terdaftar bool   `json:"terdaftar"`
 }
+
+type BankAccountInquiry struct {
+	BankCode          string `json:"bank_code"`
+	BankName          string `json:"bank_name"`
+	AccountNumber     string `json:"account_number"`
+	AccountHolderName string `json:"account_holder_name"`
+	Source            string `json:"source"`
+}

@@ -34,6 +34,7 @@ import (
 	"mbanking-bpr/internal/push"
 	"mbanking-bpr/internal/session"
 	"mbanking-bpr/internal/voicecall"
+	"mbanking-bpr/internal/withdrawal"
 	"mbanking-bpr/pkg/logger"
 	"mbanking-bpr/pkg/middleware"
 	"mbanking-bpr/pkg/redis"
@@ -95,6 +96,7 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 		return err
 	}
 	customerHandler := customerHttp.NewCustomerHandler(customerSvc.NewCustomerService(customerRepo.NewCustomerRepository(db), verifyPIN, resolver.OwnsDeposit))
+	withdrawalHandler := withdrawal.NewHandler(db, cbsProv, verifyPIN, pushSvc)
 
 	if cfg.IsProductionLike() {
 		gin.SetMode(gin.ReleaseMode)
@@ -245,8 +247,9 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 					CS = model.AdminRoleCS
 					MK = model.AdminRoleMarketing
 					CO = model.AdminRoleCompliance
+					AK = model.AdminRoleAccounting
 				)
-				a.POST("/logout", roles(SA, CS, MK, CO), adminHandler.Logout)
+				a.POST("/logout", roles(SA, CS, MK, CO, AK), adminHandler.Logout)
 				a.GET("/cs/calls", roles(SA, CS), voiceHub.AdminListCalls)
 				a.GET("/cs/calls/history", roles(SA, CS, CO), voiceHub.AdminCallHistory)
 				a.POST("/cs/calls/:id/answer", roles(SA, CS), voiceHub.AdminAnswerCall)
@@ -256,15 +259,20 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 				a.POST("/cs/calls/:id/note", roles(SA, CS), voiceHub.AdminSaveNote)
 				a.POST("/cs/calls/:id/recording", roles(SA, CS), voiceHub.AdminUploadRecording)
 				a.GET("/cs/calls/:id/recording", roles(SA, CS, CO), voiceHub.AdminGetRecording)
-				a.POST("/change-password", roles(SA, CS, MK, CO), adminHandler.ChangeOwnPassword)
+				a.POST("/change-password", roles(SA, CS, MK, CO, AK), adminHandler.ChangeOwnPassword)
 				a.POST("/users/:id/reset-mfa", roles(SA), adminHandler.ResetAdminMFA)
 				a.GET("/approvals", roles(SA, CO), adminHandler.ListApprovals)
 				a.POST("/approvals/:id/approve", roles(SA, CO), adminHandler.ApproveRequest)
 				a.POST("/approvals/:id/reject", roles(SA, CO), adminHandler.RejectRequest)
-				a.GET("/stats", roles(SA, CS, MK, CO), adminHandler.GetDashboardStats)
+				a.GET("/stats", roles(SA, CS, MK, CO, AK), adminHandler.GetDashboardStats)
 				a.GET("/analytics/menu-visits", roles(SA, CS, MK, CO), analyticsTracker.AdminTopMenus)
-				a.GET("/notifications/feed", roles(SA, CS, MK, CO), adminNotifHandler.Feed)
-				a.POST("/notifications/fcm-token", roles(SA, CS, MK, CO), adminNotifHandler.RegisterFCMToken)
+				a.GET("/notifications/feed", roles(SA, CS, MK, CO, AK), adminNotifHandler.Feed)
+				a.POST("/notifications/fcm-token", roles(SA, CS, MK, CO, AK), adminNotifHandler.RegisterFCMToken)
+				a.GET("/withdrawals", roles(SA, AK), withdrawalHandler.AdminListWithdrawals)
+				a.GET("/withdrawals/fee-settings", roles(SA, AK), withdrawalHandler.AdminGetFeeSettings)
+				a.PUT("/withdrawals/fee-settings", roles(SA, AK), withdrawalHandler.AdminUpdateFeeSettings)
+				a.POST("/withdrawals/bulk-process", roles(SA, AK), withdrawalHandler.AdminBulkProcessWithdrawals)
+				a.POST("/withdrawals/:id/process", roles(SA, AK), withdrawalHandler.AdminProcessWithdrawal)
 				a.GET("/customers", roles(SA, CS, CO), adminHandler.ListCustomers)
 				a.POST("/customers/:id/reset-device", roles(SA, CS), adminHandler.ResetCustomerDevice)
 				a.GET("/device-binding/summary", roles(SA, CS, CO), binder.SummaryHandler)
@@ -349,6 +357,13 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 
 			p.GET("/applications", customerHandler.ListProductApplications)
 			p.POST("/applications", rl(5, 3600, "applications", middleware.ByUser), adminnotif.NotifyOnSuccess(db, "Pengajuan Produk Baru", "Ada pengajuan produk / pencairan baru dari nasabah di Backoffice.", "product-applications"), customerHandler.CreateProductApplication)
+			p.POST("/withdrawals/inquire-account", rl(20, 60, "wd_inquire", middleware.ByUser), withdrawalHandler.InquireAccount)
+			p.GET("/withdrawals/saved-accounts", withdrawalHandler.ListSavedAccounts)
+			p.POST("/withdrawals/saved-accounts", rl(15, 3600, "wd_save_acc", middleware.ByUser), withdrawalHandler.CreateSavedAccount)
+			p.DELETE("/withdrawals/saved-accounts/:id", withdrawalHandler.DeleteSavedAccount)
+			p.GET("/withdrawals/methods", withdrawalHandler.ListTransferMethods)
+			p.GET("/withdrawals", withdrawalHandler.ListMyWithdrawals)
+			p.POST("/withdrawals", rl(10, 3600, "wd_create", middleware.ByUser), withdrawalHandler.CreateWithdrawal)
 			p.GET("/helpdesk/faqs", helpdeskHandler.ListActiveFAQs)
 			p.POST("/helpdesk/inquiries", rl(30, 3600, "helpdesk_inquiry", middleware.ByUser), adminnotif.NotifyOnSuccess(db, "Pertanyaan Helpdesk Baru", "Ada pertanyaan baru dari nasabah yang menunggu jawaban CS.", "helpdesk"), helpdeskHandler.CreateInquiry)
 			p.GET("/cs/call/ice-servers", voiceHub.CustomerICEServers)

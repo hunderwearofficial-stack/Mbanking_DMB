@@ -281,3 +281,34 @@ tbody tr {
 #mainLayout table td .rounded-full {
   white-space: nowrap !important;
 }
+
+#adminNotifBellBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+
+#adminNotifBadge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background-color: #E11D48;
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 0 0 2px #FFFFFF;
+}
+
+#adminNotifBadge.hidden {
+  display: none !important;
+}
