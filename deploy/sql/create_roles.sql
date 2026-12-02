@@ -1,4 +1,4 @@
--- Pemisahan role database DMB Mobile Banking (dijalankan DBA dengan superuser).
+-- Pemisahan role database DMB Banking (dijalankan DBA dengan superuser).
 --
 --   mbanking_owner         pemilik skema; HANYA dipakai cmd/migrate (MIGRATION_DB_USER)
 --   mbanking_app           role runtime aplikasi (DB_USER); bukan pemilik tabel

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Restore backup PostgreSQL DMB Mobile Banking ke database TUJUAN yang KOSONG.
+# Restore backup PostgreSQL DMB Banking ke database TUJUAN yang KOSONG.
 #
 # Pemakaian:  restore_postgres.sh <file.dump.gpg>
 # Wajib: PGHOST PGPORT PGUSER PGDATABASE (+ PGPASSWORD/.pgpass), kunci privat GPG penerima.

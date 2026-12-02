@@ -4,7 +4,7 @@
 # Secret TIDAK ditulis di file ini: EnvironmentFile dibuat dari secret manager dengan
 # permission 0600 milik root (lihat docs/DEPLOYMENT_AND_CICD.md).
 [Unit]
-Description=DMB Mobile Banking API
+Description=DMB Banking API
 After=network-online.target postgresql.service redis-server.service
 Wants=network-online.target
 

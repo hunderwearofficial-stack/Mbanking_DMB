@@ -181,7 +181,7 @@ sequenceDiagram
 4. CBS gagal/timeout → 503; aplikasi menampilkan "… belum dapat ditampilkan" dan tidak menampilkan
    saldo Rp 0.
 
-DMB Mobile **tidak** menyediakan fitur transfer dana (tidak ada endpoint transfer, rekening tujuan
+DMB **tidak** menyediakan fitur transfer dana (tidak ada endpoint transfer, rekening tujuan
 favorit, maupun inquiry rekening tujuan; overbooking CBS tidak dipanggil).
 
 ## 7. Integrasi CBS

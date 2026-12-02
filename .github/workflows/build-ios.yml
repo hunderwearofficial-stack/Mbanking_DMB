@@ -1,13 +1,5 @@
 name: Build iOS IPA
 
-# SR-6: a push to main only compiles the iOS app (production flavor, no artifact).
-# IPAs are produced on manual dispatch only:
-#   build_type=testing    → local flavor, HTTP allowed for the given test server, artifact
-#                           explicitly labelled NOT_FOR_PRODUCTION (short retention).
-#   build_type=production → production flavor, https:// API required, iOS production
-#                           configuration gate must pass first.
-# The repository Info.plist never allows arbitrary HTTP loads.
-
 on:
   workflow_dispatch:
     inputs:

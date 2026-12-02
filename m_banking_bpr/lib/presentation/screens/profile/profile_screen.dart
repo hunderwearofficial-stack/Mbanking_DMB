@@ -126,7 +126,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Sesi login Anda di DMB Mobile akan diakhiri dengan aman. Anda dapat masuk kembali kapan saja.',
+                'Sesi login Anda di DMB akan diakhiri dengan aman. Anda dapat masuk kembali kapan saja.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.plusJakartaSans(fontSize: 13, color: textMuted, height: 1.45),
               ),

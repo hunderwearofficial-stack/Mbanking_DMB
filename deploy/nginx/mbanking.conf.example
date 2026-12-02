@@ -1,4 +1,4 @@
-# Reverse proxy TLS untuk DMB Mobile Banking (contoh — sesuaikan sebelum dipakai).
+# Reverse proxy TLS untuk DMB Banking (contoh — sesuaikan sebelum dipakai).
 # Salin ke /etc/nginx/conf.d/mbanking.conf, ganti <DOMAIN-API> dan path sertifikat.
 # Backend harus listen di 127.0.0.1:8080 dan TRUSTED_PROXIES=127.0.0.1.
 

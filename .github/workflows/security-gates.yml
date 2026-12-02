@@ -40,7 +40,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.35.7 # pinned: analyzer results must not change between runs
+          flutter-version: 3.35.7
       - run: cd m_banking_bpr && flutter pub get && flutter analyze --no-fatal-infos && flutter test
 
   static-gates:
@@ -60,7 +60,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.35.7 # pinned: analyzer results must not change between runs
+          flutter-version: 3.35.7
       - name: Restore release keystore (bank secret)
         env:
           KEYSTORE_B64: ${{ secrets.DMB_ANDROID_KEYSTORE_B64 }}

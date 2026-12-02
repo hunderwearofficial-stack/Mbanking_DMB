@@ -192,8 +192,8 @@ function renderContentPage() {
     g.fields.push(f);
   });
   document.getElementById('contentForm').innerHTML = (readOnly ? `<div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-800">${pending
-      ? 'Revisi sedang menunggu persetujuan; formulir hanya dapat dibaca. Setujui atau kembalikan ke draf untuk mengubah.'
-      : 'Peran Anda hanya dapat melihat konten.'}</div>` : '') +
+    ? 'Revisi sedang menunggu persetujuan; formulir hanya dapat dibaca. Setujui atau kembalikan ke draf untuk mengubah.'
+    : 'Peran Anda hanya dapat melihat konten.'}</div>` : '') +
     groups.map(g => `
     <fieldset class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
       <legend class="px-2 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">${esc(g.name)}</legend>
@@ -413,7 +413,7 @@ function renderMobileMockupPreview() {
   }
 
   if (pageId === 'terms') {
-    const headline = v['terms.headline'] || 'Ringkasan Informasi dan Syarat Ketentuan DMB Mobile';
+    const headline = v['terms.headline'] || 'Ringkasan Informasi dan Syarat Ketentuan DMB';
     const instruction = v['terms.instruction'] || 'Baca dan setujui Syarat & Ketentuan layanan.';
     container.innerHTML = `
       <div class="h-full flex flex-col justify-between p-3.5 bg-slate-50 text-slate-800">

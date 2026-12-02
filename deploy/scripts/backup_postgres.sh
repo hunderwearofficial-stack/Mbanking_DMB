@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Backup PostgreSQL terenkripsi untuk DMB Mobile Banking.
+# Backup PostgreSQL terenkripsi untuk DMB Banking.
 #
 # Wajib (environment, dari secret manager — tidak ada default):
 #   PGHOST PGPORT PGUSER PGDATABASE  (+ PGPASSWORD atau ~/.pgpass)

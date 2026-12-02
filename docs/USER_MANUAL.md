@@ -1,9 +1,9 @@
-# Buku Panduan Pengguna DMB Mobile
+# Buku Panduan Pengguna DMB
 
 | Atribut | Nilai |
 |---|---|
 | Diperbarui | 14 November 2026 |
-| Berlaku untuk | Aplikasi DMB Mobile (kode `m_banking_bpr`) versi saat ini |
+| Berlaku untuk | Aplikasi DMB (kode `m_banking_bpr`) versi saat ini |
 | Status | **Draf.** Disusun dari layar aplikasi yang ada di kode. Aplikasi **belum dirilis** dan belum diuji di HP nasabah. Bagian bertanda ⚠ harus ditinjau bank sebelum buku ini dibagikan |
 | Gambar layar | Belum disertakan; ditambahkan dari aplikasi rilis resmi setelah UAT |
 
@@ -17,12 +17,12 @@ Bagian 1–12 ditujukan untuk nasabah. Bagian 13 adalah catatan internal untuk b
   di buku tabungan) dan rekening tabungan aktif.
 * Nomor HP Anda **terdaftar di bank** dan aktif untuk menerima kode OTP.
 * HP Android dengan koneksi internet. (Versi iPhone belum tersedia.)
-* Satu akun DMB Mobile hanya dapat aktif di **satu HP** pada satu waktu.
+* Satu akun DMB hanya dapat aktif di **satu HP** pada satu waktu.
 
 ## 2. Memasang aplikasi
 
 ⚠ Aplikasi belum dipublikasikan. Kanal resmi pengunduhan (mis. Google Play) akan diumumkan
-bank. **Jangan memasang aplikasi DMB Mobile dari tautan, pesan WhatsApp, atau file APK kiriman
+bank. **Jangan memasang aplikasi DMB dari tautan, pesan WhatsApp, atau file APK kiriman
 siapa pun.**
 
 Setiap kali aplikasi dibuka sebelum masuk, aplikasi menampilkan layar pengenalan. Tekan
@@ -104,7 +104,7 @@ masukkan PIN transaksi untuk melihatnya; tekan **Kunci Data** untuk menyembunyik
 
 Bila tidak ada transaksi pada periode itu, tampil **"Belum Ada Transaksi"**.
 
-DMB Mobile adalah aplikasi **informasi rekening**: aplikasi ini **tidak** menyediakan fitur
+DMB adalah aplikasi **informasi rekening**: aplikasi ini **tidak** menyediakan fitur
 transfer dana. Transaksi yang dilakukan melalui kanal lain bank tetap tampil di mutasi rekening.
 
 ## 8. Pinjaman, deposito, dan katalog produk
@@ -134,7 +134,7 @@ Buka ikon perisai di Beranda atau **Profil** → **Pengaturan & Keamanan Akun**:
 * **Masuk dengan biometrik** — aktif/nonaktif.
 * **Perlindungan Privasi Layar** — selalu aktif; tangkapan layar tidak dapat dibuat di aplikasi.
 * **Keamanan Sistem Ponsel** — aplikasi memberi peringatan bila sistem HP terdeteksi dimodifikasi
-  (*root*). Sebaiknya jangan memakai DMB Mobile di HP yang dimodifikasi.
+  (*root*). Sebaiknya jangan memakai DMB di HP yang dimodifikasi.
 
 ## 11. Tips keamanan dan bila terjadi transaksi mencurigakan
 
@@ -173,4 +173,4 @@ diselesaikan atau diputuskan bank sebelum rilis:
 | 4 | Isi **Syarat & Ketentuan/RIPLAY** (kini PDF versi 1, dimigrasikan apa adanya dari aplikasi) menyebut fitur yang belum ada (antarbank, BI-FAST, tagihan, pulsa, dompet digital), limit (Rp 50.000.000/hari) yang berbeda dengan konfigurasi sistem (default Rp 25.000.000), dan nomor kontak yang belum diverifikasi | SK versi 1 di backoffice; `pkg/database/migrations/0008_legal_documents_and_content_revisions.sql` | Wajib ditinjau Kepatuhan/Hukum sebelum diterbitkan untuk nasabah |
 | 5 | Teks aplikasi menyebut OTP dikirim melalui **SMS**, sedangkan penyedia yang didukung backend adalah gateway WhatsApp (Fonnte/Wablas) atau webhook | `activation_screen.dart`; `internal/otp/sender.go` | Sesuaikan teks setelah vendor OTP ditetapkan |
 | 6 | Kontak layanan (nilai bawaan aplikasi) dan suku bunga belum diverifikasi bank | Kontak: backoffice **Konten Aplikasi → Kontak Layanan** (dapat diperbaiki tanpa build APK); suku bunga: `product_rates.dart` | Bank wajib menerbitkan kontak resmi sebelum rilis |
-| 7 | Teks "DMB Mobile v1.0.0 (Production Build)" di Profil tidak mencerminkan build sebenarnya | `profile/profile_screen.dart` | Kosmetik; hindari klaim "production" |
+| 7 | Teks "DMB v1.0.0 (Production Build)" di Profil tidak mencerminkan build sebenarnya | `profile/profile_screen.dart` | Kosmetik; hindari klaim "production" |

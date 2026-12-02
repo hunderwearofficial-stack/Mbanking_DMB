@@ -1013,7 +1013,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                     Text(
                                       item.title.trim().isNotEmpty
                                           ? item.title
-                                          : 'DMB Mobile',
+                                          : 'DMB',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: GoogleFonts.plusJakartaSans(

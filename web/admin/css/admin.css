@@ -91,7 +91,7 @@ tbody tr {
   z-index: 20;
 }
 
-/* Bank DMB Navy Theme Utilities (matching myDMB Mobile App) */
+/* Bank DMB Navy Theme Utilities (matching myDMB App) */
 .bg-\[\#033172\] { background-color: #033172 !important; }
 .hover\:bg-\[\#022454\]:hover { background-color: #022454 !important; }
 .active\:bg-\[\#022454\]:active { background-color: #022454 !important; }

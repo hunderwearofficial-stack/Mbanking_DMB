@@ -17,7 +17,7 @@ Daftar berikut diidentifikasi dari situs resmi OJK. **Fungsi Kepatuhan bank waji
 teks resmi, versi yang berlaku, dan pasal yang mengikat** sebelum dipakai dalam pemeriksaan.
 Dokumen ini tidak mengutip nomor pasal.
 
-| Ketentuan | Pokok relevansi untuk DMB Mobile |
+| Ketentuan | Pokok relevansi untuk DMB |
 |---|---|
 | **POJK Nomor 34 Tahun 2025** tentang Penyelenggaraan Teknologi Informasi oleh BPR dan BPR Syariah, dengan ketentuan pelaksanaan **PADK Nomor 43/PADK.03/2025** (menggantikan POJK 75/POJK.03/2016 dan SEOJK 15/SEOJK.03/2017) | Tata kelola TI, arsitektur TI, manajemen risiko TI, pengamanan informasi, layanan digital (mis. mobile banking), kerja sama dengan penyedia jasa TI, pengelolaan data & pelindungan data pribadi, DRP, pelaporan insiden TI |
 | **POJK Nomor 9 Tahun 2024** tentang Penerapan Tata Kelola bagi BPR dan BPRS | Tata kelola, peran direksi/komisaris, persetujuan dan pengawasan |
@@ -61,7 +61,7 @@ Sumber: [POJK 34/2025](https://ojk.go.id/id/regulasi/Pages/POJK-34-Tahun-2025-Pe
 
 | Kontrol | Implementasi | Bukti |
 |---|---|---|
-| Fitur transfer dana | **Tidak ada** di DMB Mobile. Endpoint `POST /transaction/transfer`, `/beneficiaries`, dan `GET /account/inquiry` beserta overbooking CBS telah dihapus; router mengembalikan 404 | `internal/app/router_test.go` `TestFundTransferEndpointsRemoved` |
+| Fitur transfer dana | **Tidak ada** di DMB. Endpoint `POST /transaction/transfer`, `/beneficiaries`, dan `GET /account/inquiry` beserta overbooking CBS telah dihapus; router mengembalikan 404 | `internal/app/router_test.go` `TestFundTransferEndpointsRemoved` |
 | Nominal | `money.Amount` (int64 sen, parsing eksak) untuk saldo, mutasi, dan pengajuan produk | `pkg/money`; `money_test.go` |
 | Riwayat transaksi | Mutasi rekening (termasuk transaksi dari kanal lain bank) dibaca dari CBS dengan pemeriksaan kepemilikan | `internal/ownership`; IT `DMB-005` |
 

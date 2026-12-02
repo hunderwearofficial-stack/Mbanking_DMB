@@ -499,7 +499,7 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
           ),
           const SizedBox(height: 14),
           metaRow('Nama Penerbit', 'PT BPR Dana Mitra Bersama (Bank DMB)'),
-          metaRow('Nama Produk', 'DMB Mobile'),
+          metaRow('Nama Produk', 'DMB'),
           metaRow('Jenis Produk', 'Mobile Banking'),
           metaRow(
             'Deskripsi',

@@ -1,5 +1,5 @@
 # ==============================================================================
-# GitLab CI/CD Pipeline - DMB Mobile (Bank DMB)
+# GitLab CI/CD Pipeline - DMB (Bank DMB)
 # Standar Bank & OJK: Security gates -> Test -> Build -> Deploy Dev -> Deploy Prod (Manual)
 #
 # Required GitLab CI/CD Variables (set per Environment Scope: dev | production):

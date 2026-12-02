@@ -165,7 +165,7 @@ function inferBlockType(block) {
 function normalizeVisualContent(raw) {
   const c = raw || {};
   return {
-    title: c.title || 'RINGKASAN INFORMASI PRODUK DAN SYARAT KETENTUAN LAYANAN DMB MOBILE',
+    title: c.title || 'RINGKASAN INFORMASI PRODUK DAN SYARAT KETENTUAN LAYANAN DMB',
     date_note: c.date_note || '',
     intro: c.intro || '',
     consent_heading: c.consent_heading || 'PERNYATAAN PERSETUJUAN NASABAH',
@@ -175,19 +175,19 @@ function normalizeVisualContent(raw) {
       : ['Saya telah membaca, memahami, dan menyetujui seluruh Syarat dan Ketentuan Layanan Mobile Banking Bank DMB.'],
     sections: Array.isArray(c.sections) && c.sections.length
       ? c.sections.map(s => ({
-          heading: s.heading || '',
-          fields: Array.isArray(s.fields) ? s.fields.map(f => ({ label: f.label || '', value: f.value || '' })) : [],
-          blocks: Array.isArray(s.blocks) ? s.blocks.map(b => ({
-            type: inferBlockType(b),
-            text: b.text || '',
-            items: Array.isArray(b.items) ? [...b.items] : []
-          })) : []
-        }))
+        heading: s.heading || '',
+        fields: Array.isArray(s.fields) ? s.fields.map(f => ({ label: f.label || '', value: f.value || '' })) : [],
+        blocks: Array.isArray(s.blocks) ? s.blocks.map(b => ({
+          type: inferBlockType(b),
+          text: b.text || '',
+          items: Array.isArray(b.items) ? [...b.items] : []
+        })) : []
+      }))
       : [{
-          heading: 'BAGIAN I — KETENTUAN UMUM',
-          fields: [],
-          blocks: [{ type: 'paragraph', text: 'Ketentuan layanan DMB Mobile berlaku bagi seluruh nasabah.', items: [] }]
-        }]
+        heading: 'BAGIAN I — KETENTUAN UMUM',
+        fields: [],
+        blocks: [{ type: 'paragraph', text: 'Ketentuan layanan DMB berlaku bagi seluruh nasabah.', items: [] }]
+      }]
   };
 }
 
