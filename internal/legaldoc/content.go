@@ -188,9 +188,9 @@ func SupportedRune(r rune) bool {
 		return true
 	case r < 0x20 || (r >= 0x7f && r < 0xa0):
 		return false
-	case r <= 0x024F: // Basic Latin … Latin Extended-B
+	case r <= 0x024F:
 		return unicode.IsPrint(r) || r == 0xa0
-	case r >= 0x2010 && r <= 0x2027: // dashes, quotes, bullet, ellipsis
+	case r >= 0x2010 && r <= 0x2027:
 		return true
 	case r == 0x2030 || r == 0x2039 || r == 0x203A || r == 0x20AC || r == 0x2116 || r == 0x2122:
 		return true

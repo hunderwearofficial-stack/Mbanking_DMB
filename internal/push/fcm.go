@@ -31,7 +31,7 @@ type Credential struct {
 	ProjectID   string
 	ClientEmail string
 	key         *rsa.PrivateKey
-	Fingerprint string // SHA-256 of the private key id + client email (not secret)
+	Fingerprint string
 }
 
 func ParseCredential(raw []byte) (*Credential, error) {
@@ -64,7 +64,7 @@ func ParseCredential(raw []byte) (*Credential, error) {
 
 type SendError struct {
 	HTTPStatus int
-	Code       string // FCM error code, e.g. UNREGISTERED, INVALID_ARGUMENT, UNAVAILABLE
+	Code       string
 	Message    string
 }
 
@@ -90,7 +90,7 @@ type Message struct {
 	Title    string
 	Body     string
 	Category string
-	Ref      string // delivery id, echoed back by the app when the notification is opened
+	Ref      string
 }
 
 type Client struct {

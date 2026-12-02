@@ -46,7 +46,6 @@ type AndroidAttestationConfig struct {
 	RevocationLoaded    bool
 	Now                 func() time.Time
 
-	// Reloaded list (StartRevocationRefresh); read lock-free by concurrent verifications.
 	reloaded atomic.Pointer[map[string]bool]
 }
 
@@ -62,10 +61,10 @@ func (c *AndroidAttestationConfig) revoked() map[string]bool {
 }
 
 type AttestationResult struct {
-	Status        string // HARDWARE_VERIFIED | UNVERIFIED | FAILED
-	SecurityLevel string // STRONGBOX | TEE | SECURE_ENCLAVE (only when verified)
-	Summary       string // non-personal summary for the audit trail
-	Reason        string // failure reason (audit only)
+	Status        string
+	SecurityLevel string
+	Summary       string
+	Reason        string
 }
 
 type keyDescription struct {
@@ -115,7 +114,7 @@ func authorizationList(raw asn1.RawValue) (map[int][]byte, error) {
 		if _, dup := out[el.Tag]; dup {
 			return nil, errors.New("tag authorization list ganda")
 		}
-		out[el.Tag] = el.Bytes // explicit tag: Bytes is the DER of the inner value
+		out[el.Tag] = el.Bytes
 	}
 	return out, nil
 }
@@ -163,7 +162,7 @@ func VerifyAndroidAttestation(cfg *AndroidAttestationConfig, chainB64 []string, 
 	}
 	leaf := certs[0]
 	if !bytes.Equal(leaf.RawSubjectPublicKeyInfo, spkiDER) {
-		return androidFailure("LEAF_KEY_MISMATCH") // the chain attests another key
+		return androidFailure("LEAF_KEY_MISMATCH")
 	}
 	now := time.Now
 	if cfg.Now != nil {
@@ -232,7 +231,7 @@ func VerifyAndroidAttestation(cfg *AndroidAttestationConfig, chainB64 []string, 
 		return androidFailure("CURVE")
 	}
 	if origin, err := asnInt(hw[tagOrigin]); err != nil || origin != kmOriginGenerated {
-		return androidFailure("ORIGIN") // imported keys are refused
+		return androidFailure("ORIGIN")
 	}
 	rotDER, ok := hw[tagRootOfTrust]
 	if !ok {
@@ -271,7 +270,7 @@ func VerifyAndroidAttestation(cfg *AndroidAttestationConfig, chainB64 []string, 
 		}
 	}
 	if !pkgOK || len(appID.PackageInfos) != 1 {
-		return androidFailure("PACKAGE_MISMATCH") // shared UID / other app
+		return androidFailure("PACKAGE_MISMATCH")
 	}
 	digestOK := len(appID.SignatureDigests) > 0
 	for _, d := range appID.SignatureDigests {

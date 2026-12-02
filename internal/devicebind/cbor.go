@@ -67,7 +67,7 @@ func (d *cborDecoder) head() (major byte, arg uint64, err error) {
 			arg = binary.BigEndian.Uint64(d.b[d.pos:])
 			d.pos += 8
 		}
-	default: // 28-30 reserved, 31 indefinite length
+	default:
 		err = errCBOR
 	}
 	return
@@ -124,7 +124,7 @@ func (d *cborDecoder) item(depth int) (interface{}, error) {
 			}
 			ks, ok := k.(string)
 			if !ok {
-				return nil, errCBOR // App Attest objects only use text keys
+				return nil, errCBOR
 			}
 			if _, dup := out[ks]; dup {
 				return nil, errCBOR
@@ -146,5 +146,5 @@ func (d *cborDecoder) item(depth int) (interface{}, error) {
 			return nil, nil
 		}
 	}
-	return nil, errCBOR // tags (6), floats and other simple values are not expected
+	return nil, errCBOR
 }

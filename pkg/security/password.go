@@ -69,7 +69,6 @@ func ValidateNewPIN(pin string) error {
 	return nil
 }
 
-// MinPasswordLength is the minimum length of a customer password (audit SEC-05).
 const MinPasswordLength = 8
 
 func ValidateNewPassword(pw string) error {

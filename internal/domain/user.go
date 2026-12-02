@@ -9,11 +9,11 @@ import (
 type User = model.User
 
 type LoginRequest struct {
-	CIF               string `json:"cif"`          // Primary identifier: 12-digit CIF number
-	PhoneNumber       string `json:"phone_number"` // Alternative identifier: Phone number
-	Username          string `json:"username"`     // Optional fallback identifier
+	CIF               string `json:"cif"`
+	PhoneNumber       string `json:"phone_number"`
+	Username          string `json:"username"`
 	Password          string `json:"password" binding:"required"`
-	DeviceID          string `json:"device_id"` // For device binding check
+	DeviceID          string `json:"device_id"`
 	TermsAcceptanceID string `json:"terms_acceptance_id"`
 	DeviceChallengeID string `json:"device_challenge_id"`
 	DeviceSignature   string `json:"device_signature"`
@@ -23,20 +23,20 @@ type LoginResponse struct {
 	AccessToken   string               `json:"access_token"`
 	RefreshToken  string               `json:"refresh_token"`
 	TokenType     string               `json:"token_type"`
-	ExpiresIn     int                  `json:"expires_in"` // in seconds (e.g. 900 for 15 mins)
+	ExpiresIn     int                  `json:"expires_in"`
 	User          UserProfile          `json:"user"`
 	DeviceBinding *DeviceBindingStatus `json:"device_binding,omitempty"`
 }
 
 type DeviceBindingStatus struct {
-	Mode              string `json:"mode"`               // off | dual | enforced
-	AttestationMode   string `json:"attestation_mode"`   // off | observe | enforce
-	Enrolled          bool   `json:"enrolled"`           // an active device key exists
-	KeyAlgorithm      string `json:"key_algorithm"`      // ES256 | APPATTEST
-	SecurityLevel     string `json:"security_level"`     // STRONGBOX | TEE | SECURE_ENCLAVE
-	AttestationStatus string `json:"attestation_status"` // HARDWARE_VERIFIED | UNVERIFIED | FAILED
-	Enrollment        string `json:"enrollment"`         // ALLOWED | OTP_REQUIRED | NOT_NEEDED | NOT_AVAILABLE
-	SessionDeviceID   string `json:"session_device_id"`  // identifier bound to this session
+	Mode              string `json:"mode"`
+	AttestationMode   string `json:"attestation_mode"`
+	Enrolled          bool   `json:"enrolled"`
+	KeyAlgorithm      string `json:"key_algorithm"`
+	SecurityLevel     string `json:"security_level"`
+	AttestationStatus string `json:"attestation_status"`
+	Enrollment        string `json:"enrollment"`
+	SessionDeviceID   string `json:"session_device_id"`
 }
 
 type DeviceChallengeRequest struct {
@@ -57,7 +57,7 @@ type DeviceChallengeResponse struct {
 }
 
 type EnrollDeviceRequest struct {
-	DeviceID          string   `json:"device_id" binding:"required"` // canonical and-… / ios-…
+	DeviceID          string   `json:"device_id" binding:"required"`
 	Platform          string   `json:"platform" binding:"required"`
 	AttestationFormat string   `json:"attestation_format"`
 	PublicKey         string   `json:"public_key"`
@@ -97,8 +97,8 @@ type UserProfile struct {
 }
 
 type ActivateVerifyRequest struct {
-	CIFNumber     string `json:"cif_number"`     // Primary: 12-digit CIF number
-	AccountNumber string `json:"account_number"` // Fallback / backwards-compatibility
+	CIFNumber     string `json:"cif_number"`
+	AccountNumber string `json:"account_number"`
 	PhoneNumber   string `json:"phone_number" binding:"required"`
 	DeviceID      string `json:"device_id"`
 }

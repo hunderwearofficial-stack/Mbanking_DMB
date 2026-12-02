@@ -27,9 +27,6 @@ func NewResolver(cbs cbsprovider.CBSProvider, db *gorm.DB, liveCBS bool) *Resolv
 	return &Resolver{cbs: cbs, db: db, liveCBS: liveCBS, cache: newOwnedCache(ownedCacheTTL, ownedCacheMax)}
 }
 
-// Ownership lists from the CBS are cached briefly per CIF (audit MA-13): every inquiry used
-// to cost one extra CBS call. Only positive CBS answers are cached, so a new account shows
-// up at once; a closed account stays reachable by its own owner for at most the TTL.
 const (
 	ownedCacheTTL = 30 * time.Second
 	ownedCacheMax = 20000
@@ -72,7 +69,7 @@ func (c *ownedCache) put(key string, accounts []string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if len(c.data) >= c.max {
-		c.data = map[string]ownedEntry{} // bounded memory: drop everything rather than grow
+		c.data = map[string]ownedEntry{}
 	}
 	c.data[key] = ownedEntry{accounts: append([]string(nil), accounts...), until: time.Now().Add(c.ttl)}
 }

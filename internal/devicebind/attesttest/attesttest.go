@@ -79,13 +79,13 @@ func (ca *CA) leaf(pub *ecdsa.PublicKey, ext pkix.Extension) *x509.Certificate {
 }
 
 type AndroidOptions struct {
-	SecurityLevel int // 0 software, 1 TEE, 2 StrongBox
+	SecurityLevel int
 	Purposes      []int
 	Algorithm     int
 	Curve         int
 	Origin        int
 	DeviceLocked  bool
-	BootState     int // 0 verified
+	BootState     int
 	PackageName   string
 	CertDigest    []byte
 	Challenge     []byte
@@ -172,7 +172,7 @@ type AppleKey struct {
 
 func NewAppleKey() *AppleKey {
 	k := mustKey()
-	sum := sha256.Sum256(elliptic.Marshal(elliptic.P256(), k.PublicKey.X, k.PublicKey.Y)) //nolint:staticcheck
+	sum := sha256.Sum256(elliptic.Marshal(elliptic.P256(), k.PublicKey.X, k.PublicKey.Y))
 	return &AppleKey{Priv: k, KeyID: sum[:]}
 }
 

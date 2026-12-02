@@ -32,8 +32,6 @@ const (
 	CtxAdminRole     = "admin_role"
 )
 
-// ErrDeviceKeyNotAccepted: the active device key does not satisfy the attestation policy
-// (DEVICE_ATTESTATION_MODE=enforce, SR-2). The session is refused; the customer re-binds.
 var ErrDeviceKeyNotAccepted = errors.New("kunci keamanan perangkat tidak memenuhi kebijakan verifikasi keamanan Bank DMB. Silakan verifikasi ulang perangkat melalui menu Lupa Password")
 
 var deviceIDPattern = regexp.MustCompile(`^[A-Za-z0-9._:\-]{6,128}$`)
@@ -147,11 +145,6 @@ func AuthMiddleware(cfg AuthConfig) gin.HandlerFunc {
 	}
 }
 
-// Backoffice session transport (audit E-02). The session token travels in an HttpOnly,
-// SameSite=Strict cookie that page scripts cannot read; a Bearer header is still accepted
-// for non-browser API clients. Cookie-authenticated state-changing requests must carry the
-// AdminCSRFHeader: a cross-site page cannot set it without a CORS preflight (no origin is
-// allowed), so a forged form or link cannot act with the officer's cookie.
 const (
 	AdminSessionCookie  = "dmb_admin_session"
 	AdminMFASetupCookie = "dmb_admin_mfa_setup"
@@ -162,7 +155,6 @@ const (
 	CtxAdminTokenExp    = "admin_token_exp"
 )
 
-// AdminAuthConfig configures AdminAuth. Revoked reports a token id revoked by logout.
 type AdminAuthConfig struct {
 	Secret  string
 	DB      *gorm.DB
@@ -216,8 +208,7 @@ func AdminAuth(cfg AdminAuthConfig) gin.HandlerFunc {
 			c.Abort()
 			return
 		}
-		// SECURITY (audit MA-12): a password change ends every session issued before it, and
-		// an officer whose password was issued by someone else has no session until changed.
+
 		if admin.MustChangePassword || adminTokenPredatesPasswordChange(claims.IssuedAt, admin.PasswordChangedAt) {
 			response.Unauthorized(c, response.CodeUnauthorized, "Sesi petugas telah berakhir karena perubahan kata sandi. Silakan login kembali")
 			c.Abort()
@@ -243,8 +234,6 @@ func AdminAuth(cfg AdminAuthConfig) gin.HandlerFunc {
 	}
 }
 
-// adminTokenPredatesPasswordChange compares at second precision (JWT iat granularity) so the
-// session issued right after a change is not refused.
 func adminTokenPredatesPasswordChange(iat *jwt.NumericDate, changedAt *time.Time) bool {
 	if changedAt == nil || changedAt.IsZero() {
 		return false
@@ -255,8 +244,6 @@ func adminTokenPredatesPasswordChange(iat *jwt.NumericDate, changedAt *time.Time
 	return iat.Time.Before(changedAt.Truncate(time.Second))
 }
 
-// AdminMFASetupAuth accepts only the short-lived MFA-enrolment token issued at login to an
-// officer without TOTP (audit E-01). It grants nothing but the officer's own enrolment.
 func AdminMFASetupAuth(secret string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		tokenString := ""

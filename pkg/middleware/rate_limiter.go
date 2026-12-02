@@ -50,9 +50,6 @@ func ByJSONField(fields ...string) KeyFunc {
 	}
 }
 
-// canonicalIdentity maps every spelling of the same identity to one rate-limit key
-// (audit E-05): "+62 812-3456", "62812-3456" and "0812 3456" are the same phone number,
-// exactly as the login normalises it.
 func canonicalIdentity(v string) string {
 	v = strings.ToLower(strings.TrimSpace(v))
 	compact := strings.NewReplacer(" ", "", "-", "", ".", "", "(", "", ")", "").Replace(v)
@@ -70,8 +67,7 @@ func RateLimiterBy(redisClient *redis.Client, maxRequests int, windowSeconds int
 	return func(c *gin.Context) {
 		subject := keyFn(c)
 		if subject == "" {
-			// SECURITY (audit E-05): a request without the identity field is still limited,
-			// keyed by client IP, instead of skipping the limiter.
+
 			subject = "noid:" + c.ClientIP()
 		}
 		cacheKey := fmt.Sprintf("ratelimit:%s:%s", prefix, subject)

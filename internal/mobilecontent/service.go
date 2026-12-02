@@ -252,7 +252,7 @@ type State struct {
 	LiveVersion int        `json:"live_version"`
 	PublishedAt *time.Time `json:"published_at"`
 	Published   *View      `json:"published"`
-	Open        *View      `json:"open"` // draft or pending approval
+	Open        *View      `json:"open"`
 }
 
 func (s *Service) open(ctx context.Context, db *gorm.DB) (*View, error) {

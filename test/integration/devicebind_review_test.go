@@ -11,7 +11,6 @@ import (
 	"mbanking-bpr/internal/model"
 )
 
-// Regression tests for the final self-review findings SR-2, SR-3, SR-4 and SR-7.
 func TestIntegration_DeviceBindingSelfReviewFixes(t *testing.T) {
 	e := setupIT(t)
 	cas := newAttestationCAs(t)
@@ -20,13 +19,12 @@ func TestIntegration_DeviceBindingSelfReviewFixes(t *testing.T) {
 	e.seedCustomer("001000000602", "081200000602", "and-00000000000a0002", "0010100000602", 1_000_000)
 	e.seedAdmin("sa_review", model.AdminRoleSuperAdmin)
 
-	// Observe mode: a key WITHOUT attestation is accepted and stored UNVERIFIED.
 	e.withBinding(devicebind.ModeDual, devicebind.AttestObserve, cas)
 	weak := newDeviceKey(t)
 	e.otpRebind(cust, "081200000601", dev, "771001")
 	r := e.loginWith("081200000601", dev, nil)
 	at, _ := tokens(r)
-	r = e.enrollAndroid(auth(at, dev), dev, weak, nil, nil) // no attestation chain
+	r = e.enrollAndroid(auth(at, dev), dev, weak, nil, nil)
 	if r.Status != 200 || binding(r)["attestation_status"] != "UNVERIFIED" {
 		t.Fatalf("observe enrollment: %d %v", r.Status, r.Body)
 	}
@@ -41,7 +39,7 @@ func TestIntegration_DeviceBindingSelfReviewFixes(t *testing.T) {
 		r := e.call("POST", "/api/v1/auth/refresh", map[string]string{"refresh_token": observeRefresh, "device_challenge_id": ch["challenge_id"].(string),
 			"device_signature": weak.sign(msgFor(ch, "REFRESH", dev, ""))}, map[string]string{"X-Device-ID": dev})
 		expectCode(t, r, http.StatusForbidden, devicebind.CodeAttestationRequired, "signed refresh")
-		// Never downgraded to the identifier binding: an unsigned login is refused too.
+
 		if r := e.loginWith("081200000601", dev, nil); r.Status == 200 {
 			t.Fatal("unsigned login accepted for a customer with a non-attested key")
 		}
@@ -69,7 +67,7 @@ func TestIntegration_DeviceBindingSelfReviewFixes(t *testing.T) {
 	})
 
 	t.Run("SR-3: a verified StrongBox key cannot be rotated to a weaker key", func(t *testing.T) {
-		e.withBinding(devicebind.ModeDual, devicebind.AttestObserve, cas) // weakest mode on purpose
+		e.withBinding(devicebind.ModeDual, devicebind.AttestObserve, cas)
 		rotate := func(next *testDeviceKey, chain []string) apiResp {
 			h := auth(tok, dev)
 			ch := e.sessionChallenge(h, "ROTATE", next.fp)
@@ -123,7 +121,7 @@ func TestIntegration_DeviceBindingSelfReviewFixes(t *testing.T) {
 		if r.Status != 200 || r.data()["protection_disabled"] != true || r.data()["off_reason"] != "INC-2026-009 rollback" || r.data()["off_until"] == "" {
 			t.Fatalf("summary: %d %v", r.Status, r.Body)
 		}
-		// Expired switch: the service is dual again without restart.
+
 		cfg2 := *e.cfg
 		cfg2.DeviceBindingOffUntil = time.Now().Add(-time.Minute)
 		e.cfg = &cfg2

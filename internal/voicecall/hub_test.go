@@ -17,8 +17,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// router wires the customer endpoints behind a stand-in for AuthMiddleware that sets the
-// same context keys (user id and CIF from the token).
 func router(h *Hub) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
@@ -65,8 +63,6 @@ func start(t *testing.T, r *gin.Engine, user string, extra map[string]interface{
 	return m["data"].(map[string]interface{})["call_id"].(string)
 }
 
-// BUG-01 / SEC-02: one customer's call must not end another customer's call, and a call is
-// only reachable by its own caller.
 func TestCustomerCallsAreIsolated(t *testing.T) {
 	h := NewHub()
 	r := router(h)
@@ -88,7 +84,6 @@ func TestCustomerCallsAreIsolated(t *testing.T) {
 		t.Fatalf("nasabah B harus dapat memantau panggilannya sendiri, got %d", code)
 	}
 
-	// A second call by the same customer replaces the first one.
 	callA2 := start(t, r, "user-a", nil)
 	if h.calls[callA].Status != "ENDED" || h.calls[callA2].Status == "ENDED" {
 		t.Fatal("panggilan baru nasabah A harus menggantikan panggilan lamanya")
@@ -129,8 +124,6 @@ func TestIsWebM(t *testing.T) {
 	}
 }
 
-// Two backend instances sharing one store (Redis in production): the customer reaches
-// instance A, the CS officer instance B.
 func TestCallStateIsSharedAcrossInstances(t *testing.T) {
 	store := redis.NewMemoryClient()
 	hubA := NewHubWithConfig(nil, Config{Shared: store})
@@ -172,7 +165,6 @@ func TestCallStateIsSharedAcrossInstances(t *testing.T) {
 	}
 }
 
-// The distributed lock prevents lost updates when instances change the state at once.
 func TestSharedStateNoLostUpdates(t *testing.T) {
 	store := redis.NewMemoryClient()
 	routers := []*gin.Engine{router(NewHubWithConfig(nil, Config{Shared: store})), router(NewHubWithConfig(nil, Config{Shared: store}))}

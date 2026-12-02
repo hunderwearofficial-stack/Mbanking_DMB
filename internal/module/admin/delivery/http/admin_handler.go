@@ -76,9 +76,7 @@ func (h *AdminHandler) Login(c *gin.Context) {
 			response.Error(c, http.StatusUnauthorized, err.Error(), "MFA_INVALID", gin.H{"mfa_required": true})
 		case errors.Is(err, service.ErrAdminInvalidCredentials), errors.Is(err, service.ErrAdminAccountDisabled),
 			errors.Is(err, service.ErrAdminAccountLocked):
-			// S-15: one answer for unknown user, wrong password, locked or disabled account, so
-			// the login form cannot be used to confirm that a username exists. The exact reason
-			// is in the audit trail for the Super Admin.
+
 			response.Error(c, http.StatusUnauthorized,
 				"Login gagal. Periksa username dan password Anda. Bila gagal berulang, akun dapat terkunci sementara; hubungi Super Admin.", "02", nil)
 		case errors.Is(err, service.ErrAdminDefaultPassword), errors.Is(err, service.ErrInvalidRole):
@@ -164,7 +162,6 @@ func (h *AdminHandler) ConfirmMFA(c *gin.Context) {
 	})
 }
 
-// SetInitialPassword: first-login replacement of a system-issued password (MA-03).
 func (h *AdminHandler) SetInitialPassword(c *gin.Context) {
 	var req struct {
 		NewPassword string `json:"new_password" binding:"required,max=128"`
@@ -187,7 +184,7 @@ func (h *AdminHandler) SetInitialPassword(c *gin.Context) {
 		"email": res.Admin.Email, "role": res.Admin.Role, "totp_enabled": res.Admin.TOTPEnabled,
 	}
 	if res.MFASetupRequired {
-		// The setup cookie stays: enrolment continues with /mfa/setup and /mfa/confirm.
+
 		response.Success(c, "Kata sandi berhasil diganti. Lanjutkan pendaftaran MFA", gin.H{"mfa_setup_required": true, "admin": adminView})
 		return
 	}
@@ -648,7 +645,7 @@ func (h *AdminHandler) collectAssetUsage(c *gin.Context) map[string][]string {
 			Scan(&rows).Error; err == nil {
 			for _, r := range rows {
 				label := fmt.Sprintf("Konten Aplikasi v%d (%s)", r.VersionNumber, r.Status)
-				// Extract any /admin/uploads/<filename> references in the JSONB content
+
 				matches := regexp.MustCompile(`/admin/uploads/[A-Za-z0-9_\-]+\.(png|jpg|jpeg|webp|pdf)`).FindAllString(r.Content, -1)
 				for _, m := range matches {
 					addUse(m, label)
@@ -747,7 +744,7 @@ type CreateAdminRequest struct {
 	Username string `json:"username" binding:"required"`
 	FullName string `json:"full_name" binding:"required"`
 	Email    string `json:"email"`
-	// Password is required for CS/MARKETING only; checker roles get a system-issued one (MA-03).
+
 	Password string `json:"password" binding:"max=128"`
 	Role     string `json:"role" binding:"required"`
 	IsActive bool   `json:"is_active"`
@@ -802,8 +799,7 @@ type UpdateAdminRequest struct {
 	FullName string `json:"full_name"`
 	Email    string `json:"email"`
 	Role     string `json:"role"`
-	// Password (legacy) or ResetPassword only request a reset: the new password is issued by
-	// the system when a checker approves (MA-03).
+
 	Password      string `json:"password" binding:"max=128"`
 	ResetPassword bool   `json:"reset_password"`
 }
@@ -852,7 +848,7 @@ func (h *AdminHandler) ChangeOwnPassword(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error(), "01", nil)
 		return
 	}
-	// The change ends every earlier session (MA-12): this browser continues on a new one.
+
 	h.setSessionCookie(c, res)
 	response.Success(c, "Password akun petugas Anda berhasil diperbarui", gin.H{"updated": true})
 }
@@ -948,7 +944,7 @@ func (h *AdminHandler) GetEkycImagesAdmin(c *gin.Context) {
 		fail(c, err, "Foto e-KYC tidak tersedia")
 		return
 	}
-	// SEC-07: viewing identity and biometric images is personal-data access and is audited.
+
 	audit.Record(c.Request.Context(), h.adminService.DB(), "ADMIN", "", "", "EKYC_IMAGES_VIEWED", c.Param("id"), "WARNING", "WEB-BACKOFFICE",
 		"Petugas membuka foto e-KTP dan selfie e-KYC")
 	c.Header("Cache-Control", "no-store")

@@ -86,7 +86,7 @@ type cbsBalanceData struct {
 	Nama                     string       `json:"nama"`
 	KodeProduk               string       `json:"kode_produk"`
 	NamaProduk               string       `json:"nama_produk"`
-	ProdukTabungan           string       `json:"produk_tabungan"` // fallback
+	ProdukTabungan           string       `json:"produk_tabungan"`
 	StatusRekening           int          `json:"status_rekening"`
 	StatusRekeningKeterangan string       `json:"status_rekening_keterangan"`
 	TanggalBuka              string       `json:"tanggal_buka"`
@@ -354,10 +354,8 @@ func (p *OpenAPICBSProvider) RefreshToken(ctx context.Context) error {
 	return nil
 }
 
-// errCBSBody: the CBS answered but the body could not be read or parsed.
 var errCBSBody = errors.New("respons CBS tidak dapat dibaca")
 
-// maxCBSResponseBytes bounds a CBS response body (inquiry payloads are small).
 const maxCBSResponseBytes = 2 << 20
 
 func (p *OpenAPICBSProvider) sendSigned(ctx context.Context, path, token string, bodyBytes []byte) (*cbsEnvelope, int, error) {
@@ -382,7 +380,6 @@ func (p *OpenAPICBSProvider) sendSigned(ctx context.Context, path, token string,
 	}
 	defer resp.Body.Close()
 
-	// SECURITY: bounded read — a misbehaving upstream cannot exhaust memory.
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxCBSResponseBytes+1))
 	if err != nil {
 		return nil, resp.StatusCode, fmt.Errorf("%w: %v", errCBSBody, err)
@@ -406,8 +403,6 @@ func (p *OpenAPICBSProvider) invalidateTokens() {
 	p.tokenMu.Unlock()
 }
 
-// doSignedPost sends a signed read-only inquiry to the CBS. On an expired/invalid token
-// it is retried once with a fresh token (inquiries have no side effects).
 func (p *OpenAPICBSProvider) doSignedPost(ctx context.Context, path string, payload interface{}) (*cbsEnvelope, int, error) {
 	bodyBytes, err := json.Marshal(payload)
 	if err != nil {
@@ -558,9 +553,7 @@ func (p *OpenAPICBSProvider) GetCustomerByCIF(ctx context.Context, cifNumber str
 			"tempat_lahir":  encTempatLahir,
 			"updated_at":    time.Now(),
 		}
-		// SECURITY (audit D-03): the login phone number is never overwritten from a CBS read;
-		// it is verified by OTP at activation / Lupa Password. The mother's maiden name is a
-		// verification secret the app does not need and is no longer copied (data minimisation).
+
 		if err := p.db.WithContext(ctx).Model(&model.User{}).
 			Where("cif = ?", data.CIF).
 			Updates(updates).Error; err != nil {
@@ -693,8 +686,7 @@ func (p *OpenAPICBSProvider) GetBalance(ctx context.Context, accountNo string) (
 					}).Error; err != nil {
 						logger.GetLogger().Error("Cache saldo lokal gagal diperbarui", map[string]interface{}{"error": err.Error()})
 					}
-					// The account holder name is not the customer name (joint accounts): the
-					// customer name is synchronised from /api/nasabah only.
+
 				}
 			}
 
@@ -736,8 +728,6 @@ func (p *OpenAPICBSProvider) GetMutations(ctx context.Context, cifNumber, accoun
 	return p.fetchMutations(ctx, "/api/savings-account-mutations", cif, accNo, startDate, endDate, limit, "SAV")
 }
 
-// fetchMutations queries one CBS mutation endpoint. Any CBS failure is reported as
-// ErrCBSUnavailable: an outage must never be shown to the customer as "no transactions".
 func (p *OpenAPICBSProvider) fetchMutations(ctx context.Context, path, cif, accNo, startDate, endDate string, limit int, refPrefix string) ([]domain.Mutation, error) {
 	cif, accNo = strings.TrimSpace(cif), strings.TrimSpace(accNo)
 	if cif == "" || accNo == "" {

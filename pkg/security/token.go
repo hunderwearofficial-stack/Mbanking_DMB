@@ -17,7 +17,7 @@ const (
 	TokenTypeAccess  = "ACCESS"
 	TokenTypeRefresh = "REFRESH"
 	TokenTypeAdmin   = "ADMIN"
-	// TokenTypeAdminMFASetup authorises only the officer's own TOTP enrolment (audit E-01).
+
 	TokenTypeAdminMFASetup = "ADMIN_MFA_SETUP"
 
 	TokenIssuer        = "mbanking-bpr-middleware"
@@ -50,7 +50,7 @@ type TokenPair struct {
 	RefreshToken   string    `json:"refresh_token"`
 	AccessExpiry   time.Time `json:"access_expiry"`
 	RefreshExpiry  time.Time `json:"refresh_expiry"`
-	RefreshTokenID string    `json:"-"` // jti of the refresh token (stored server-side)
+	RefreshTokenID string    `json:"-"`
 }
 
 type CustomerTokenInput struct {
@@ -153,8 +153,6 @@ func GenerateAdminToken(adminID, username, role, secret string, ttl time.Duratio
 	return GenerateAdminTokenOfType(TokenTypeAdmin, adminID, username, role, secret, ttl)
 }
 
-// GenerateAdminTokenOfType issues a backoffice token of the given type (full session or
-// MFA-enrolment only).
 func GenerateAdminTokenOfType(tokenType, adminID, username, role, secret string, ttl time.Duration) (string, time.Time, error) {
 	if secret == "" || adminID == "" || role == "" {
 		return "", time.Time{}, ErrInvalidToken
@@ -184,7 +182,6 @@ func ValidateAdminToken(tokenString, secret string) (*AdminClaims, error) {
 	return ValidateAdminTokenOfType(tokenString, secret, TokenTypeAdmin)
 }
 
-// ValidateAdminTokenOfType validates a backoffice token and requires the given type.
 func ValidateAdminTokenOfType(tokenString, secret, tokenType string) (*AdminClaims, error) {
 	if secret == "" {
 		return nil, ErrInvalidToken

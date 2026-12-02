@@ -16,7 +16,6 @@ import (
 	"gorm.io/gorm"
 )
 
-// ApprovalRequester creates a maker-checker request for the current officer.
 type ApprovalRequester func(ctx context.Context, kind, targetID, summary string, payload interface{}) (*model.ApprovalRequest, error)
 
 type Handler struct {
@@ -29,14 +28,10 @@ func NewHandler(db *gorm.DB) *Handler {
 	return &Handler{db: db}
 }
 
-// NewHandlerWithApproval: FAQ changes are submitted for approval by a second officer
-// (audit SEC-11). Without a requester FAQ changes are refused (fail closed).
 func NewHandlerWithApproval(db *gorm.DB, requester ApprovalRequester) *Handler {
 	return &Handler{db: db, requestApproval: requester}
 }
 
-// submitFAQChange records the change as a FAQ_CHANGE approval; nothing customers see
-// changes until another officer approves it in "Persetujuan".
 func (h *Handler) submitFAQChange(c *gin.Context, targetID, summary string, p model.FAQChangePayload) {
 	if h.requestApproval == nil {
 		errResp(c, http.StatusServiceUnavailable, "Persetujuan perubahan FAQ belum tersedia")
@@ -59,7 +54,7 @@ func (h *Handler) ensureReady() {
 		return
 	}
 	h.once.Do(func() {
-		// Tables are created by migration 0027 (BUG-07: no runtime DDL).
+
 		var count int64
 		if err := h.db.Model(&model.HelpdeskFAQ{}).Count(&count).Error; err == nil && count == 0 {
 			defaults := []model.HelpdeskFAQ{
@@ -121,7 +116,6 @@ func errResp(c *gin.Context, status int, msg string) {
 	response.Error(c, status, http.StatusText(status), msg, nil)
 }
 
-// Mobile: GET /api/v1/helpdesk/faqs
 func (h *Handler) ListActiveFAQs(c *gin.Context) {
 	if h.db == nil {
 		response.Success(c, "Daftar FAQ", []model.HelpdeskFAQ{})
@@ -145,7 +139,6 @@ type createInquiryReq struct {
 	IsAnswered   bool   `json:"is_answered"`
 }
 
-// Mobile: POST /api/v1/helpdesk/inquiries
 func (h *Handler) CreateInquiry(c *gin.Context) {
 	if h.db == nil {
 		response.Success(c, "Pertanyaan dicatat", nil)
@@ -194,7 +187,6 @@ func (h *Handler) CreateInquiry(c *gin.Context) {
 	response.Success(c, "Pertanyaan berhasil dicatat", inq)
 }
 
-// Admin: GET /api/v1/admin/helpdesk/faqs
 func (h *Handler) AdminListFAQs(c *gin.Context) {
 	if h.db == nil {
 		errResp(c, http.StatusServiceUnavailable, "Database tidak tersedia")
@@ -219,7 +211,6 @@ type faqPayload struct {
 	SortOrder int    `json:"sort_order"`
 }
 
-// Admin: POST /api/v1/admin/helpdesk/faqs
 func (h *Handler) AdminCreateFAQ(c *gin.Context) {
 	if h.db == nil {
 		errResp(c, http.StatusServiceUnavailable, "Database tidak tersedia")
@@ -252,7 +243,6 @@ type faqImportReq struct {
 	Items []faqPayload `json:"items" binding:"required"`
 }
 
-// Admin: POST /api/v1/admin/helpdesk/faqs/import
 func (h *Handler) AdminImportFAQs(c *gin.Context) {
 	if h.db == nil {
 		errResp(c, http.StatusServiceUnavailable, "Database tidak tersedia")
@@ -305,7 +295,6 @@ func (h *Handler) AdminImportFAQs(c *gin.Context) {
 		model.FAQChangePayload{Action: "IMPORT", Items: created})
 }
 
-// Admin: PUT /api/v1/admin/helpdesk/faqs/:id
 func (h *Handler) AdminUpdateFAQ(c *gin.Context) {
 	if h.db == nil {
 		errResp(c, http.StatusServiceUnavailable, "Database tidak tersedia")
@@ -336,7 +325,6 @@ func (h *Handler) AdminUpdateFAQ(c *gin.Context) {
 		model.FAQChangePayload{Action: "UPDATE", ID: faq.ID, FAQ: &faq})
 }
 
-// Admin: DELETE /api/v1/admin/helpdesk/faqs/:id
 func (h *Handler) AdminDeleteFAQ(c *gin.Context) {
 	if h.db == nil {
 		errResp(c, http.StatusServiceUnavailable, "Database tidak tersedia")
@@ -354,7 +342,6 @@ func (h *Handler) AdminDeleteFAQ(c *gin.Context) {
 		model.FAQChangePayload{Action: "DELETE", ID: old.ID})
 }
 
-// Admin: GET /api/v1/admin/helpdesk/inquiries
 func (h *Handler) AdminListInquiries(c *gin.Context) {
 	if h.db == nil {
 		errResp(c, http.StatusServiceUnavailable, "Database tidak tersedia")
@@ -373,7 +360,6 @@ func (h *Handler) AdminListInquiries(c *gin.Context) {
 	response.Success(c, "Daftar pertanyaan nasabah berhasil dimuat", items)
 }
 
-// Admin: PUT /api/v1/admin/helpdesk/inquiries/:id
 func (h *Handler) AdminResolveInquiry(c *gin.Context) {
 	if h.db == nil {
 		errResp(c, http.StatusServiceUnavailable, "Database tidak tersedia")
@@ -400,8 +386,6 @@ func (h *Handler) AdminResolveInquiry(c *gin.Context) {
 	response.Success(c, "Status pertanyaan diperbarui", nil)
 }
 
-// auditFAQ records officer actions on the helpdesk (audit SEC-11). FAQ content changes
-// themselves are recorded by the approval workflow (APPROVAL_REQUESTED / *_APPROVED).
 func (h *Handler) auditFAQ(c *gin.Context, action, target, details string) {
 	audit.Record(c.Request.Context(), h.db, "ADMIN", "", "", action, target, "WARNING", "WEB-BACKOFFICE", details)
 }

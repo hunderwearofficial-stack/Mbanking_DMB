@@ -65,7 +65,7 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 	}
 	binder := devicebind.NewService(db, bindOpts)
 	binder.LogStartup(context.Background(), cfg.AppEnv)
-	// SECURITY: revoked attestation certificates must not stay trusted between restarts.
+
 	binder.StartRevocationRefresh(context.Background(), cfg.AndroidAttestationRevocationFile, time.Hour, 48*time.Hour)
 	notification.SetPusher(pushSvc)
 
@@ -75,11 +75,10 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 	adminRepository := adminRepo.NewAdminRepository(db)
 	adminService := adminSvc.NewAdminService(cfg, adminRepository, sessions)
 	adminHandler := adminHttp.NewAdminHandler(adminService)
-	// SEC-11: chatbot FAQ changes are approved by a second officer before customers see them.
+
 	helpdeskHandler := helpdesk.NewHandlerWithApproval(db, adminService.RequestApproval)
 	if db != nil {
-		// BUG-09: identity images past their retention are removed on schedule, not only
-		// when an officer happens to open the e-KYC queue.
+
 		go func() {
 			ticker := time.NewTicker(time.Hour)
 			defer ticker.Stop()
@@ -90,8 +89,7 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 		}()
 	}
 	cbsOpsHandler := adminHttp.NewCBSOpsHandler(cbsProv, db)
-	// SEC-03: product applications are confirmed with the PIN on the server and a deposit
-	// disbursement may only concern a deposit owned by the caller.
+
 	verifyPIN := func(ctx context.Context, userID, pin, deviceID string) error {
 		_, err := authService.VerifyPIN(ctx, userID, pin, deviceID, "APPLICATION_PIN_FAILED", "PIN salah saat konfirmasi pengajuan produk")
 		return err
@@ -125,12 +123,10 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 			response.Error(c, http.StatusServiceUnavailable, "Layanan belum siap", "NOT_READY", gin.H{"status": "NOT_READY"})
 			return
 		}
-		// audit_degraded only says whether the audit trail failed recently; no detail leaks.
+
 		response.Success(c, "OK", gin.H{"status": "READY", "audit_degraded": audit.DegradedWithin(5 * time.Minute)})
 	})
 
-	// RATE_LIMIT_MULTIPLIER relaxes limits for local/development testing; config validation
-	// forces 1 in staging/production.
 	multiplier := cfg.RateLimitMultiplier
 	if multiplier < 1 {
 		multiplier = 1
@@ -138,10 +134,9 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 	rl := func(max, window int, prefix string, key middleware.KeyFunc) gin.HandlerFunc {
 		return middleware.RateLimiterBy(redisClient, max*multiplier, window, prefix, key)
 	}
-	// In local/development environments, do not rate-limit OTP requests/verifications.
+
 	otpRL := func(max, window int, prefix string, key middleware.KeyFunc) gin.HandlerFunc {
-		// Audit SEC-14: OTP limits are only lifted on a developer machine, never on a shared
-		// development server (RATE_LIMIT_MULTIPLIER already relaxes them there).
+
 		if cfg.AppEnv == "local" {
 			return func(c *gin.Context) { c.Next() }
 		}
@@ -165,7 +160,7 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 			if errors.Is(err, redis.ErrNotFound) {
 				return false
 			}
-			// Fail-closed: bila Redis bermasalah, tolak token agar token yang sudah logout/dicabut tidak bisa lolos.
+
 			return true
 		}
 		return len(val) > 0
@@ -215,7 +210,7 @@ func NewRouter(cfg *config.Config, db *gorm.DB, redisClient *redis.Client, cbsPr
 
 		stunURLs := cfg.STUNURLs
 		if len(stunURLs) == 0 {
-			// Default public STUN keeps calls working; set STUN_URLS to the bank's own server (SEC-13).
+
 			stunURLs = []string{"stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"}
 		}
 		voiceHub := voicecall.NewHubWithConfig(db, voicecall.Config{
@@ -413,9 +408,6 @@ func checkReady(ctx context.Context, db *gorm.DB, rc *redis.Client) error {
 	return rc.Ping(ctx)
 }
 
-// sharedCallState: CS call state lives in Redis when a real Redis is configured, so calls
-// work across several backend instances. The in-memory fallback (local development) keeps
-// the state in this process.
 func sharedCallState(rc *redis.Client) *redis.Client {
 	if rc == nil || rc.IsFallback() {
 		return nil

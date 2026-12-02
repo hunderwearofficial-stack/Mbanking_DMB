@@ -5,7 +5,6 @@ import (
 	"testing"
 )
 
-// SEC-06: without configuration nothing is reported as verified.
 func TestNotConfiguredNeverClaimsVerification(t *testing.T) {
 	c := NewClient(Config{})
 	if c.IsLive() {

@@ -10,9 +10,6 @@ import (
 	"mbanking-bpr/internal/model"
 )
 
-// TestIntegration_AuditChainDetectsTampering simulates an attacker with database-owner
-// rights (the only actor able to bypass the append-only triggers) and verifies that
-// audit.VerifyChain detects both a modified and a deleted row (audit DMB-016).
 func TestIntegration_AuditChainDetectsTampering(t *testing.T) {
 	e := setupIT(t)
 	ctx := context.Background()
@@ -43,7 +40,6 @@ func TestIntegration_AuditChainDetectsTampering(t *testing.T) {
 		}
 	}
 
-	// 1. Silent modification of a row's content.
 	bypass("UPDATE audit_logs SET details = ? WHERE seq = ?", "dimanipulasi", rows[1].Seq)
 	seq, err := audit.VerifyChain(ctx, e.db)
 	if !errors.Is(err, audit.ErrAuditTampered) || seq != rows[1].Seq {
@@ -54,7 +50,6 @@ func TestIntegration_AuditChainDetectsTampering(t *testing.T) {
 		t.Fatalf("restored chain must be valid again: %v", err)
 	}
 
-	// 2. Silent deletion of a row in the middle of the chain.
 	bypass("DELETE FROM audit_logs WHERE seq = ?", rows[2].Seq)
 	seq, err = audit.VerifyChain(ctx, e.db)
 	if !errors.Is(err, audit.ErrAuditChainBroken) || seq != rows[3].Seq {

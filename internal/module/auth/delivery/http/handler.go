@@ -334,7 +334,6 @@ func (h *AuthHandler) ChangePIN(c *gin.Context) {
 	response.Success(c, "PIN Transaksi 6 Digit Anda berhasil diperbarui", gin.H{"updated": true})
 }
 
-// RevealProfile returns the unmasked identity data after a server-side PIN check (audit D-09).
 func (h *AuthHandler) RevealProfile(c *gin.Context) {
 	userID := c.GetString(middleware.CtxUserID)
 	if userID == "" {

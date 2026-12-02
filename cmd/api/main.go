@@ -70,8 +70,7 @@ func main() {
 			fatal("skema database tidak valid", err)
 		}
 	}
-	// SEC-08: no credential is hard-coded any more (also not for local); set
-	// ADMIN_BOOTSTRAP_USERNAME / ADMIN_BOOTSTRAP_PASSWORD in the local .env.
+
 	adminUser := cfg.AdminBootstrapUsername
 	adminPass := cfg.AdminBootstrapPassword
 	if adminUser == "" || adminPass == "" {

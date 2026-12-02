@@ -5,19 +5,14 @@ import (
 	"sort"
 	"strings"
 	"time"
-	_ "time/tzdata" // embed the IANA database so Asia/Jakarta resolves on minimal images
+	_ "time/tzdata"
 
 	"mbanking-bpr/internal/domain"
 	"mbanking-bpr/internal/model"
 )
 
-// MaxProviderMutations is the most rows a provider returns for one mutation query. The
-// account service asks for (limit + 1) rows to detect a truncated period (audit MA-02),
-// so this must stay above the largest client limit.
 const MaxProviderMutations = 101
 
-// BankLocation is the timezone of the CBS: its "tanggal"/"waktu" fields carry the local
-// wall-clock time of the bank (WIB) without an offset (audit MA-01).
 var BankLocation = loadBankLocation()
 
 func loadBankLocation() *time.Location {
@@ -27,7 +22,6 @@ func loadBankLocation() *time.Location {
 	return time.FixedZone("WIB", 7*60*60)
 }
 
-// ClampProviderLimit normalises the row count a provider fetches.
 func ClampProviderLimit(limit int) int {
 	if limit <= 0 {
 		return 20
@@ -38,7 +32,6 @@ func ClampProviderLimit(limit int) int {
 	return limit
 }
 
-// ParseCBSTime interprets a CBS date ("2006-01-02") and optional clock ("15:04:05") as WIB.
 func ParseCBSTime(date, clock string) (time.Time, bool) {
 	date, clock = strings.TrimSpace(date), strings.TrimSpace(clock)
 	if date == "" {
@@ -55,8 +48,6 @@ func ParseCBSTime(date, clock string) (time.Time, bool) {
 	return time.Time{}, false
 }
 
-// DefaultMutationPeriod returns the period the CBS is queried for when the client sends no
-// dates: the last 30 days up to today, in the bank's calendar.
 func DefaultMutationPeriod(start, end string) (string, string) {
 	now := time.Now().In(BankLocation)
 	if strings.TrimSpace(start) == "" {
@@ -68,10 +59,6 @@ func DefaultMutationPeriod(start, end string) (string, string) {
 	return start, end
 }
 
-// mapCBSMutations converts CBS rows into mutations ordered newest first and keeps at most
-// limit rows. The CBS order is not part of its contract: an ascending (passbook) list is
-// reversed so rows of the same day keep their relative order, then a stable sort by time
-// guarantees the most recent transactions are the ones kept (audit MA-02).
 func mapCBSMutations(items []cbsMutationItem, accountNo, refPrefix string, limit int) []domain.Mutation {
 	type row struct {
 		item cbsMutationItem
@@ -101,7 +88,7 @@ func mapCBSMutations(items []cbsMutationItem, accountNo, refPrefix string, limit
 	}
 	sort.SliceStable(rows, func(i, j int) bool {
 		if rows[i].ok != rows[j].ok {
-			return rows[i].ok // rows with an unreadable date go last
+			return rows[i].ok
 		}
 		return rows[i].at.After(rows[j].at)
 	})

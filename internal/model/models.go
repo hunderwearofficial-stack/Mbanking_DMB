@@ -20,7 +20,7 @@ const (
 	AdminRoleSuperAdmin = "SUPER_ADMIN"
 	AdminRoleCS         = "CS"
 	AdminRoleMarketing  = "MARKETING"
-	AdminRoleCompliance = "COMPLIANCE" // read-only audit & compliance monitoring
+	AdminRoleCompliance = "COMPLIANCE"
 )
 
 func IsValidAdminRole(role string) bool {
@@ -94,7 +94,7 @@ func (a *Account) BeforeCreate(tx *gorm.DB) error {
 type Mutation struct {
 	ID              string       `json:"id" gorm:"primaryKey;type:uuid;default:gen_random_uuid()"`
 	AccountNumber   string       `json:"account_number" gorm:"type:varchar(100);index;not null"`
-	TransactionType string       `json:"transaction_type" gorm:"type:varchar(10);not null"` // DEBIT, CREDIT
+	TransactionType string       `json:"transaction_type" gorm:"type:varchar(10);not null"`
 	Amount          money.Amount `json:"amount" gorm:"type:decimal(15,2);not null"`
 	BalanceAfter    money.Amount `json:"balance_after" gorm:"type:decimal(15,2);not null"`
 	Description     string       `json:"description" gorm:"type:varchar(255);not null"`
@@ -115,21 +115,17 @@ type AdminUser struct {
 	FullName     string    `json:"full_name" gorm:"type:varchar(100);not null"`
 	Email        string    `json:"email" gorm:"type:varchar(100)"`
 	PasswordHash string    `json:"-" gorm:"type:varchar(255);not null"`
-	Role         string    `json:"role" gorm:"type:varchar(30);not null"` // SUPER_ADMIN, CS, MARKETING, COMPLIANCE
+	Role         string    `json:"role" gorm:"type:varchar(30);not null"`
 	IsActive     bool      `json:"is_active" gorm:"type:boolean;default:true"`
 	CreatedAt    time.Time `json:"created_at" gorm:"autoCreateTime"`
 	UpdatedAt    time.Time `json:"updated_at" gorm:"autoUpdateTime"`
 
-	// SECURITY (audit E-01): officer MFA (TOTP) and per-account lockout. The TOTP secret is
-	// AES-GCM encrypted (pkg/crypto) and never serialised.
 	TOTPSecret          string     `json:"-" gorm:"column:totp_secret;type:text"`
 	TOTPEnabled         bool       `json:"totp_enabled" gorm:"column:totp_enabled;default:false"`
 	TOTPLastStep        int64      `json:"-" gorm:"column:totp_last_step;default:0"`
 	FailedLoginAttempts int        `json:"failed_login_attempts" gorm:"column:failed_login_attempts;default:0"`
 	LockedUntil         *time.Time `json:"locked_until,omitempty" gorm:"column:locked_until"`
 
-	// SECURITY (audit MA-03 / MA-12): a password issued by someone else must be replaced by
-	// the officer at first login; sessions issued before PasswordChangedAt are refused.
 	MustChangePassword bool       `json:"must_change_password" gorm:"column:must_change_password;default:false"`
 	PasswordChangedAt  *time.Time `json:"-" gorm:"column:password_changed_at"`
 }
@@ -194,9 +190,9 @@ type AppConfig struct {
 	ContentVersion       int       `json:"content_version" gorm:"column:content_version;default:0"`
 	EnforceDeviceBinding bool      `json:"enforce_device_binding" gorm:"type:boolean;default:true"`
 	MaxLoginAttempts     int       `json:"max_login_attempts" gorm:"type:int;default:3"`
-	OTPProvider          string    `json:"otp_provider" gorm:"type:varchar(40);default:'SANDBOX'"` // SANDBOX, JATIS, SMS_GATEWAY
+	OTPProvider          string    `json:"otp_provider" gorm:"type:varchar(40);default:'SANDBOX'"`
 	OTPGatewayURL        string    `json:"otp_gateway_url" gorm:"type:varchar(255)"`
-	OTPGatewayToken      string    `json:"-" gorm:"type:text"` // AES-GCM encrypted (audit E-08); legacy plaintext still readable
+	OTPGatewayToken      string    `json:"-" gorm:"type:text"`
 	UpdatedAt            time.Time `json:"updated_at" gorm:"autoUpdateTime"`
 }
 
@@ -272,12 +268,12 @@ type UserSession struct {
 
 type AuditLog struct {
 	ID        string    `json:"id" gorm:"primaryKey;type:uuid;default:gen_random_uuid()"`
-	ActorType string    `json:"actor_type" gorm:"type:varchar(20);index;not null"` // NASABAH, ADMIN, SYSTEM
+	ActorType string    `json:"actor_type" gorm:"type:varchar(20);index;not null"`
 	ActorID   string    `json:"actor_id" gorm:"type:varchar(60);index"`
 	ActorName string    `json:"actor_name" gorm:"type:varchar(100)"`
 	Action    string    `json:"action" gorm:"type:varchar(60);index;not null"`
 	Target    string    `json:"target" gorm:"type:varchar(100)"`
-	Status    string    `json:"status" gorm:"type:varchar(20);default:'SUCCESS'"` // SUCCESS, WARNING, DANGER
+	Status    string    `json:"status" gorm:"type:varchar(20);default:'SUCCESS'"`
 	IPAddress string    `json:"ip_address" gorm:"type:varchar(50)"`
 	UserAgent string    `json:"user_agent" gorm:"type:varchar(255)"`
 	DeviceID  string    `json:"device_id" gorm:"type:varchar(128)"`
@@ -297,10 +293,10 @@ func (a *AuditLog) BeforeCreate(tx *gorm.DB) error {
 
 type Notification struct {
 	ID        string    `json:"id" gorm:"primaryKey;type:uuid;default:gen_random_uuid()"`
-	UserID    string    `json:"user_id" gorm:"type:varchar(60);index;not null"` // User UUID or "ALL" for broadcast
+	UserID    string    `json:"user_id" gorm:"type:varchar(60);index;not null"`
 	Title     string    `json:"title" gorm:"type:varchar(150);not null"`
 	Message   string    `json:"message" gorm:"type:text;not null"`
-	Category  string    `json:"category" gorm:"type:varchar(30);default:'INFO'"` // SECURITY, TRANSACTION, PROMO
+	Category  string    `json:"category" gorm:"type:varchar(30);default:'INFO'"`
 	IsRead    bool      `json:"is_read" gorm:"type:boolean;default:false"`
 	CreatedAt time.Time `json:"created_at" gorm:"autoCreateTime;index"`
 }
@@ -318,14 +314,14 @@ type ProductApplication struct {
 	CIF             string       `json:"cif" gorm:"type:varchar(30)"`
 	FullName        string       `json:"full_name" gorm:"type:varchar(100);not null"`
 	PhoneNumber     string       `json:"phone_number" gorm:"type:varchar(30);not null"`
-	ProductType     string       `json:"product_type" gorm:"type:varchar(30);index;not null"` // DEPOSITO, PINJAMAN
+	ProductType     string       `json:"product_type" gorm:"type:varchar(30);index;not null"`
 	ProductName     string       `json:"product_name" gorm:"type:varchar(100);not null"`
 	Amount          money.Amount `json:"amount" gorm:"type:decimal(15,2);not null"`
 	TenorMonths     int          `json:"tenor_months" gorm:"type:int;not null"`
 	InterestRate    string       `json:"interest_rate" gorm:"type:varchar(50)"`
 	EstimatedReturn money.Amount `json:"estimated_return" gorm:"type:decimal(15,2)"`
 	PurposeOrSource string       `json:"purpose_or_source" gorm:"type:varchar(255)"`
-	Status          string       `json:"status" gorm:"type:varchar(30);default:'PENDING'"` // PENDING, CONTACTED, APPROVED, REJECTED
+	Status          string       `json:"status" gorm:"type:varchar(30);default:'PENDING'"`
 	AdminNotes      string       `json:"admin_notes" gorm:"type:text"`
 	CreatedAt       time.Time    `json:"created_at" gorm:"autoCreateTime;index"`
 	UpdatedAt       time.Time    `json:"updated_at" gorm:"autoUpdateTime"`
@@ -338,15 +334,13 @@ func (p *ProductApplication) BeforeCreate(tx *gorm.DB) error {
 	return nil
 }
 
-// Maker-checker request kinds and statuses (audit E-03, E-07, G).
 const (
 	ApprovalConfigSecurity  = "CONFIG_SECURITY"
 	ApprovalDeviceReset     = "DEVICE_RESET"
 	ApprovalCustomerUnblock = "CUSTOMER_UNBLOCK"
 	ApprovalBannerPublish   = "BANNER_PUBLISH"
 	ApprovalAdminManage     = "ADMIN_MANAGE"
-	// ApprovalFAQChange: chatbot FAQ answers are shown to customers, so a change by one
-	// officer takes effect only after a second officer approves it (audit SEC-11).
+
 	ApprovalFAQChange = "FAQ_CHANGE"
 
 	ApprovalPending   = "PENDING"
@@ -356,8 +350,6 @@ const (
 	ApprovalFailed    = "FAILED"
 )
 
-// ApprovalRequest is a sensitive backoffice action waiting for a second officer. The maker
-// can never be the checker. Payload is AES-GCM encrypted (it may carry the OTP gateway token).
 type ApprovalRequest struct {
 	ID              string     `json:"id" gorm:"primaryKey;type:uuid"`
 	Kind            string     `json:"kind" gorm:"type:varchar(40);not null"`
@@ -374,8 +366,6 @@ type ApprovalRequest struct {
 	DecidedAt       *time.Time `json:"decided_at,omitempty"`
 	DecisionNote    *string    `json:"decision_note,omitempty" gorm:"type:text"`
 
-	// IssuedPassword is the one-time password generated when an approval creates an officer
-	// or resets a password. It is returned once to the approving checker and never stored.
 	IssuedPassword string `json:"issued_password,omitempty" gorm:"-"`
 }
 
@@ -403,13 +393,10 @@ type HelpdeskInquiry struct {
 	CreatedAt    time.Time `json:"created_at" gorm:"autoCreateTime;index"`
 }
 
-// EkycSubmission stores temporary encrypted e-KTP and selfie liveness images
-// during Assisted e-KYC review. KtpImageEnc and SelfieImageEnc are permanently
-// wiped (set to nil) as soon as CS approves or rejects, or after ExpiresAt.
 type EkycSubmission struct {
 	ID             string                 `json:"id" gorm:"primaryKey;type:uuid"`
 	SessionID      string                 `json:"session_id" gorm:"type:varchar(64);uniqueIndex;not null"`
-	SubmissionType string                 `json:"submission_type" gorm:"type:varchar(24);default:'ACTIVATION'"` // ACTIVATION | NEW_ACCOUNT
+	SubmissionType string                 `json:"submission_type" gorm:"type:varchar(24);default:'ACTIVATION'"`
 	BookingCode    string                 `json:"booking_code" gorm:"type:varchar(32)"`
 	ProductCode    string                 `json:"product_code" gorm:"type:varchar(32)"`
 	ProductName    string                 `json:"product_name" gorm:"type:varchar(120)"`
@@ -443,9 +430,8 @@ type EkycSubmission struct {
 	HasImages      bool                   `json:"has_images" gorm:"-"`
 }
 
-// FAQChangePayload is the (encrypted) content of a FAQ_CHANGE approval request.
 type FAQChangePayload struct {
-	Action string        `json:"action"` // CREATE, UPDATE, DELETE, IMPORT
+	Action string        `json:"action"`
 	ID     string        `json:"id,omitempty"`
 	FAQ    *HelpdeskFAQ  `json:"faq,omitempty"`
 	Items  []HelpdeskFAQ `json:"items,omitempty"`

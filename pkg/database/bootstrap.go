@@ -17,14 +17,6 @@ func BootstrapAdmin(db *gorm.DB, username, password string) error {
 	return BootstrapAdminWithEmail(db, username, password, "", false)
 }
 
-// BootstrapAdminWithEmail creates the SUPER_ADMIN account when it does not exist yet.
-//
-// SECURITY (audit SEC-08): an existing account is NOT reset on every start any more. That
-// silently undid password changes, re-activated a disabled officer and let whoever holds
-// the deployment environment take over the account (and, with two bootstrap accounts,
-// act as maker and checker). A reset happens only with forceReset
-// (ADMIN_BOOTSTRAP_FORCE_RESET=true): the password must then be changed at the next login,
-// earlier sessions end, and the reset is written to the audit trail.
 func BootstrapAdminWithEmail(db *gorm.DB, username, password, email string, forceReset bool) error {
 	if db == nil || username == "" || password == "" {
 		return nil
@@ -39,8 +31,7 @@ func BootstrapAdminWithEmail(db *gorm.DB, username, password, email string, forc
 	var admin model.AdminUser
 	err = db.Where("username = ?", username).First(&admin).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		// The password comes from the deployment environment, known to whoever configured it:
-		// the officer must replace it at first login (MA-03).
+
 		admin = model.AdminUser{
 			Username: username, FullName: "Super Administrator (bootstrap)", Email: email, PasswordHash: hash,
 			Role: model.AdminRoleSuperAdmin, IsActive: true, MustChangePassword: true,

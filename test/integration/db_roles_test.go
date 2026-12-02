@@ -15,10 +15,6 @@ import (
 	"mbanking-bpr/pkg/database"
 )
 
-// TestIntegration_ApplicationRoleCannotTamperWithAuditTrail creates the separated
-// roles (as deploy/sql/create_roles.sql does), applies the privilege migration and
-// connects as the application role: it can write audit entries and use business
-// tables, but cannot modify, delete, truncate or un-protect the audit trail.
 func TestIntegration_ApplicationRoleCannotTamperWithAuditTrail(t *testing.T) {
 	e := setupIT(t)
 	ctx := context.Background()
@@ -69,7 +65,7 @@ func TestIntegration_ApplicationRoleCannotTamperWithAuditTrail(t *testing.T) {
 		"ALTER TABLE audit_logs DISABLE TRIGGER USER",
 		"DROP TRIGGER trg_audit_logs_append_only ON audit_logs",
 		"CREATE TABLE should_not_exist (id int)",
-		// Device keys and challenges are revoked/consumed by status, never deleted.
+
 		"DELETE FROM device_keys",
 		"DELETE FROM device_challenges",
 		"TRUNCATE device_keys",
@@ -88,8 +84,6 @@ func TestIntegration_ApplicationRoleCannotTamperWithAuditTrail(t *testing.T) {
 		t.Fatalf("chain must remain intact (seq %d): %v", seq, err)
 	}
 
-	// The Terms workflow and consent recording work with the application role only
-	// (grants 0009), while consent records and stored PDFs stay immutable for it.
 	u := e.seedCustomer("001000000401", "081200000401", devA, "9900000000401", 0)
 	svc := legaldoc.NewService(appDB, legaldoc.NewDBFileStore(appDB), pdfdoc.RenderPDF)
 	active, content, err := svc.Active(ctx)

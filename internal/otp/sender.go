@@ -32,17 +32,12 @@ var productionMode atomic.Bool
 
 func Configure(isProduction bool) { productionMode.Store(isProduction) }
 
-// fixedCodeAllowed: the SANDBOX_DUMMY fixed code is only for a developer machine
-// (APP_ENV=local). A shared development/testing server can be reached by others, so a
-// known code there lets anyone activate any test account (audit SEC-14).
 var fixedCodeAllowed atomic.Bool
 
 func ConfigureSandbox(allowFixedCode bool) { fixedCodeAllowed.Store(allowFixedCode) }
 
-// gatewayHostAllowed is the OTP_GATEWAY_ALLOWED_HOSTS check (audit E-03). nil = any host.
-var gatewayHostAllowed atomic.Value // func(string) bool
+var gatewayHostAllowed atomic.Value
 
-// ConfigureGateway installs the allowlist check for OTP gateway hosts.
 func ConfigureGateway(allowed func(host string) bool) { gatewayHostAllowed.Store(allowed) }
 
 func hostAllowed(host string) bool {
@@ -52,8 +47,6 @@ func hostAllowed(host string) bool {
 	return true
 }
 
-// gatewayRejected reports a JSON body that explicitly signals failure despite HTTP 2xx
-// ("success": false, or "status": "error"/"failed") — audit D-13.
 func gatewayRejected(body []byte) bool {
 	var m map[string]interface{}
 	if json.Unmarshal(body, &m) != nil {
@@ -122,7 +115,6 @@ func Send(ctx context.Context, db *gorm.DB, phoneNumber, customerName, purpose s
 		return dummyCode, nil
 	}
 
-	// SECURITY (audit E-08): the token is stored AES-GCM encrypted; legacy plaintext is still read.
 	token, decErr := crypto.DecryptString(strings.TrimSpace(cfg.OTPGatewayToken))
 	if decErr != nil {
 		logger.GetLogger().Error("Token gateway OTP tidak dapat didekripsi", map[string]interface{}{"error": decErr.Error()})
@@ -173,7 +165,7 @@ func Send(ctx context.Context, db *gorm.DB, phoneNumber, customerName, purpose s
 			req.Header.Set("Authorization", "Bearer "+token)
 			req.Header.Set("apikey", token)
 		}
-	default: // SMS_GATEWAY or Generic REST
+	default:
 		if gatewayURL == "" {
 			return "", ErrOTPGatewayNotConfigured
 		}

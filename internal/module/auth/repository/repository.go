@@ -57,9 +57,6 @@ func (r *authRepository) DB() *gorm.DB {
 	return r.db
 }
 
-// FindByIdentifier resolves a login identifier by its type (audit D-02): a digits-only
-// identifier is a phone number or a CIF and never a username; anything else is a username.
-// An identifier matching more than one customer is refused instead of picking one.
 func (r *authRepository) FindByIdentifier(ctx context.Context, identifier string) (*model.User, error) {
 	if r.db == nil || strings.TrimSpace(identifier) == "" {
 		return nil, gorm.ErrRecordNotFound
@@ -93,8 +90,6 @@ func isDigits(s string) bool {
 	return true
 }
 
-// MaxLoginAttempts is the backoffice policy (app_configs.max_login_attempts) bounded to
-// 3..10; 3 when not configured or unreadable (audit D-07).
 func (r *authRepository) MaxLoginAttempts(ctx context.Context) int {
 	const def, lo, hi = 3, 3, 10
 	if r.db == nil {
@@ -423,8 +418,8 @@ func (r *authRepository) UpsertCBSUserAndAccount(ctx context.Context, nasabah *d
 			Agama:                  agama,
 			TglLahir:               crypto.EncryptedString(nasabah.TglLahir),
 			TempatLahir:            crypto.EncryptedString(nasabah.TempatLahir),
-			PasswordHash:           "", // not activated
-			PINHash:                "", // not activated
+			PasswordHash:           "",
+			PINHash:                "",
 			IsActive:               true,
 			CreatedAt:              time.Now(),
 			UpdatedAt:              time.Now(),

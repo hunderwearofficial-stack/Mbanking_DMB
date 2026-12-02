@@ -42,7 +42,7 @@ func RenderPDF(c *legaldoc.Content, m Meta) ([]byte, error) {
 type Result struct {
 	PDF   []byte
 	Pages int
-	Text  []string // every rendered text run, in reading order (header/footer excluded)
+	Text  []string
 }
 
 var wib = time.FixedZone("WIB", 7*3600)
@@ -95,7 +95,7 @@ type line struct {
 	height       float64
 	spaceBefore  float64
 	keepWithNext bool
-	rule         bool // horizontal rule instead of text
+	rule         bool
 }
 
 type layout struct {

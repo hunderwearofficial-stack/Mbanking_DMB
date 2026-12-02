@@ -24,10 +24,6 @@ import (
 	"mbanking-bpr/pkg/security"
 )
 
-// ---------------------------------------------------------------- test device
-
-// testDeviceKey plays the Android Keystore / Secure Enclave key: only the SPKI public
-// key leaves this struct.
 type testDeviceKey struct {
 	priv *ecdsa.PrivateKey
 	spki string
@@ -58,8 +54,6 @@ const (
 
 var itCertDigest = func() []byte { s := sha256.Sum256([]byte("integration-signing-cert")); return s[:] }()
 
-// attestationCAs are test-only trust anchors written to temp files (production uses the
-// official Google / Apple roots, see docs/SECURITY_AND_OJK.md).
 type attestationCAs struct {
 	android, apple *attesttest.CA
 	androidFile    string
@@ -74,7 +68,6 @@ func newAttestationCAs(t *testing.T) *attestationCAs {
 	return a
 }
 
-// withBinding rebuilds the router with another binding / attestation configuration.
 func (e *itEnv) withBinding(mode, attestation string, cas *attestationCAs) {
 	e.t.Helper()
 	cfg := *e.cfg
@@ -118,7 +111,6 @@ func msgFor(ch map[string]interface{}, purpose, device, context string) []byte {
 	return devicebind.SigningMessage(purpose, ch["challenge_id"].(string), ch["nonce"].(string), device, context)
 }
 
-// prover produces the device proof for a challenge (ES256 signature or App Attest assertion).
 type prover func(ch map[string]interface{}, purpose, device, context string) string
 
 func esProver(k *testDeviceKey) prover {
@@ -134,7 +126,6 @@ func appleProver(k *attesttest.AppleKey, counter *uint32) prover {
 	}
 }
 
-// loginWith performs the app login: LOGIN challenge → proof → login.
 func (e *itEnv) loginWith(phone, device string, p prover) apiResp {
 	e.t.Helper()
 	acc := e.acceptTerms(device)
@@ -146,7 +137,6 @@ func (e *itEnv) loginWith(phone, device string, p prover) apiResp {
 	return e.call("POST", "/api/v1/auth/login", body, map[string]string{"X-Device-ID": device})
 }
 
-// otpRebind runs Lupa Password with an OTP on device (opens the enrollment window).
 func (e *itEnv) otpRebind(u *model.User, phone, device, code string) string {
 	e.t.Helper()
 	sid, err := e.deps.OTPStore.Create(context.Background(), otp.Session{Purpose: otp.PurposeForgotPassword, UserID: u.ID,
@@ -201,8 +191,6 @@ func tokens(r apiResp) (string, string) {
 	return r.data()["access_token"].(string), r.data()["refresh_token"].(string)
 }
 
-// ---------------------------------------------------------------- Android
-
 func TestIntegration_DeviceBindingAndroid(t *testing.T) {
 	e := setupIT(t)
 	cas := newAttestationCAs(t)
@@ -216,7 +204,7 @@ func TestIntegration_DeviceBindingAndroid(t *testing.T) {
 	cust := e.seedCustomer("001000000301", "081200000301", legacyID, accA, 5_000_000)
 	other := e.seedCustomer("001000000302", "081200000302", "and-0000000000000302", accB, 1_000_000)
 	e.seedAdmin("cs_device", model.AdminRoleCS)
-	e.seedAdmin("sa_device", model.AdminRoleSuperAdmin) // checker for maker-checker device resets
+	e.seedAdmin("sa_device", model.AdminRoleSuperAdmin)
 	key := newDeviceKey(t)
 
 	t.Run("old app keeps its identifier binding; new app with a new identifier needs OTP (no hint, no migration)", func(t *testing.T) {
@@ -248,14 +236,13 @@ func TestIntegration_DeviceBindingAndroid(t *testing.T) {
 		oldTok, _ := tokens(r)
 		h := auth(oldTok, andID)
 
-		// Attestation enforce: forged / weak attestations are refused.
 		for name, m := range map[string]func(*attesttest.AndroidOptions){
 			"software key":      func(o *attesttest.AndroidOptions) { o.SecurityLevel = 0 },
 			"wrong challenge":   func(o *attesttest.AndroidOptions) { o.Challenge = []byte("stale") },
 			"other application": func(o *attesttest.AndroidOptions) { o.PackageName = "com.attacker" },
 			"unlocked device":   func(o *attesttest.AndroidOptions) { o.DeviceLocked = false },
 		} {
-			e.freshRateLimits() // enrollment is rate limited (5 per 5 minutes) by design
+			e.freshRateLimits()
 			expectCode(t, e.enrollAndroid(h, andID, newDeviceKey(t), cas, m), http.StatusForbidden, devicebind.CodeAttestationRequired, name)
 		}
 		e.freshRateLimits()
@@ -332,7 +319,7 @@ func TestIntegration_DeviceBindingAndroid(t *testing.T) {
 		r = e.call("POST", "/api/v1/auth/refresh", map[string]string{"refresh_token": refresh, "device_challenge_id": ch["challenge_id"].(string),
 			"device_signature": key.sign(msgFor(ch, "REFRESH", andID, ""))}, map[string]string{"X-Device-ID": andID})
 		expectCode(t, r, http.StatusForbidden, "10", "LOGIN challenge used for REFRESH")
-		// The challenge of customer A cannot be used by customer B.
+
 		chA := e.publicChallenge("LOGIN", "081200000301", "", andID)
 		if chA["challenge_id"] == "" {
 			t.Fatal("challenge")
@@ -362,7 +349,7 @@ func TestIntegration_DeviceBindingAndroid(t *testing.T) {
 			t.Fatalf("signed refresh: %d %v", r.Status, r.Body)
 		}
 		tok, refresh = tokens(r)
-		// A token whose key is no longer active is refused even if the session lives.
+
 		var k devicebind.Key
 		e.db.Where("user_id = ? AND status = 'ACTIVE'", cust.ID).First(&k)
 		e.db.Exec("UPDATE device_keys SET status = 'REVOKED', revoked_at = now(), revoked_reason = 'IT' WHERE id = ?", k.ID)
@@ -390,7 +377,7 @@ func TestIntegration_DeviceBindingAndroid(t *testing.T) {
 		if r.Status != 200 {
 			t.Fatalf("signed change PIN: %d %v", r.Status, r.Body)
 		}
-		// Proof made for CHANGE_PIN cannot authorize CHANGE_PASSWORD.
+
 		ch = e.sessionChallenge(h, "CHANGE_PIN", "")
 		r = e.call("POST", "/api/v1/auth/change-password", map[string]string{"old_password": itPassword, "new_password": "Rahasia-Baru-2026",
 			"device_challenge_id": ch["challenge_id"].(string), "device_signature": key.sign(msgFor(ch, "CHANGE_PIN", andID, devicebind.OperationContext("CHANGE_PIN")))}, h)
@@ -426,7 +413,7 @@ func TestIntegration_DeviceBindingAndroid(t *testing.T) {
 
 	t.Run("device replacement / signing key change: new identifier needs OTP, old key revoked, OTP not replayable", func(t *testing.T) {
 		e.freshRateLimits()
-		newPhoneID := "and-1111222233334444" // other phone, or same phone after an app signing key change
+		newPhoneID := "and-1111222233334444"
 		expectCode(t, e.loginWith("081200000301", newPhoneID, nil), http.StatusForbidden, "08", "new device")
 		sid := e.otpRebind(cust, "081200000301", newPhoneID, "551188")
 		if r := e.call("POST", "/api/v1/auth/forgot-password/reset", map[string]string{"session_id": sid, "new_password": itPassword, "device_id": newPhoneID},
@@ -464,7 +451,7 @@ func TestIntegration_DeviceBindingAndroid(t *testing.T) {
 		r := e.loginWith("081200000302", dev, nil)
 		ot, _ := tokens(r)
 		h := auth(ot, dev)
-		reused := &testDeviceKey{priv: key.priv, spki: key.spki, fp: key.fp} // key already enrolled by customer A
+		reused := &testDeviceKey{priv: key.priv, spki: key.spki, fp: key.fp}
 		expectCode(t, e.enrollAndroid(h, dev, reused, cas, nil), http.StatusUnprocessableEntity, "03", "public key reuse")
 
 		var wg sync.WaitGroup
@@ -517,7 +504,7 @@ func TestIntegration_DeviceBindingAndroid(t *testing.T) {
 		if e.call("GET", "/api/v1/account/balance", nil, auth(at, "and-1111222233334444")).Status != 200 {
 			t.Fatal("enrolled customer in enforced mode")
 		}
-		// Customer without key (old app binding) is limited to /device/* in enforced mode.
+
 		e.db.Exec("UPDATE device_keys SET status = 'REVOKED', revoked_at = now(), revoked_reason = 'IT' WHERE user_id = ? AND status = 'ACTIVE'", other.ID)
 		r = e.loginWith("081200000302", "and-0000000000000302", nil)
 		ot, _ := tokens(r)
@@ -541,7 +528,7 @@ func TestIntegration_DeviceBindingAndroid(t *testing.T) {
 				t.Fatalf("%s: message differs (oracle)", name)
 			}
 		}
-		// D-01: a stranger knowing the phone number must not be able to lock the customer out.
+
 		var u model.User
 		e.db.First(&u, "id = ?", other.ID)
 		if u.FailedLoginAttempts != 0 {
@@ -563,13 +550,11 @@ func TestIntegration_DeviceBindingAndroid(t *testing.T) {
 	})
 }
 
-// ---------------------------------------------------------------- iOS
-
 func TestIntegration_DeviceBindingIOS(t *testing.T) {
 	e := setupIT(t)
 	cas := newAttestationCAs(t)
 	const iosID = "ios-1b4e28ba-2fa1-41d2-883f-0016d3cca427"
-	cust := e.seedCustomer("001000000501", "081200000501", "ANDROID-SM-9F3A21BC", "0010100000501", 1_000_000) // old iOS app id
+	cust := e.seedCustomer("001000000501", "081200000501", "ANDROID-SM-9F3A21BC", "0010100000501", 1_000_000)
 	e.withBinding(devicebind.ModeDual, devicebind.AttestEnforce, cas)
 
 	enrollApple := func(h map[string]string, k *attesttest.AppleKey, appID string) apiResp {
@@ -603,7 +588,7 @@ func TestIntegration_DeviceBindingIOS(t *testing.T) {
 		if r.Status != 200 {
 			t.Fatalf("assertion login: %d %v", r.Status, r.Body)
 		}
-		counter-- // reuse the same counter value on a fresh challenge
+		counter--
 		expectCode(t, e.loginWith("081200000501", iosID, appleProver(ak, &counter)), http.StatusForbidden, "10", "counter replay")
 		counter += 5
 		if r := e.loginWith("081200000501", iosID, appleProver(ak, &counter)); r.Status != 200 {

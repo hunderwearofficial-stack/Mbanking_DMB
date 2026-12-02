@@ -135,8 +135,7 @@ func (s *Store) Verify(ctx context.Context, id, purpose, deviceID, code string) 
 		if remaining <= 0 {
 			return nil, ErrSessionNotFound
 		}
-		// SECURITY (audit D-06): the wrong-guess counter is an atomic INCR on its own key, so
-		// parallel guesses cannot each read the same count and exceed the attempt limit.
+
 		n, err := s.kv.IncrWithTTL(ctx, attemptsPrefix+id, remaining)
 		if err != nil {
 			return nil, err
@@ -148,7 +147,7 @@ func (s *Store) Verify(ctx context.Context, id, purpose, deviceID, code string) 
 		return nil, ErrInvalidCode
 	}
 	if n, err := s.kv.Get(ctx, attemptsPrefix+id); err == nil && attemptsExhausted(n) {
-		// A correct code racing with the last wrong guesses is still refused.
+
 		_ = s.kv.Del(ctx, keyPrefix+id, attemptsPrefix+id)
 		return nil, ErrTooManyAttempts
 	}
@@ -160,7 +159,6 @@ func (s *Store) Verify(ctx context.Context, id, purpose, deviceID, code string) 
 	return sess, nil
 }
 
-// PeekVerified validates that a verified session exists without consuming it yet.
 func (s *Store) PeekVerified(ctx context.Context, id, purpose, deviceID string) (*Session, error) {
 	sess, err := s.load(ctx, id)
 	if err != nil {
@@ -178,8 +176,6 @@ func (s *Store) PeekVerified(ctx context.Context, id, purpose, deviceID string) 
 	return sess, nil
 }
 
-// Consume atomically takes a verified session (GETDEL): a session can be used once even
-// under concurrent requests (audit D-06).
 func (s *Store) Consume(ctx context.Context, id, purpose, deviceID string) (*Session, error) {
 	sess, err := s.load(ctx, id)
 	if err != nil {
@@ -209,13 +205,11 @@ func (s *Store) Consume(ctx context.Context, id, purpose, deviceID string) (*Ses
 	return &consumed, nil
 }
 
-// OTP policy (OTP_TTL_MINUTES / OTP_MAX_ATTEMPTS). Defaults are the previous constants.
 var (
 	policyTTL      atomic.Int64
 	policyAttempts atomic.Int64
 )
 
-// SetPolicy configures the OTP lifetime and wrong-guess limit (called once at startup).
 func SetPolicy(ttl time.Duration, maxAttempts int) {
 	if ttl > 0 {
 		policyTTL.Store(int64(ttl))
@@ -225,7 +219,6 @@ func SetPolicy(ttl time.Duration, maxAttempts int) {
 	}
 }
 
-// SessionTTL is the validity of a freshly sent OTP.
 func SessionTTL() time.Duration {
 	if v := policyTTL.Load(); v > 0 {
 		return time.Duration(v)
@@ -233,7 +226,6 @@ func SessionTTL() time.Duration {
 	return DefaultTTL
 }
 
-// MaxAttemptsPolicy is the number of wrong codes after which the session is destroyed.
 func MaxAttemptsPolicy() int {
 	if v := policyAttempts.Load(); v > 0 {
 		return int(v)

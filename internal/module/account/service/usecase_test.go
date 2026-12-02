@@ -15,8 +15,8 @@ import (
 type fakeCBS struct {
 	cbsprovider.CBSProvider
 	accounts  map[string][]string
-	available int // rows the CBS holds for the period
-	asked     int // limit the service requested
+	available int
+	asked     int
 }
 
 func (f *fakeCBS) GetSavingsAccountsByCIF(_ context.Context, cif string) ([]domain.CBSSavingsAccountItem, error) {

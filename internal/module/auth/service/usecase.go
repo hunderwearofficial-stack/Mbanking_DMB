@@ -42,9 +42,7 @@ var (
 	ErrOTPNotVerified        = otp.ErrNotVerified
 	ErrPasswordTooShort      = security.ErrWeakPassword
 	ErrPINInvalidLength      = errors.New("PIN transaksi harus tepat 6 digit angka")
-	// SR-7: one generic answer for every login outcome from an unbound device (and for
-	// unknown accounts): it neither confirms the account nor the password, and it does not
-	// wrongly claim a "new device" to a customer who mistyped the number.
+
 	ErrNewDeviceVerification = errors.New("login tidak dapat diproses. Periksa kembali nomor handphone dan password Anda. Bila Anda memakai perangkat baru atau baru memasang ulang aplikasi, verifikasi perangkat melalui menu Lupa Password (kode OTP dikirim ke nomor handphone terdaftar)")
 	ErrDefaultCredential     = errors.New("password Anda adalah password bawaan yang tidak aman dan telah dinonaktifkan. Silakan atur ulang melalui menu Lupa Password")
 	ErrSessionBusy           = session.ErrConcurrentRefresh
@@ -78,7 +76,7 @@ type AuthService interface {
 	ChangePassword(ctx context.Context, userID string, req domain.ChangePasswordRequest, client ClientInfo) error
 	ChangePIN(ctx context.Context, userID string, req domain.ChangePINRequest, client ClientInfo) error
 	RevealProfile(ctx context.Context, userID, pin string, client ClientInfo) (*domain.CBSNasabahData, error)
-	// VerifyPIN checks the PIN on the server with the shared lockout (SEC-03 / SEC-12).
+
 	VerifyPIN(ctx context.Context, userID, pin, deviceID, failAction, failDetail string) (*model.User, error)
 
 	DeviceChallenge(ctx context.Context, req domain.DeviceChallengeRequest, client ClientInfo) (*domain.DeviceChallengeResponse, error)
@@ -102,7 +100,7 @@ type authService struct {
 	otpStore  *otp.Store
 	sessions  *session.Manager
 	binder    *devicebind.Service
-	dummyHash string // equalizes timing for unknown identifiers
+	dummyHash string
 }
 
 func NewAuthService(cfg *config.Config, repo repository.AuthRepository, cbsProv cbsprovider.CBSProvider, otpStore *otp.Store, sessions *session.Manager, consent ConsentGate, binder *devicebind.Service) AuthService {
@@ -215,7 +213,7 @@ func (s *authService) activeKeyID(ctx context.Context, userID string) (string, e
 		return "", err
 	}
 	if errors.Is(err, middleware.ErrDeviceKeyNotAccepted) {
-		return "", devicebind.ErrAttestationRequired // SR-2: no session for a non-attested key under enforce
+		return "", devicebind.ErrAttestationRequired
 	}
 	return id, err
 }
@@ -286,10 +284,7 @@ func (s *authService) Login(ctx context.Context, req domain.LoginRequest, client
 			return nil, ErrInvalidCredentials
 		}
 		if unbound {
-			// SECURITY (audit D-01): a wrong password from a device that is not bound to the
-			// account never counts toward the automatic block, otherwise anyone who knows a
-			// phone number could lock the customer out. The device can only proceed through
-			// OTP anyway; the attempt is audited.
+
 			audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "LOGIN_FAILED_UNBOUND_DEVICE", user.CIF, "WARNING", deviceID, "Password login salah dari perangkat yang belum terikat (tidak menambah hitungan blokir)")
 			return nil, ErrNewDeviceVerification
 		}
@@ -467,9 +462,6 @@ func (s *authService) VerifyActivation(ctx context.Context, req domain.ActivateV
 		return nil, errors.New("nomor handphone tidak valid")
 	}
 
-	// SEC-04: every refusal gets the same answer so the form cannot be used to test which
-	// account numbers exist or which phone belongs to which account. The exact reason is
-	// recorded in the audit trail for the customer service desk.
 	const errActivationNotVerified = "data rekening dan nomor handphone tidak dapat diverifikasi. Pastikan nomor rekening tabungan dan nomor handphone yang tercatat di bank sudah benar, atau hubungi kantor cabang Bank DMB"
 	const (
 		errAccountNotFound = errActivationNotVerified
@@ -497,7 +489,7 @@ func (s *authService) VerifyActivation(ctx context.Context, req domain.ActivateV
 			audit.Record(ctx, s.repo.DB(), "NASABAH", regCheck.CIF, "", "ACTIVATION_PHONE_MISMATCH", maskPhoneNumber(normInputPhone), "WARNING", deviceID, "Nomor HP input tidak cocok dengan nomor HP rekening")
 			return nil, errors.New(errPhoneMismatch)
 		}
-		// L-03: do NOT upsert nasabah/rekening into DB before OTP verification.
+
 		targetCIF = strings.TrimSpace(regCheck.CIF)
 		targetAccountNo = identifier
 		if existing, fErr := s.repo.FindByCIF(ctx, targetCIF); fErr == nil && existing != nil {
@@ -567,8 +559,7 @@ func (s *authService) VerifyActivation(ctx context.Context, req domain.ActivateV
 		auditTarget = targetCIF
 	}
 	audit.Record(ctx, s.repo.DB(), "NASABAH", auditTarget, otpRecipientName, "ACTIVATION_OTP_SENT", maskPhoneNumber(normInputPhone), "SUCCESS", deviceID, "Kode OTP aktivasi dikirim")
-	// SECURITY (audit E-04): customer data is only returned after the OTP is verified
-	// (VerifyActivationOTP); knowing a CIF/account and a phone number reveals nothing.
+
 	return &domain.ActivateVerifyResponse{
 		SessionID:   sessionID,
 		MaskedPhone: maskPhoneNumber(normInputPhone),
@@ -632,14 +623,12 @@ func stripBase64DataURI(raw string) (string, []byte, error) {
 func maskNIKValue(nik string) string {
 	clean := strings.TrimSpace(nik)
 	if len(clean) < 8 {
-		// BUG-03: never panic (strings.Repeat with a negative count) and never echo a short
-		// value back unmasked.
+
 		return strings.Repeat("•", len(clean))
 	}
 	return clean[:4] + strings.Repeat("•", len(clean)-8) + clean[len(clean)-4:]
 }
 
-// validNIK: an e-KTP NIK is exactly 16 digits.
 func validNIK(nik string) bool {
 	if len(nik) != 16 {
 		return false
@@ -750,9 +739,7 @@ func (s *authService) RequestOnboardingOTP(ctx context.Context, req domain.Onboa
 		return nil, errors.New("nomor handphone tidak valid")
 	}
 	if existing, err := s.repo.FindByIdentifier(ctx, normPhone); err == nil && existing != nil && existing.PasswordHash != "" {
-		// SEC-04: same answer as for a new number (no OTP is sent), so this form cannot be used
-		// to find out which phone numbers are customers. The app text tells registered
-		// customers to use "Masuk".
+
 		decoy, genErr := otp.Generate()
 		if genErr != nil {
 			return nil, ErrServiceUnavailable
@@ -898,9 +885,7 @@ func (s *authService) CompleteActivation(ctx context.Context, req domain.Activat
 	alreadyHasCreds := existingUser != nil &&
 		strings.TrimSpace(existingUser.PasswordHash) != "" &&
 		strings.TrimSpace(existingUser.PINHash) != ""
-	// SEC-01: re-activation is decided by the server from the account state, never by the
-	// client flag. An account that already has a password and PIN can only bind a new device
-	// with its current password; replacing credentials goes through "Lupa Kata Sandi".
+
 	isReactivation := alreadyHasCreds
 	if req.IsReactivation && !alreadyHasCreds {
 		return nil, errors.New("akun belum memiliki kata sandi dan PIN, silakan lengkapi aktivasi awal")
@@ -973,7 +958,6 @@ func (s *authService) CompleteActivation(ctx context.Context, req domain.Activat
 		return nil, err
 	}
 
-	// L-03: synchronize CBS customer & account after OTP verification, not before.
 	userID := sess.UserID
 	primary := sess.AccountNo
 	if userID == "" && s.cfg.UseLiveCBS() {
@@ -1012,12 +996,10 @@ func (s *authService) CompleteActivation(ctx context.Context, req domain.Activat
 		}
 	}
 
-	// D-1: call idempotent CBS RegistrationComplete BEFORE opening the DB transaction so
-	// database connections and row locks are not held during the external HTTP call.
 	cbsCompleted := false
 	if s.cfg.UseLiveCBS() && s.cbsProv != nil && primary != "" {
 		if _, regErr := s.cbsProv.RegistrationComplete(ctx, primary); regErr != nil {
-			// Allow seamless re-activation if CBS already marks this account as registered.
+
 			if rc, rcErr := s.cbsProv.RegistrationCheck(ctx, primary); rcErr == nil && rc != nil && rc.Terdaftar {
 				cbsCompleted = true
 			} else {
@@ -1055,10 +1037,7 @@ func (s *authService) CompleteActivation(ctx context.Context, req domain.Activat
 		})
 		if txErr != nil {
 			if cbsCompleted {
-				// FL-06: no manual reconciliation is needed. The local account stays inactive and the
-				// customer simply repeats the activation: VerifyActivation does not refuse an account
-				// the CBS already lists as registered, and the RegistrationComplete step above treats
-				// "already registered" as done. The event is kept for monitoring repeated failures.
+
 				logger.GetLogger().Error("ACTIVATION_LOCAL_SAVE_FAILED: CBS sudah tercatat, penyimpanan lokal gagal; nasabah dapat mengulang aktivasi",
 					map[string]interface{}{"error": txErr.Error(), "account": maskPhoneNumber(primary), "cif": maskPhoneNumber(sess.CIF)})
 				audit.Record(ctx, db, "SYSTEM", userID, "ACTIVATION", "ACTIVATION_LOCAL_SAVE_FAILED", maskPhoneNumber(sess.CIF), "WARNING", deviceID,
@@ -1289,8 +1268,6 @@ func (s *authService) ChangePIN(ctx context.Context, userID string, req domain.C
 	return nil
 }
 
-// generateSuggestedUsername proposes "<3 first letters of name><3 random unused digits>".
-// SECURITY (audit E-04): it is never derived from birth date or CIF, so it reveals no personal data.
 func (s *authService) generateSuggestedUsername(ctx context.Context, fullName string) string {
 	nameLower := strings.ToLower(fullName)
 	titles := []string{"dr.", "dra.", "drs.", "ir.", "h.", "hj.", "s.e.", "s.kom.", "s.h.", "s.t.", "m.m.", "m.si.", "prof."}
@@ -1326,7 +1303,7 @@ func (s *authService) generateSuggestedUsername(ctx context.Context, fullName st
 			return candidate
 		}
 	}
-	// If random picks collided, scan from a random starting point for any unused 3-digit suffix.
+
 	start := 0
 	if n, err := rand.Int(rand.Reader, big.NewInt(1000)); err == nil {
 		start = int(n.Int64())
@@ -1351,8 +1328,7 @@ func validateUsername(u string) error {
 			hasLetter = true
 		}
 	}
-	// SECURITY (audit D-02): a username without letters could equal another customer's
-	// phone number or CIF and make the login identifier ambiguous.
+
 	if !hasLetter {
 		return errors.New("username wajib mengandung minimal satu huruf (tidak boleh hanya angka)")
 	}
@@ -1369,14 +1345,8 @@ func validateUsername(u string) error {
 	return nil
 }
 
-// ErrPINRequired: the profile reveal needs the 6-digit transaction PIN.
 var ErrPINRequired = errors.New("PIN transaksi 6 digit wajib diisi")
 
-// RevealProfile returns the unmasked customer identity after a server-side PIN check
-// (audit D-09). A wrong PIN counts toward the automatic block like Ganti PIN; the reveal
-// itself is audited.
-// VerifyPIN checks the customer's PIN on the server with the shared lockout policy
-// (SEC-03 / SEC-12). failAction names the audit event of a wrong PIN.
 func (s *authService) VerifyPIN(ctx context.Context, userID, pin, deviceID, failAction, failDetail string) (*model.User, error) {
 	pin = strings.TrimSpace(pin)
 	if len(pin) != 6 {
@@ -1421,14 +1391,11 @@ func (s *authService) RevealProfile(ctx context.Context, userID, pin string, cli
 		return nil, ErrServiceUnavailable
 	}
 	out := *data
-	out.NamaIbuKandung = "" // verification secret: never sent to clients (audit DMB-022)
+	out.NamaIbuKandung = ""
 	audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "PROFILE_REVEALED", user.CIF, "SUCCESS", client.DeviceID, "Data identitas dibuka dengan verifikasi PIN")
 	return &out, nil
 }
 
-// newBookingCode returns DMB-YYYYMMDD-XXXXXX (6 random characters without look-alikes,
-// about 8.9e8 codes per day) that is not used yet (audit BUG-08: 4 random digits per day
-// collided and the index on booking_code is not unique).
 func (s *authService) newBookingCode(ctx context.Context) (string, error) {
 	const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 	for attempt := 0; attempt < 5; attempt++ {

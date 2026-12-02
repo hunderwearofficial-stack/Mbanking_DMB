@@ -13,18 +13,15 @@ import (
 	"time"
 )
 
-// TOTP (RFC 6238: HMAC-SHA1, 30-second steps, 6 digits) for officer MFA (audit E-01).
-// The parameters are those every authenticator app supports.
 const (
 	totpStep   = 30
 	totpDigits = 6
-	// totpSkew accepts the previous and next step (clock drift of the officer's phone).
+
 	totpSkew = 1
 )
 
 var totpEncoding = base32.StdEncoding.WithPadding(base32.NoPadding)
 
-// NewTOTPSecret returns a random 160-bit secret, base32 encoded (no padding).
 func NewTOTPSecret() (string, error) {
 	b := make([]byte, 20)
 	if _, err := rand.Read(b); err != nil {
@@ -33,7 +30,6 @@ func NewTOTPSecret() (string, error) {
 	return totpEncoding.EncodeToString(b), nil
 }
 
-// TOTPProvisioningURI is the otpauth:// URI an authenticator app imports (manually or as QR).
 func TOTPProvisioningURI(issuer, account, secret string) string {
 	label := url.PathEscape(issuer + ":" + account)
 	q := url.Values{}
@@ -56,9 +52,6 @@ func totpCode(key []byte, counter int64) string {
 	return fmt.Sprintf("%0*d", totpDigits, v%1_000_000)
 }
 
-// VerifyTOTP checks a code against the secret at time now. A step at or before lastStep is
-// refused (a code is single use: an observed code cannot be replayed). It returns the
-// matched step, to be stored as the new lastStep.
 func VerifyTOTP(secret, code string, now time.Time, lastStep int64) (int64, bool) {
 	code = strings.TrimSpace(code)
 	if len(code) != totpDigits {

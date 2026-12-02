@@ -3,13 +3,13 @@ package mobilecontent
 type FieldType string
 
 const (
-	TypeText      FieldType = "text"      // single line
-	TypeMultiline FieldType = "multiline" // \n allowed
-	TypeImage     FieldType = "image"     // "" = image bundled in the app; https:// or /admin/uploads/…
-	TypePhone     FieldType = "phone"     // digits, + - ( ) and spaces
+	TypeText      FieldType = "text"
+	TypeMultiline FieldType = "multiline"
+	TypeImage     FieldType = "image"
+	TypePhone     FieldType = "phone"
 	TypeEmail     FieldType = "email"
-	TypeBool      FieldType = "bool" // "true" / "false"
-	TypeEnum      FieldType = "enum" // one of Options
+	TypeBool      FieldType = "bool"
+	TypeEnum      FieldType = "enum"
 )
 
 type Field struct {
@@ -18,7 +18,7 @@ type Field struct {
 	Group    string    `json:"group"`
 	Label    string    `json:"label"`
 	Help     string    `json:"help,omitempty"`
-	Used     string    `json:"used"` // Flutter widget that renders it
+	Used     string    `json:"used"`
 	Type     FieldType `json:"type"`
 	Max      int       `json:"max"`
 	Required bool      `json:"required"`
@@ -34,9 +34,9 @@ type Option struct {
 type Page struct {
 	ID          string   `json:"id"`
 	Name        string   `json:"name"`
-	Screen      string   `json:"screen"` // Flutter source file
+	Screen      string   `json:"screen"`
 	Description string   `json:"description"`
-	Static      []string `json:"static"` // elements of this screen that stay in code, with the reason
+	Static      []string `json:"static"`
 }
 
 var bannerActions = []Option{

@@ -126,7 +126,6 @@ func (c *Client) Get(ctx context.Context, key string) ([]byte, error) {
 	return append([]byte(nil), it.value...), nil
 }
 
-// GetDel atomically reads and deletes a key (single use values such as verified OTP sessions).
 func (c *Client) GetDel(ctx context.Context, key string) ([]byte, error) {
 	if !c.isFallback && c.rdb != nil {
 		v, err := c.rdb.GetDel(ctx, key).Bytes()

@@ -5,7 +5,6 @@ import (
 	"testing"
 )
 
-// BUG-03: masking never panics and never echoes a short value back.
 func TestMaskNIKValue(t *testing.T) {
 	for _, in := range []string{"", "1", "1234567", "12345678", "3201234567890001"} {
 		got := maskNIKValue(in)

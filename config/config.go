@@ -11,7 +11,6 @@ import (
 	"github.com/joho/godotenv"
 )
 
-// Nama environment.
 const (
 	EnvLocal       = "local"
 	EnvDevelopment = "development"
@@ -26,8 +25,8 @@ var knownEnvs = map[string]bool{EnvLocal: true, EnvDevelopment: true, EnvStaging
 
 type Config struct {
 	AppEnv     string
-	EnvFile    string // file yang dimuat ("" = tidak ada) — hanya untuk diagnosis
-	AppHost    string // alamat listen; kosong = semua interface (container / HP di LAN)
+	EnvFile    string
+	AppHost    string
 	AppPort    string
 	AppName    string
 	AppVersion string
@@ -59,53 +58,46 @@ type Config struct {
 	AdminBootstrapCheckerUsername string
 	AdminBootstrapCheckerPassword string
 	AdminBootstrapCheckerEmail    string
-	// AdminBootstrapForceReset (ADMIN_BOOTSTRAP_FORCE_RESET): one-off emergency reset of an
-	// existing bootstrap account; off by default (audit SEC-08).
+
 	AdminBootstrapForceReset bool
 
-	DBEncryptionKey         string   // kunci AES-256 aktif (64 hex atau base64 32 byte)
-	DBEncryptionKeyPrevious string   // opsional: kunci lama, hanya dekripsi (rotasi)
-	EnableMockCBS           bool     // ledger PostgreSQL lokal pengganti CBS (local/development/test saja)
-	StandaloneCore          bool     // DITOLAK di semua environment — docs/SYSTEM_ARCHITECTURE.md
-	TrustedProxies          []string // IP/CIDR reverse proxy yang boleh mengisi X-Forwarded-For
-	CORSAllowedOrigins      []string // kosong = tanpa akses cross-origin
+	DBEncryptionKey         string
+	DBEncryptionKeyPrevious string
+	EnableMockCBS           bool
+	StandaloneCore          bool
+	TrustedProxies          []string
+	CORSAllowedOrigins      []string
 
-	DeviceBindingMode                string   // off | dual | enforced (DEVICE_BINDING_MODE)
-	DeviceAttestationMode            string   // off | observe | enforce (DEVICE_ATTESTATION_MODE)
-	AndroidAttestationRootsFile      string   // PEM root attestation Google
-	AndroidAttestationRevocationFile string   // JSON daftar status attestation Google (opsional)
-	AndroidPackageName               string   // applicationId resmi
-	AndroidSigningCertSHA256         []string // SHA-256 sertifikat signing resmi (hex)
-	AndroidRequireVerifiedBoot       bool     // tolak bootloader terbuka / boot tidak terverifikasi
-	AppleAppAttestRootFile           string   // PEM Apple App Attestation Root CA
-	AppleAppID                       string   // TeamID.bundleID resmi
-	AppleAppAttestEnvironment        string   // production | development
+	DeviceBindingMode                string
+	DeviceAttestationMode            string
+	AndroidAttestationRootsFile      string
+	AndroidAttestationRevocationFile string
+	AndroidPackageName               string
+	AndroidSigningCertSHA256         []string
+	AndroidRequireVerifiedBoot       bool
+	AppleAppAttestRootFile           string
+	AppleAppID                       string
+	AppleAppAttestEnvironment        string
 
-	// SR-4: menonaktifkan proteksi (DEVICE_BINDING_MODE=off atau DEVICE_ATTESTATION_MODE=off)
-	// di staging/production wajib beralasan dan berbatas waktu (maks. 72 jam).
 	DeviceBindingOffReason string
 	DeviceBindingOffUntil  time.Time
 
-	deviceExplicit map[string]bool // variabel device binding yang diisi eksplisit
+	deviceExplicit map[string]bool
 
 	CBSBaseURL       string
 	CBSClientID      string
 	CBSClientSecret  string
 	CBSTimeoutSec    int
 	CBSWebhookSecret string
-	// CBSWebhookAllowedIPs (CBS_WEBHOOK_ALLOWED_IPS): source IPs/CIDRs of the CBS allowed to
-	// call the notification webhook. Empty = any source holding the key (SEC-09).
+
 	CBSWebhookAllowedIPs []string
 
-	// e-KYC verification provider (Tilaka/Dukcapil). Read here so it is validated with the
-	// rest of the configuration instead of ad-hoc os.Getenv (SEC-06).
 	TilakaEnabled      bool
 	TilakaBaseURL      string
 	TilakaClientID     string
 	TilakaClientSecret string
 	TilakaChannelID    string
 
-	// CS voice calls (SEC-10 / SEC-13 / BUG-06).
 	VoiceRecordingsDir string
 	STUNURLs           []string
 	TURNURL            string
@@ -113,24 +105,20 @@ type Config struct {
 	TURNPass           string
 	TURNSharedSecret   string
 
-	// OTP policy and the allowlist of OTP gateway hosts (an officer cannot redirect OTPs
-	// to an arbitrary server from the backoffice; audit E-03).
 	OTPTTLMinutes          int
 	OTPMaxAttempts         int
 	OTPGatewayAllowedHosts []string
 
-	// Backoffice login hardening (audit E-01): TOTP MFA and per-account lockout.
 	AdminMFARequired    bool
 	AdminMaxFailedLogin int
 	AdminLockoutMinutes int
 
-	// RateLimitMultiplier relaxes every rate limit for local/development testing only.
 	RateLimitMultiplier int
-	// MaxJSONBodyBytes bounds non-multipart request bodies.
+
 	MaxJSONBodyBytes int64
 
 	loadErrs []string
-	envErrs  []string // kesalahan pemilihan environment / file .env (dilaporkan sendiri)
+	envErrs  []string
 }
 
 var validSSLModes = map[string]bool{"disable": true, "require": true, "verify-ca": true, "verify-full": true}
@@ -348,7 +336,7 @@ func LoadConfig() *Config {
 		AdminLockoutMinutes:    r.int("ADMIN_LOCKOUT_MINUTES", 15, 5, 1440),
 		MaxJSONBodyBytes:       int64(r.int("MAX_JSON_BODY_BYTES", 1<<20, 16<<10, 8<<20)),
 	}
-	// Defaults follow the environment; staging/production cannot weaken them (Validate).
+
 	prodLike := appEnv == EnvProduction || appEnv == EnvStaging
 	cfg.AdminMFARequired = r.bool("ADMIN_MFA_REQUIRED", prodLike)
 	defMultiplier := 1
@@ -361,23 +349,19 @@ func LoadConfig() *Config {
 	return cfg
 }
 
-// IsProduction: berjalan di production.
 func (c *Config) IsProduction() bool { return c.AppEnv == EnvProduction }
 
-// IsProductionLike: staging atau production (aturan keamanan yang sama).
 func (c *Config) IsProductionLike() bool {
 	return c.AppEnv == EnvProduction || c.AppEnv == EnvStaging
 }
 
-// UseLiveCBS: provider CBS OpenAPI live yang dipakai.
 func (c *Config) UseLiveCBS() bool { return !c.EnableMockCBS && c.CBSBaseURL != "" }
 
-// UseInMemoryRedis: Redis sengaja tidak dikonfigurasi (local/development/test saja).
 func (c *Config) UseInMemoryRedis() bool { return c.RedisHost == "" }
 
 func (c *Config) databaseErrors() []string {
 	if len(c.envErrs) > 0 {
-		// Environment tidak dapat ditentukan: kesalahan nilai lain hanyalah akibatnya.
+
 		return append([]string{}, c.envErrs...)
 	}
 	errs := append([]string{}, c.loadErrs...)
@@ -404,12 +388,8 @@ func (c *Config) wrap(errs []string) error {
 	return fmt.Errorf("konfigurasi tidak valid (APP_ENV=%s, sumber: %s):\n  - %s", c.AppEnv, src, strings.Join(errs, "\n  - "))
 }
 
-// ValidateDatabase memvalidasi kebutuhan CLI operasional (migrate, rekey, auditverify):
-// environment, koneksi database, dan kunci enkripsi.
 func (c *Config) ValidateDatabase() error { return c.wrap(c.databaseErrors()) }
 
-// Validate memvalidasi konfigurasi lengkap untuk menjalankan API server.
-// Nilai secret tidak pernah dicetak.
 func (c *Config) Validate() error {
 	errs := c.databaseErrors()
 	if len(c.envErrs) > 0 {
@@ -510,8 +490,6 @@ func lowerAll(in []string) []string {
 	return in
 }
 
-// OTPGatewayHostAllowed reports whether an OTP gateway URL host is allowlisted. An empty
-// allowlist (non-production only) allows any https host.
 func (c *Config) OTPGatewayHostAllowed(host string) bool {
 	if len(c.OTPGatewayAllowedHosts) == 0 {
 		return !c.IsProduction()
@@ -525,8 +503,6 @@ func (c *Config) OTPGatewayHostAllowed(host string) bool {
 	return false
 }
 
-// deviceSecurityVars wajib diisi eksplisit di staging/production (DB-M2): keamanan
-// device binding tidak boleh bergantung pada nilai default yang diam-diam aktif.
 var deviceSecurityVars = []string{"DEVICE_BINDING_MODE", "DEVICE_ATTESTATION_MODE", "DEVICE_ATTESTATION_ANDROID_REQUIRE_VERIFIED_BOOT"}
 
 func explicitVars(keys []string) map[string]bool {
@@ -570,7 +546,7 @@ func (c *Config) deviceBindingErrors() []string {
 			errs = append(errs, "DEVICE_BINDING_OFF_UNTIL maksimal 72 jam dari sekarang")
 		}
 	}
-	// Stolen access tokens: keep their lifetime short in production (refresh is signed).
+
 	if c.JWTExpiryMinutes > 10 {
 		errs = append(errs, "JWT_EXPIRY_MINUTES maksimal 10 di "+c.AppEnv+" (masa pakai token akses yang dicuri dibatasi)")
 	}
@@ -604,7 +580,6 @@ func (c *Config) deviceBindingErrors() []string {
 	return errs
 }
 
-// validIPOrCIDR accepts "10.1.2.3" or "10.1.2.0/24".
 func validIPOrCIDR(v string) bool {
 	v = strings.TrimSpace(v)
 	if strings.Contains(v, "/") {

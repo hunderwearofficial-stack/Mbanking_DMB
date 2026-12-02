@@ -96,7 +96,7 @@ type AppConfigUpdate struct {
 	MaxLoginAttempts     int     `json:"max_login_attempts"`
 	OTPProvider          string  `json:"otp_provider"`
 	OTPGatewayURL        string  `json:"otp_gateway_url"`
-	OTPGatewayToken      *string `json:"otp_gateway_token"` // write-only
+	OTPGatewayToken      *string `json:"otp_gateway_token"`
 	ClearOTPGatewayToken bool    `json:"clear_otp_gateway_token"`
 }
 
@@ -139,7 +139,7 @@ type AdminService interface {
 	ListAdminUsers(ctx context.Context) ([]model.AdminUser, error)
 	CreateAdminUser(ctx context.Context, username, fullName, email, password, role string, isActive bool) (*model.AdminUser, *model.ApprovalRequest, error)
 	UpdateAdminUser(ctx context.Context, id, fullName, email, role, password string) (*model.AdminUser, *model.ApprovalRequest, error)
-	// ChangeOwnPassword returns a fresh session: the change ends every earlier session (MA-12).
+
 	ChangeOwnPassword(ctx context.Context, oldPassword, newPassword string) (*AdminLoginResult, error)
 	ToggleAdminStatus(ctx context.Context, id string, isActive bool) (*model.ApprovalRequest, error)
 	DeleteAdminUser(ctx context.Context, id string) error
@@ -148,8 +148,7 @@ type AdminService interface {
 	UpdateAppConfig(ctx context.Context, in AppConfigUpdate) (*ConfigUpdateResult, error)
 
 	ListApprovals(ctx context.Context, status string, limit int) ([]model.ApprovalRequest, error)
-	// RequestApproval creates a maker-checker request on behalf of the current officer
-	// (used by modules outside this service, e.g. the helpdesk FAQ).
+
 	RequestApproval(ctx context.Context, kind, targetID, summary string, payload interface{}) (*model.ApprovalRequest, error)
 	ApproveRequest(ctx context.Context, id, note string) (*model.ApprovalRequest, error)
 	RejectRequest(ctx context.Context, id, note string) (*model.ApprovalRequest, error)
@@ -306,8 +305,6 @@ func (s *adminService) Login(ctx context.Context, username, password, totpCode s
 		}
 	}
 
-	// MA-03: an officer whose password was issued by someone else, or who has no MFA yet,
-	// gets only a short-lived setup token: first the password change, then MFA enrolment.
 	needMFA := s.mfaRequiredFor(admin)
 	if admin.MustChangePassword || needMFA {
 		_ = s.repo.ResetAdminLoginFailures(ctx, admin.ID)
@@ -336,12 +333,10 @@ func (s *adminService) Login(ctx context.Context, username, password, totpCode s
 	return &AdminLoginResult{Token: token, ExpiresAt: exp, Admin: admin}, nil
 }
 
-// mfaRequiredFor: MFA enrolment is pending for this officer.
 func (s *adminService) mfaRequiredFor(admin *model.AdminUser) bool {
 	return s.cfg != nil && s.cfg.AdminMFARequired && !admin.TOTPEnabled
 }
 
-// ErrAdminPasswordChangeFirst: MFA enrolment starts only after the issued password is replaced.
 var ErrAdminPasswordChangeFirst = errors.New("ganti kata sandi awal terlebih dahulu sebelum mendaftarkan MFA")
 
 func (s *adminService) SetupMFA(ctx context.Context, adminID string) (*MFASetupInfo, error) {
@@ -404,9 +399,6 @@ func (s *adminService) ConfirmMFA(ctx context.Context, adminID, code string) (*A
 	return &AdminLoginResult{Token: token, ExpiresAt: exp, Admin: admin}, nil
 }
 
-// SetInitialPassword replaces a password issued by someone else (MA-03). It is reachable
-// only with the setup token from Login. When MFA enrolment is still pending no session is
-// issued (MFASetupRequired); otherwise the officer receives a normal session.
 func (s *adminService) SetInitialPassword(ctx context.Context, adminID, newPassword string) (*AdminLoginResult, error) {
 	admin, err := s.repo.FindAdminByID(ctx, adminID)
 	if err != nil || admin == nil || !admin.IsActive {
@@ -613,7 +605,7 @@ func (s *adminService) CreateBanner(ctx context.Context, in BannerInput) (*model
 		return nil, nil, err
 	}
 	wantActive := b.IsActive
-	b.IsActive = false // C-04: banner never goes live without checker approval
+	b.IsActive = false
 	if err := s.repo.CreateBanner(ctx, b); err != nil {
 		return nil, nil, err
 	}
@@ -642,8 +634,7 @@ func (s *adminService) UpdateBanner(ctx context.Context, id string, in BannerInp
 	wantActive := b.IsActive
 	b.ID = existing.ID
 	b.CreatedAt = existing.CreatedAt
-	// H-02: activating or modifying an active banner requires checker approval so active
-	// promo content/links cannot be changed silently by a single officer.
+
 	needsApproval := wantActive
 	if needsApproval {
 		b.IsActive = false
@@ -699,7 +690,7 @@ func (s *adminService) UpdateAppConfig(ctx context.Context, in AppConfigUpdate) 
 		!validHTTPSURL(in.TermsPdfURL, true) || !validHTTPSURL(in.PrivacyPdfURL, true) {
 		return nil, fmt.Errorf("%w: alamat URL harus diawali https:// (atau path lokal)", ErrValidation)
 	}
-	// S-08: align validation to 3..10 matching backend runtime behavior
+
 	if in.MaxLoginAttempts != 0 && (in.MaxLoginAttempts < 3 || in.MaxLoginAttempts > 10) {
 		return nil, fmt.Errorf("%w: batas percobaan login harus antara 3 sampai 10", ErrValidation)
 	}
@@ -762,12 +753,10 @@ func (s *adminService) UpdateAppConfig(ctx context.Context, in AppConfigUpdate) 
 	updated.MaintenanceMode = in.MaintenanceMode
 	updated.MaintenanceMessage = limitLen(in.MaintenanceMessage, 255)
 
-	// S-09: EnforceDeviceBinding follows ENV DEVICE_BINDING_MODE ("enforced"), never a UI toggle.
 	if s.cfg != nil {
 		updated.EnforceDeviceBinding = s.cfg.DeviceBindingMode == "enforced"
 	}
 
-	// C-04: Security/OTP changes require Maker-Checker approval instead of immediate apply.
 	secPayload := map[string]interface{}{}
 	var secDiffs []string
 	if provider != current.OTPProvider {
@@ -811,8 +800,6 @@ func (s *adminService) UpdateAppConfig(ctx context.Context, in AppConfigUpdate) 
 	addDiff("maintenance_mode", fmt.Sprintf("%t", current.MaintenanceMode), fmt.Sprintf("%t", updated.MaintenanceMode))
 	addDiff("maintenance_message", current.MaintenanceMessage, updated.MaintenanceMessage)
 
-	// D-3: create approval request BEFORE saving non-security fields so a duplicate pending
-	// CONFIG_SECURITY request fails cleanly without partial persistence.
 	var appr *model.ApprovalRequest
 	if len(secPayload) > 0 {
 		appr, err = s.createApproval(ctx, model.ApprovalConfigSecurity, "app_config",
@@ -843,8 +830,7 @@ func (s *adminService) ApproveRequest(ctx context.Context, id, note string) (*mo
 	var notifyUnblockUserID string
 	var notifyResetUserID string
 	var auditAction, auditTarget, auditSummary string
-	// MA-03: a password for an officer is generated here, on approval, and shown once to the
-	// approving checker only, so the maker never knows it. issueTemp hashes it for storage.
+
 	var issuedPassword string
 	issueTemp := func() (string, error) {
 		pw, err := security.GenerateTemporaryPassword()
@@ -1010,7 +996,7 @@ func (s *adminService) ApproveRequest(ctx context.Context, id, note string) (*mo
 				fullName, _ := p["full_name"].(string)
 				email, _ := p["email"].(string)
 				isActive, _ := p["is_active"].(bool)
-				// Any password_hash in an older pending payload (chosen by the maker) is ignored.
+
 				pwHash, err := issueTemp()
 				if err != nil {
 					return err
@@ -1065,7 +1051,7 @@ func (s *adminService) ApproveRequest(ctx context.Context, id, note string) (*mo
 				}
 				resetPw, _ := p["reset_password"].(bool)
 				if legacy, _ := p["password_hash"].(string); legacy != "" {
-					resetPw = true // older payload: the maker's chosen hash is replaced
+					resetPw = true
 				}
 				if resetPw {
 					pwHash, err := issueTemp()
@@ -1153,14 +1139,12 @@ func (s *adminService) CreateAdminUser(ctx context.Context, username, fullName, 
 	}
 	role = strings.ToUpper(strings.TrimSpace(role))
 	if !model.IsValidAdminRole(role) {
-		return nil, nil, ErrInvalidRole // no implicit SUPER_ADMIN default
+		return nil, nil, ErrInvalidRole
 	}
 	if existing, _ := s.repo.FindByUsername(ctx, username); existing != nil {
 		return nil, nil, errors.New("username petugas sudah digunakan")
 	}
-	// C-1 / MA-03: creating a checker role (SUPER_ADMIN or COMPLIANCE) requires approval, and
-	// its first password is generated by the system at approval time: the maker's input is
-	// not used, so the maker can never sign in as the new checker.
+
 	if role == model.AdminRoleSuperAdmin || role == model.AdminRoleCompliance {
 		appr, err := s.createApproval(ctx, model.ApprovalAdminManage, username,
 			fmt.Sprintf("Pendaftaran petugas checker (%s) baru: %s (%s)", role, username, limitLen(fullName, 100)),
@@ -1187,7 +1171,7 @@ func (s *adminService) CreateAdminUser(ctx context.Context, username, fullName, 
 	if err != nil {
 		return nil, nil, err
 	}
-	// The password was chosen by the creating officer: the new officer must replace it.
+
 	newAdmin := &model.AdminUser{
 		Username: username, FullName: limitLen(fullName, 100), Email: limitLen(email, 100),
 		PasswordHash: pwHash, Role: role, IsActive: isActive, MustChangePassword: true,
@@ -1274,13 +1258,9 @@ func (s *adminService) UpdateAdminUser(ctx context.Context, id, fullName, email,
 	}
 	newEmail := limitLen(email, 100)
 
-	// MA-03: a non-empty password field only *requests* a reset. The new password is
-	// generated by the system when a checker approves, so the requester never knows it.
 	resetPassword := strings.TrimSpace(password) != ""
 	pwHash := ""
 
-	// C-1: promoting/changing role to any checker role (SUPER_ADMIN or COMPLIANCE) or
-	// resetting another officer's password requires Maker-Checker approval.
 	promotingToChecker := (role == model.AdminRoleSuperAdmin || role == model.AdminRoleCompliance) && target.Role != role
 	if promotingToChecker || resetPassword {
 		summary := fmt.Sprintf("Perubahan hak akses/sandi petugas %s", target.Username)

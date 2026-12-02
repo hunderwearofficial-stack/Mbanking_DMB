@@ -22,8 +22,8 @@ var (
 
 type AppleAttestationConfig struct {
 	Roots       *x509.CertPool
-	AppID       string // TeamID.bundleID (DB-H8 / bank input)
-	Environment string // "production" | "development"
+	AppID       string
+	Environment string
 	Now         func() time.Time
 }
 
@@ -41,7 +41,7 @@ func appleFailure(reason string) *AttestationResult {
 type AppleAttestedKey struct {
 	PublicKey *ecdsa.PublicKey
 	SPKI      []byte
-	KeyID     []byte // sha256 of the uncompressed public key
+	KeyID     []byte
 }
 
 func VerifyAppleAttestation(cfg *AppleAttestationConfig, attestationB64, keyIDB64 string, clientData []byte) (*AppleAttestedKey, *AttestationResult) {
@@ -107,13 +107,13 @@ func VerifyAppleAttestation(cfg *AppleAttestationConfig, attestationB64, keyIDB6
 		}
 	}
 	if !bytes.Equal(extNonce, nonce[:]) {
-		return nil, appleFailure("NONCE_MISMATCH") // attestation not made for this challenge
+		return nil, appleFailure("NONCE_MISMATCH")
 	}
 	pub, ok := leaf.PublicKey.(*ecdsa.PublicKey)
 	if !ok || pub.Curve != elliptic.P256() {
 		return nil, appleFailure("LEAF_KEY_TYPE")
 	}
-	point := elliptic.Marshal(elliptic.P256(), pub.X, pub.Y) //nolint:staticcheck // uncompressed form required by Apple
+	point := elliptic.Marshal(elliptic.P256(), pub.X, pub.Y)
 	kid := sha256.Sum256(point)
 	if !bytes.Equal(kid[:], keyID) {
 		return nil, appleFailure("KEY_ID_MISMATCH")

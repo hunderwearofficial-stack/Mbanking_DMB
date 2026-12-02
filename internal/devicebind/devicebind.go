@@ -129,9 +129,7 @@ type Options struct {
 	AttestationMode string
 	Android         *AndroidAttestationConfig
 	Apple           *AppleAttestationConfig
-	// SR-4: an "off" (rollback) switch is time-boxed and justified. After OffUntil the
-	// service behaves as dual again, without restart. Zero = no expiry (non-production only;
-	// config validation requires both values in staging/production).
+
 	OffReason string
 	OffUntil  time.Time
 	Now       func() time.Time
@@ -162,7 +160,6 @@ func (s *Service) now() time.Time {
 	return time.Now()
 }
 
-// Mode is the effective binding mode: an expired "off" switch reverts to dual.
 func (s *Service) Mode() string {
 	if s == nil {
 		return ModeOff
@@ -183,10 +180,6 @@ func (s *Service) Mode() string {
 
 func (s *Service) Active() bool { return s != nil && s.Mode() != ModeOff }
 
-// keyAccepted (SR-2): with attestation enforced, a key is usable only when its hardware
-// properties were verified by the server. Keys enrolled earlier as UNVERIFIED / FAILED
-// (e.g. during observe) stop working when enforce is switched on; the customer re-binds
-// through OTP. They are never downgraded to the identifier binding.
 func (s *Service) keyAccepted(k *Key) bool {
 	return s.opt.AttestationMode != AttestEnforce || k.AttestationStatus == AttestationHardwareVerified
 }
@@ -196,8 +189,6 @@ func (s *Service) auditKeyNotAccepted(ctx context.Context, k *Key, purpose strin
 		fmt.Sprintf("Kunci perangkat ditolak saat dipakai: attestation %s tidak memenuhi DEVICE_ATTESTATION_MODE=enforce", k.AttestationStatus))
 }
 
-// LogStartup records the effective device binding configuration at start-up (SR-4):
-// structured log + audit entry; "off" and non-enforced attestation are DANGER/WARNING.
 func (s *Service) LogStartup(ctx context.Context, appEnv string) {
 	mode, att := s.Mode(), s.opt.AttestationMode
 	fields := map[string]interface{}{"app_env": appEnv, "device_binding_mode": mode, "device_attestation_mode": att}
@@ -326,7 +317,7 @@ func newNonce() (string, error) {
 
 func (s *Service) ActiveKey(ctx context.Context, userID string) (*Key, error) {
 	if userID == "" {
-		userID = uuid.Nil.String() // same query for decoys (uniform timing, L3)
+		userID = uuid.Nil.String()
 	}
 	var k Key
 	if err := s.db.WithContext(ctx).Where("user_id = ? AND status = ?", userID, statusActive).Limit(1).Find(&k).Error; err != nil {
@@ -365,7 +356,7 @@ func OpenEnrollmentWindow(tx *gorm.DB, userID string) error {
 
 type ChallengeSpec struct {
 	Purpose        string
-	UserID         string // empty = decoy (unknown identifier) — never verifiable
+	UserID         string
 	DeviceID       string
 	KeyID          string
 	KeyFingerprint string
@@ -551,7 +542,7 @@ func (s *Service) Require(ctx context.Context, purpose, userID, deviceID string,
 func (s *Service) auditFailure(ctx context.Context, userID, deviceID, purpose string, err error) {
 	reason := FailureReason(err)
 	if reason == "" {
-		return // infrastructure error, logged by the caller
+		return
 	}
 	action, level := "DEVICE_SIGNATURE_REJECTED", "WARNING"
 	switch reason {
@@ -584,7 +575,7 @@ func (s *Service) Status(ctx context.Context, userID, sessionDeviceID string) do
 		st.AttestationStatus = key.AttestationStatus
 		st.Enrollment = "NOT_NEEDED"
 		if !s.keyAccepted(key) {
-			st.Enrollment = "OTP_REQUIRED" // re-bind through Lupa Password to enroll an attested key
+			st.Enrollment = "OTP_REQUIRED"
 		}
 		return st
 	}
@@ -603,12 +594,12 @@ func (s *Service) Status(ctx context.Context, userID, sessionDeviceID string) do
 
 type EnrollInput struct {
 	UserID            string
-	SessionDeviceID   string // identifier the current session is bound to
-	DeviceID          string // canonical identifier (and-… / ios-…), must equal the binding
+	SessionDeviceID   string
+	DeviceID          string
 	Platform          string
-	Format            string // android-key | apple-appattest | none
-	PublicKey         string // SPKI DER base64 (ES256)
-	SecurityLevel     string // client-reported level, only used when not attested
+	Format            string
+	PublicKey         string
+	SecurityLevel     string
 	AttestationChain  []string
 	AppAttestKeyID    string
 	AttestationObject string
@@ -709,7 +700,7 @@ func (s *Service) Enroll(ctx context.Context, in EnrollInput) (*EnrollResult, er
 				fmt.Sprintf("Pendaftaran kunci ditolak: tingkat keamanan %q tidak memenuhi kebijakan", truncate(level, 20)))
 			return nil, ErrInsecureKey
 		}
-		key.SecurityLevel = level // client-reported: stored as UNVERIFIED / FAILED, never "verified"
+		key.SecurityLevel = level
 	}
 	key.AttestationStatus = att.Status
 	summary := truncate(strings.TrimSpace(att.Summary+" "+att.Reason), 200)
@@ -726,10 +717,10 @@ func (s *Service) Enroll(ctx context.Context, in EnrollInput) (*EnrollResult, er
 			return err
 		}
 		if u.DeviceID == "" || u.DeviceID != in.DeviceID {
-			return ErrEnrollmentNotAllowed // the binding is another (or a legacy) identifier
+			return ErrEnrollmentNotAllowed
 		}
 		if u.DeviceEnrollUntil == nil || !u.DeviceEnrollUntil.After(time.Now()) {
-			return ErrEnrollmentNotAllowed // no OTP-verified (re)binding is pending
+			return ErrEnrollmentNotAllowed
 		}
 		var n int64
 		if err := tx.Model(&Key{}).Where("user_id = ? AND status = ?", in.UserID, statusActive).Count(&n).Error; err != nil {
@@ -746,7 +737,7 @@ func (s *Service) Enroll(ctx context.Context, in EnrollInput) (*EnrollResult, er
 			return err
 		}
 		if n > 0 {
-			return ErrInvalidKey // a key is never reused across enrollments
+			return ErrInvalidKey
 		}
 		if err := tx.Create(key).Error; err != nil {
 			return err
@@ -772,8 +763,8 @@ type RotateInput struct {
 	NewPublicKey     string
 	NewSecurityLevel string
 	AttestationChain []string
-	Proof            Proof  // signature by the current key
-	NewKeySignature  string // signature by the new key
+	Proof            Proof
+	NewKeySignature  string
 }
 
 func (s *Service) Rotate(ctx context.Context, in RotateInput) (*Key, error) {
@@ -826,9 +817,7 @@ func (s *Service) Rotate(ctx context.Context, in RotateInput) (*Key, error) {
 	if !s.attestationAccepted(att) {
 		return nil, ErrAttestationRequired
 	}
-	// SR-3: rotation never lowers the assurance of the binding, in every attestation mode:
-	// a HARDWARE_VERIFIED key is only replaced by a HARDWARE_VERIFIED key of the same or a
-	// higher security level (StrongBox > TEE). Anything else needs an OTP re-binding.
+
 	if old.AttestationStatus == AttestationHardwareVerified &&
 		(att.Status != AttestationHardwareVerified || levelRank(att.SecurityLevel) < levelRank(old.SecurityLevel)) {
 		audit.Record(ctx, s.db, "NASABAH", in.UserID, "", "DEVICE_KEY_ROTATION_REFUSED", old.Platform, "DANGER", in.DeviceID,

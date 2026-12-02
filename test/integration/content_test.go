@@ -7,9 +7,6 @@ import (
 	"mbanking-bpr/internal/model"
 )
 
-// TestIntegration_MobileContentWorkflow: admin edits → draft → submit → approval by a
-// different officer → new version served to the app (GET /api/v1/content), with history,
-// rollback, validation, RBAC and audit.
 func TestIntegration_MobileContentWorkflow(t *testing.T) {
 	e := setupIT(t)
 	e.seedAdmin("it-marketing", model.AdminRoleMarketing)
@@ -33,7 +30,6 @@ func TestIntegration_MobileContentWorkflow(t *testing.T) {
 		return e.call(method, "/api/v1/admin/content"+path, body, h)
 	}
 
-	// Version 0 = what the app showed before (registry defaults / legacy configuration).
 	ver, items := app()
 	if ver != 0 || items["onboarding.slide1_title"] != "Solusi Finansial Terpercaya untuk Keluarga & UMKM" ||
 		items["contact.call_center_display"] != "(0251) 832-1234" {
@@ -104,7 +100,6 @@ func TestIntegration_MobileContentWorkflow(t *testing.T) {
 		t.Fatalf("konfigurasi lama tidak sinkron: %v", c)
 	}
 
-	// Version 2 (rejected once), then rollback to version 1 through the same approval flow.
 	d2 := call("PUT", "/draft", map[string]interface{}{"values": map[string]string{"onboarding.slide1_title": "Judul Versi Dua"}}, mk)
 	id2 := d2.data()["id"].(string)
 	call("POST", "/revisions/"+id2+"/submit", nil, mk)

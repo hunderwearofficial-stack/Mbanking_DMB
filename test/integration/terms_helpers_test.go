@@ -19,8 +19,6 @@ func (e *itEnv) termsService() *legaldoc.Service {
 	return legaldoc.NewService(e.db, legaldoc.NewDBFileStore(e.db), pdfdoc.RenderPDF)
 }
 
-// publishInitialTerms publishes the migrated version 1 (draft PDF → submit → approve by
-// a different officer).
 func (e *itEnv) publishInitialTerms() {
 	e.t.Helper()
 	ctx := context.Background()
@@ -41,7 +39,6 @@ func (e *itEnv) publishInitialTerms() {
 	}
 }
 
-// activeTermsID returns the version id in force (via the public API).
 func (e *itEnv) activeTermsID() string {
 	e.t.Helper()
 	r := e.call("GET", "/api/v1/terms/active", nil, nil)
@@ -51,7 +48,6 @@ func (e *itEnv) activeTermsID() string {
 	return r.data()["version_id"].(string)
 }
 
-// acceptTerms records the device consent for the version in force and returns its id.
 func (e *itEnv) acceptTerms(device string) string {
 	e.t.Helper()
 	r := e.call("POST", "/api/v1/terms/acceptances", map[string]interface{}{"version_id": e.activeTermsID(), "accepted": true},
@@ -62,8 +58,6 @@ func (e *itEnv) acceptTerms(device string) string {
 	return r.data()["acceptance_id"].(string)
 }
 
-// freshRateLimits rebuilds the router with an empty in-memory limiter (sessions and
-// data stay in PostgreSQL) so that long scenarios are not throttled by design limits.
 func (e *itEnv) freshRateLimits() {
 	e.t.Helper()
 	r, deps, err := app.NewRouter(e.cfg, e.db, redis.NewMemoryClient(), cbsprovider.NewDatabaseCBSProvider(e.db))

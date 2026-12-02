@@ -48,7 +48,7 @@ func CreateAndPush(ctx context.Context, db *gorm.DB, userID, title, message, cat
 		return
 	}
 	if pusher == nil || userID == "" || userID == Broadcast {
-		return // broadcasts are sent only through approved campaigns (internal/push)
+		return
 	}
 	pusher.PushToUser(userID, notif.ID, title, PushBody(category, message), category)
 }

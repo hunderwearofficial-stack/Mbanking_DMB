@@ -28,10 +28,10 @@ func TestCanonicalIdentifiers(t *testing.T) {
 		}
 	}
 	for _, id := range []string{
-		"SAMSUNG-SM-A515F-1A2B3C4D", "ANDROID-SM-1A2B3C4D", // previous formats
-		"and-00A1B2C3D4E5F607", // upper case is not canonical
-		"and-a1b2c3",           // truncated
-		"ios-1b4e28ba-2fa1-11d2-883f-0016d3cca427", // not a v4 UUID
+		"SAMSUNG-SM-A515F-1A2B3C4D", "ANDROID-SM-1A2B3C4D",
+		"and-00A1B2C3D4E5F607",
+		"and-a1b2c3",
+		"ios-1b4e28ba-2fa1-11d2-883f-0016d3cca427",
 		"ANDROID-ios-1b4e28ba-2fa1-41d2-883f-0016d3cca427",
 	} {
 		if _, ok := CanonicalPlatform(id); ok {
@@ -98,7 +98,7 @@ func TestParsePublicKey(t *testing.T) {
 
 func TestIOSRawKeyWithSPKIHeader(t *testing.T) {
 	k, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	raw := elliptic.Marshal(elliptic.P256(), k.PublicKey.X, k.PublicKey.Y) //nolint:staticcheck // test of the wire format
+	raw := elliptic.Marshal(elliptic.P256(), k.PublicKey.X, k.PublicKey.Y)
 	header, _ := hex.DecodeString("3059301306072a8648ce3d020106082a8648ce3d030107034200")
 	der := append(append([]byte{}, header...), raw...)
 	pub, _, _, err := ParsePublicKey(base64.StdEncoding.EncodeToString(der))
@@ -180,7 +180,6 @@ func TestModeNormalisation(t *testing.T) {
 	}
 }
 
-// SR-4: the rollback switch is time-boxed: after OffUntil the service is dual again.
 func TestOffSwitchExpires(t *testing.T) {
 	now := time.Date(2026, 11, 18, 10, 0, 0, 0, time.UTC)
 	active := NewService(nil, Options{Mode: ModeOff, OffUntil: now.Add(time.Hour), OffReason: "INC-123 rollback", Now: func() time.Time { return now }})
@@ -191,10 +190,9 @@ func TestOffSwitchExpires(t *testing.T) {
 	if !expired.Active() || expired.Mode() != ModeDual {
 		t.Fatal("expired off switch must re-enable dual")
 	}
-	expired.LogStartup(context.Background(), "test") // no database: logs only, must not panic
+	expired.LogStartup(context.Background(), "test")
 }
 
-// SR-2 / SR-3 helpers.
 func TestKeyAcceptanceAndLevelRank(t *testing.T) {
 	enforce := NewService(nil, Options{AttestationMode: AttestEnforce})
 	observe := NewService(nil, Options{AttestationMode: AttestObserve})

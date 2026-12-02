@@ -87,7 +87,7 @@ type AdminRepository interface {
 	ListAllApplications(ctx context.Context, productType string, limit int) ([]model.ProductApplication, error)
 	UpdateApplicationStatus(ctx context.Context, id string, status string, adminNotes string) (*model.ProductApplication, error)
 	ListEkycSubmissions(ctx context.Context, status string, limit int) ([]model.EkycSubmission, error)
-	// PurgeExpiredEkycImages deletes e-KTP/selfie images past their retention (BUG-09).
+
 	PurgeExpiredEkycImages(ctx context.Context)
 	GetEkycSubmission(ctx context.Context, id string) (*model.EkycSubmission, error)
 	ReviewEkycSubmission(ctx context.Context, id, status, reviewedBy, notes string) (*model.EkycSubmission, error)
@@ -194,8 +194,7 @@ func (r *adminRepository) ListCustomers(ctx context.Context, search string, page
 		if len(s) > 60 {
 			s = s[:60]
 		}
-		// Audit H-3: digits are a phone number or CIF prefix (index-backed, 0019); text
-		// searches the name.
+
 		if strings.Trim(s, "0123456789") == "" {
 			prefix := escapeLike(s) + "%"
 			query = query.Where("phone_number LIKE ? OR cif LIKE ?", prefix, prefix)
@@ -438,7 +437,7 @@ func (r *adminRepository) ToggleAdminStatus(ctx context.Context, id string, isAc
 	}
 	updates := map[string]interface{}{"is_active": isActive, "updated_at": time.Now()}
 	if isActive {
-		// Re-activation by a SUPER_ADMIN also lifts a login lockout.
+
 		updates["failed_login_attempts"] = 0
 		updates["locked_until"] = nil
 	}
@@ -657,8 +656,6 @@ func (r *adminRepository) SetBannerActive(ctx context.Context, id string, active
 	}).Error
 }
 
-// AuditLogFilter selects audit entries (audit H-4): actor type, action, search text, a date range and keyset
-// paging on seq (BeforeSeq = the smallest seq of the previous page).
 type AuditLogFilter struct {
 	ActorType string
 	Action    string
@@ -815,7 +812,7 @@ func (r *adminRepository) ReviewEkycSubmission(ctx context.Context, id, status, 
 	sub.ReviewedBy = reviewedBy
 	sub.ReviewedAt = &now
 	sub.ReviewNotes = notes
-	// Permanently purge KTP and selfie images immediately after CS review.
+
 	sub.KtpImageEnc = nil
 	sub.SelfieImageEnc = nil
 	sub.ImagesPurgedAt = &now

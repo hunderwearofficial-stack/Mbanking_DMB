@@ -15,7 +15,6 @@ import (
 
 func code(r apiResp) string { s, _ := r.Body["response_code"].(string); return s }
 
-// rawGet returns status, headers and body bytes (for PDF downloads).
 func (e *itEnv) rawGet(path string, headers map[string]string) (int, map[string]string, []byte) {
 	req := httptest.NewRequest("GET", path, nil)
 	for k, v := range headers {
@@ -45,7 +44,7 @@ func TestIntegration_TermsUnavailableBlocksLogin(t *testing.T) {
 	if sessions != 0 {
 		t.Fatal("tidak boleh ada sesi dibuat")
 	}
-	// A draft can not be accepted nor downloaded publicly.
+
 	var draftID string
 	e.db.Raw("SELECT id FROM legal_document_versions WHERE status = 'DRAFT'").Scan(&draftID)
 	if r := e.call("POST", "/api/v1/terms/acceptances", map[string]interface{}{"version_id": draftID, "accepted": true}, map[string]string{"X-Device-ID": devA}); r.Status == 201 {
@@ -72,10 +71,9 @@ func TestIntegration_TermsMakerCheckerAndImmutability(t *testing.T) {
 	}
 	id := items[0].(map[string]interface{})["id"].(string)
 
-	// Content of the migrated draft = the text that was hard-coded in the app.
 	detail := e.call("GET", "/api/v1/admin/terms/versions/"+id, nil, cs)
 	content, _ := detail.data()["content"].(map[string]interface{})
-	if detail.Status != 200 || content["title"] != "Ringkasan Informasi dan Syarat Ketentuan DMB Mobile by PT BPR Dana Mandiri Bogor" {
+	if detail.Status != 200 || content["title"] != "Ringkasan Informasi dan Syarat Ketentuan DMB by PT BPR Dana Mandiri Bogor" {
 		t.Fatalf("isi SK migrasi: %d %v", detail.Status, detail.Body)
 	}
 	if r := e.call("POST", "/api/v1/admin/terms/versions/"+id+"/pdf", nil, cs); r.Status != 403 {
@@ -105,7 +103,6 @@ func TestIntegration_TermsMakerCheckerAndImmutability(t *testing.T) {
 		t.Fatalf("approve oleh petugas kedua: %d %v", ap.Status, ap.Body)
 	}
 
-	// Public metadata + final PDF with integrity headers and version caching.
 	act := e.call("GET", "/api/v1/terms/active", nil, nil)
 	if act.Status != 200 || act.data()["version_id"] != id || act.data()["version_number"].(float64) != 1 {
 		t.Fatalf("SK aktif: %d %v", act.Status, act.Body)
@@ -127,7 +124,6 @@ func TestIntegration_TermsMakerCheckerAndImmutability(t *testing.T) {
 		t.Fatal("PDF final (dengan tanggal terbit) harus disimpan terpisah dari PDF draf")
 	}
 
-	// Immutability: database refuses silent edits of a published version / stored files.
 	for _, stmt := range []string{
 		"UPDATE legal_document_versions SET content = '{}'::jsonb WHERE id = '" + id + "'",
 		"UPDATE legal_document_versions SET effective_from = now() + interval '1 day' WHERE id = '" + id + "'",
@@ -146,7 +142,6 @@ func TestIntegration_TermsMakerCheckerAndImmutability(t *testing.T) {
 		t.Fatalf("versi yang sedang berlaku tidak boleh diarsipkan, dapat %d %v", r.Status, r.Body)
 	}
 
-	// Audit trail records every step.
 	var steps int64
 	e.db.Raw("SELECT count(*) FROM audit_logs WHERE action IN ('TERMS_DRAFT_PDF_GENERATED','TERMS_SUBMITTED','TERMS_PUBLISHED')").Scan(&steps)
 	if steps != 3 {
@@ -163,12 +158,11 @@ func TestIntegration_TermsConsentLoginAndReconsent(t *testing.T) {
 	}
 	hdr := map[string]string{"X-Device-ID": devA}
 
-	// 1. Not accepted yet → login refused with a precise code, no session.
 	r := e.call("POST", "/api/v1/auth/login", loginBody(""), hdr)
 	if r.Status != 403 || code(r) != legaldoc.CodeConsentRequired {
 		t.Fatalf("login tanpa persetujuan harus 403/10, dapat %d %v", r.Status, r.Body)
 	}
-	// 2. Explicit acceptance is required; duplicates return the same record.
+
 	v1 := e.activeTermsID()
 	if r := e.call("POST", "/api/v1/terms/acceptances", map[string]interface{}{"version_id": v1, "accepted": false}, hdr); r.Status != 400 {
 		t.Fatalf("checkbox tidak dipercaya: accepted=false harus ditolak, dapat %d", r.Status)
@@ -180,12 +174,12 @@ func TestIntegration_TermsConsentLoginAndReconsent(t *testing.T) {
 	if again := e.acceptTerms(devA); again != acc1 {
 		t.Fatal("permintaan ganda harus menghasilkan catatan yang sama")
 	}
-	// 3. Consent of another device can not be used.
+
 	other := e.acceptTerms("OTHER-DEVICE-777")
 	if r := e.call("POST", "/api/v1/auth/login", loginBody(other), hdr); r.Status != 403 {
 		t.Fatalf("persetujuan perangkat lain harus ditolak, dapat %d", r.Status)
 	}
-	// 4. Login with the device consent → linked to the customer.
+
 	r = e.call("POST", "/api/v1/auth/login", loginBody(acc1), hdr)
 	if r.Status != 200 {
 		t.Fatalf("login dengan persetujuan: %d %v", r.Status, r.Body)
@@ -201,12 +195,11 @@ func TestIntegration_TermsConsentLoginAndReconsent(t *testing.T) {
 	if st.Status != 200 || st.data()["accepted"] != true {
 		t.Fatalf("status persetujuan: %d %v", st.Status, st.Body)
 	}
-	// 5. Already accepted → later logins do not need a new consent; the same device
-	//    consent can not be linked to a second customer.
+
 	if r := e.call("POST", "/api/v1/auth/login", loginBody(""), hdr); r.Status != 200 {
 		t.Fatalf("nasabah yang sudah setuju harus bisa login: %d %v", r.Status, r.Body)
 	} else {
-		// a new login revokes the previous session (exclusive session): keep the new token
+
 		refresh = r.data()["refresh_token"].(string)
 	}
 	e.seedCustomer("001000000312", "081200000312", devA, "9900000000312", 0)
@@ -218,7 +211,6 @@ func TestIntegration_TermsConsentLoginAndReconsent(t *testing.T) {
 		t.Fatal("persetujuan yang sudah terikat ke nasabah lain tidak boleh dipakai ulang untuk nasabah berikutnya")
 	}
 
-	// 6. New version with a FUTURE effective date: v1 remains in force, no re-consent yet.
 	svc := e.termsService()
 	v1view, _ := svc.GetVersion(ctx, v1)
 	d2, err := svc.CreateDraft(ctx, itMaker, legaldoc.DraftInput{BaseVersionID: v1, ChangeSummary: "uji versi 2"})
@@ -251,7 +243,7 @@ func TestIntegration_TermsConsentLoginAndReconsent(t *testing.T) {
 	} else {
 		refresh = r.data()["refresh_token"].(string)
 	}
-	// The scheduled version is cancelled (archived) and a version effective NOW published.
+
 	if _, err := svc.Archive(ctx, itChecker, d2.ID); err != nil {
 		t.Fatalf("versi terjadwal boleh diarsipkan: %v", err)
 	}
@@ -275,7 +267,7 @@ func TestIntegration_TermsConsentLoginAndReconsent(t *testing.T) {
 	if v3 != d3.ID {
 		t.Fatal("versi 3 harus berlaku")
 	}
-	// 7. Re-consent: refresh (incl. biometric unlock) and login are blocked until v3 is accepted.
+
 	e.freshRateLimits()
 	if r := e.call("POST", "/api/v1/auth/refresh", map[string]string{"refresh_token": refresh, "device_id": devA}, hdr); r.Status != 403 || code(r) != legaldoc.CodeConsentRequired {
 		t.Fatalf("refresh setelah versi baru berlaku harus 403/10, dapat %d %v", r.Status, r.Body)
@@ -295,7 +287,7 @@ func TestIntegration_TermsConsentLoginAndReconsent(t *testing.T) {
 	if len(history) != 2 || history[0].VersionNumber != 1 || history[1].VersionNumber != 3 {
 		t.Fatalf("riwayat persetujuan v1 dan v3 harus tersimpan terpisah: %+v", history)
 	}
-	// 8. Old version archived, still available for evidence; consent rows are append-only.
+
 	if _, err := svc.Archive(ctx, itChecker, v1); err != nil {
 		t.Fatalf("arsip versi lama: %v", err)
 	}
@@ -317,7 +309,7 @@ func TestIntegration_TermsConsentLoginAndReconsent(t *testing.T) {
 func TestIntegration_TermsConsentAtActivation(t *testing.T) {
 	e := setupIT(t)
 	ctx := context.Background()
-	// A customer known to the core but not yet activated in the app.
+
 	u := e.seedCustomer("001000000321", "081200000321", "", "9900000000321", 0)
 	e.db.Model(&model.User{}).Where("id = ?", u.ID).Updates(map[string]interface{}{"password_hash": "", "pin_hash": "", "device_id": ""})
 	newSession := func() string {
@@ -341,7 +333,7 @@ func TestIntegration_TermsConsentAtActivation(t *testing.T) {
 	if stillInactive.PasswordHash != "" {
 		t.Fatal("kredensial tidak boleh tersimpan bila persetujuan belum ada")
 	}
-	// The OTP session was not consumed: the customer accepts and completes activation.
+
 	setup["terms_acceptance_id"] = e.acceptTerms(devB)
 	if r := e.call("POST", "/api/v1/auth/activate/setup", setup, map[string]string{"X-Device-ID": devB}); r.Status != 200 {
 		t.Fatalf("aktivasi dengan persetujuan: %d %v", r.Status, r.Body)

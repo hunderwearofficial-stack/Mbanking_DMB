@@ -310,7 +310,7 @@ func (s *Service) EnsureUserConsent(ctx context.Context, userID, deviceID, accep
 			return err
 		}
 		if linked > 0 {
-			return ErrInvalidAcceptance // one device consent is evidence for one customer only
+			return ErrInvalidAcceptance
 		}
 		uid := userID
 		preID := pre.ID

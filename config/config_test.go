@@ -226,8 +226,6 @@ func TestDeviceBindingValuesAreValidated(t *testing.T) {
 	}
 }
 
-// SR-4: switching device protection off in staging/production needs a reason and a
-// deadline of at most 72 hours.
 func TestDeviceProtectionOffIsTimeBoxed(t *testing.T) {
 	prod := func(t *testing.T) {
 		validEnv(t)

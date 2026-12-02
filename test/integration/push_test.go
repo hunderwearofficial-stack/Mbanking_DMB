@@ -22,11 +22,10 @@ import (
 	"mbanking-bpr/internal/push"
 )
 
-// fakeGoogle imitates the Google OAuth token endpoint and FCM HTTP v1 (test double only).
 type fakeGoogle struct {
 	mu       sync.Mutex
 	rejectSA bool
-	sent     []map[string]interface{} // accepted, non-validate-only messages
+	sent     []map[string]interface{}
 	flaky    map[string]int
 	srv      *httptest.Server
 }
@@ -128,7 +127,6 @@ func TestIntegration_PushNotificationsFCM(t *testing.T) {
 	}
 	sa := testServiceAccount(t)
 
-	// ---- Firebase integration: RBAC, validation, encrypted storage, enable rules ----
 	if r := admin("GET", "/settings", nil, csTok); r.Status != 403 {
 		t.Fatalf("CS tidak boleh melihat pengaturan Firebase, dapat %d", r.Status)
 	}
@@ -160,7 +158,7 @@ func TestIntegration_PushNotificationsFCM(t *testing.T) {
 	}
 	e.seedCustomer("001000000501", "081200000501", devA, "9900000000501", 100000)
 	u2 := e.seedCustomer("001000000502", "081200000502", devB, "9900000000502", 0)
-	// A campaign can not be sent while the integration is disabled.
+
 	mk := func(body map[string]string) string {
 		r := admin("POST", "/campaigns", body, mkTok)
 		if r.Status != 200 {
@@ -183,7 +181,6 @@ func TestIntegration_PushNotificationsFCM(t *testing.T) {
 		t.Fatalf("uji koneksi: %d %v", r.Status, r.Body)
 	}
 
-	// ---- Device tokens: authenticated, several devices per customer ----
 	if r := e.call("POST", "/api/v1/notifications/fcm-token", map[string]string{"fcm_token": strings.Repeat("x", 40)}, map[string]string{"X-Device-ID": devA}); r.Status != 401 {
 		t.Fatalf("registrasi token tanpa login harus 401, dapat %d", r.Status)
 	}
@@ -196,10 +193,10 @@ func TestIntegration_PushNotificationsFCM(t *testing.T) {
 	}
 	good1 := "good-token-device-A-" + strings.Repeat("a", 40)
 	reg(tokA, devA, "old-token-device-A-"+strings.Repeat("o", 40))
-	reg(tokA, devA, good1) // token refresh on the same device retires the old one
-	reg(tokA, devA, good1) // repeated registration does not duplicate
+	reg(tokA, devA, good1)
+	reg(tokA, devA, good1)
 	reg(tokB, devB, "dead-token-device-B-"+strings.Repeat("d", 40))
-	// second phone of customer B (inserted directly: a login from a second device needs OTP rebinding)
+
 	if err := e.deps.Push.RegisterDevice(context.Background(), u2.ID, "TEST-DEVICE-CCCC03", "flaky-token-device-C-"+strings.Repeat("f", 40), "android"); err != nil {
 		t.Fatal(err)
 	}
@@ -213,7 +210,6 @@ func TestIntegration_PushNotificationsFCM(t *testing.T) {
 		t.Fatalf("perangkat aktif=%d (harap 4), token plaintext=%d (harap 0)", active, plain)
 	}
 
-	// ---- Campaign: maker-checker, send, statuses ----
 	if r := admin("POST", "/campaigns", map[string]string{"title": "x", "body": "<b>x</b>", "category": "INFO", "target_type": "ALL"}, mkTok); r.Status != 422 {
 		t.Fatalf("isi dengan markup harus ditolak, dapat %d", r.Status)
 	}
@@ -266,7 +262,6 @@ func TestIntegration_PushNotificationsFCM(t *testing.T) {
 		t.Fatal("notifikasi juga harus masuk kotak masuk aplikasi")
 	}
 
-	// ---- Targeted campaign, opened report, logout detaches the device ----
 	c1 := mk(map[string]string{"title": "Untuk Anda", "body": "Pesan khusus.", "category": "INFO", "target_type": "USER", "target_user_id": tokUser(e, "001000000501")})
 	before := len(google.sent)
 	admin("POST", "/campaigns/"+c1+"/approve", nil, saTok)
@@ -294,7 +289,6 @@ func TestIntegration_PushNotificationsFCM(t *testing.T) {
 		t.Fatal("pemilik harus dapat melaporkan notifikasi dibuka")
 	}
 
-	// ---- System event push: generic text only (no amounts / account numbers) ----
 	uA := tokUser(e, "001000000501")
 	notification.CreateAndPush(context.Background(), e.db, uA, "Mutasi Rekening", "Dana masuk Rp 150.000 dari 9900000000502. Saldo Rp 850.000", notification.CategoryTransaction)
 	e.deps.Push.Wait()
@@ -313,7 +307,6 @@ func TestIntegration_PushNotificationsFCM(t *testing.T) {
 		t.Fatal("perangkat yang sudah logout tidak boleh menerima push")
 	}
 
-	// ---- Disabling stops sending; every step is audited; no secret in the audit trail ----
 	admin("PUT", "/settings", map[string]bool{"enabled": false}, saTok)
 	c2 := mk(map[string]string{"title": "Nonaktif", "body": "Tidak terkirim.", "category": "PROMO", "target_type": "ALL"})
 	if r := admin("POST", "/campaigns/"+c2+"/approve", nil, coTok); r.Status != 409 {

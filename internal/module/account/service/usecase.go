@@ -20,17 +20,14 @@ type Caller struct {
 
 var ErrForbidden = ownership.ErrNotOwned
 
-// ErrInvalidQuery: malformed mutation date range or limit (audit D-08).
 var ErrInvalidQuery = errors.New("parameter riwayat mutasi tidak valid")
 
 const (
 	maxMutationRangeDays = 31
-	maxMutationLimit     = 100 // MaxProviderMutations must stay above this (limit + 1 detects truncation)
+	maxMutationLimit     = 100
 	defaultMutationLimit = 20
 )
 
-// validateRange enforces the documented contract server-side: YYYY-MM-DD dates, start <=
-// end, at most 31 days, not in the future. Empty dates let the CBS apply its default period.
 func validateRange(start, end string) error {
 	start, end = strings.TrimSpace(start), strings.TrimSpace(end)
 	if start == "" && end == "" {
@@ -57,8 +54,6 @@ func validateRange(start, end string) error {
 	return nil
 }
 
-// page trims a provider result fetched with (limit + 1) rows and reports whether more
-// transactions exist in the requested period than the client receives (audit MA-02).
 func page(muts []domain.Mutation, limit int) ([]domain.Mutation, bool) {
 	if len(muts) > limit {
 		return muts[:limit], true
@@ -76,7 +71,6 @@ func clampLimit(limit int) int {
 	return limit
 }
 
-// maskTail keeps the last n characters of s.
 func maskTail(s string, keep int) string {
 	s = strings.TrimSpace(s)
 	if s == "" || len(s) <= keep {
@@ -85,7 +79,6 @@ func maskTail(s string, keep int) string {
 	return strings.Repeat("*", len(s)-keep) + s[len(s)-keep:]
 }
 
-// maskWords keeps the first word of an address.
 func maskWords(s string) string {
 	s = strings.TrimSpace(s)
 	if s == "" {
@@ -99,8 +92,7 @@ func maskWords(s string) string {
 
 type AccountService interface {
 	GetBalance(ctx context.Context, caller Caller, requestedAccount string) (*domain.BalanceResponse, error)
-	// GetMutations returns the resolved account, its newest mutations and whether the
-	// period holds more transactions than returned.
+
 	GetMutations(ctx context.Context, caller Caller, query domain.MutationQueryParam) (string, []domain.Mutation, bool, error)
 	GetCustomerProfile(ctx context.Context, caller Caller) (*domain.CBSNasabahData, error)
 	GetSavingsAccounts(ctx context.Context, caller Caller) ([]domain.CBSSavingsAccountItem, error)
@@ -183,9 +175,8 @@ func (s *accountService) GetCustomerProfile(ctx context.Context, caller Caller) 
 		return nil, cbsprovider.ErrAccountNotFound
 	}
 	sanitized := *data
-	sanitized.NamaIbuKandung = "" // knowledge-based verification secret: never sent to clients (audit DMB-022)
-	// SECURITY (audit D-09): identity data is masked by the server; the full values are only
-	// returned by POST /account/profile/reveal after a server-side PIN check.
+	sanitized.NamaIbuKandung = ""
+
 	if sanitized.TglLahir != "" {
 		sanitized.TglLahir = "**-**-****"
 	}

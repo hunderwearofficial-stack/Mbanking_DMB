@@ -12,7 +12,6 @@ import (
 	"time"
 )
 
-// Config holds Tilaka Dukcapil e-KYC API configuration loaded from environment variables.
 type Config struct {
 	Enabled      bool
 	BaseURL      string
@@ -21,7 +20,6 @@ type Config struct {
 	ChannelID    string
 }
 
-// LoadConfigFromEnv loads Tilaka configuration from environment variables.
 func LoadConfigFromEnv() Config {
 	enabled := strings.EqualFold(strings.TrimSpace(os.Getenv("TILAKA_ENABLED")), "true")
 	baseURL := strings.TrimRight(strings.TrimSpace(os.Getenv("TILAKA_BASE_URL")), "/")
@@ -53,7 +51,6 @@ type VerifyResult struct {
 	Message         string
 }
 
-// Client is a config-driven adapter for Tilaka e-KYC + Dukcapil verification.
 type Client struct {
 	cfg  Config
 	http *http.Client
@@ -63,7 +60,6 @@ func NewClientFromEnv() *Client {
 	return NewClient(LoadConfigFromEnv())
 }
 
-// NewClient builds the client from the validated application configuration (SEC-06).
 func NewClient(cfg Config) *Client {
 	if strings.TrimSpace(cfg.BaseURL) == "" {
 		cfg.BaseURL = "https://sb-api.tilaka.id"
@@ -75,10 +71,6 @@ func (c *Client) IsLive() bool {
 	return c != nil && c.cfg.Enabled && c.cfg.ClientID != "" && c.cfg.ClientSecret != ""
 }
 
-// VerifyKTPAndSelfie performs KTP + Selfie Dukcapil verification via Tilaka when
-// TILAKA_ENABLED=true and credentials are configured. Otherwise it states that NO
-// verification took place: it never reports a Dukcapil match or scores it did not obtain
-// (SEC-06), so the officer reviewing the submission knows it must be checked manually.
 func (c *Client) VerifyKTPAndSelfie(ctx context.Context, req VerifyRequest) (*VerifyResult, error) {
 	if !c.IsLive() {
 		return &VerifyResult{

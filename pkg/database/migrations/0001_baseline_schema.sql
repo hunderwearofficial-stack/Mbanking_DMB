@@ -1,4 +1,4 @@
--- 0001 baseline schema (DMB Mobile Banking).
+-- 0001 baseline schema (DMB Banking).
 -- Idempotent: creates missing tables/columns/indexes/constraints so that databases
 -- created by the former GORM AutoMigrate are adopted without data loss.
 -- Generated from the AutoMigrate schema of the models on 13-11-2026, then reviewed.

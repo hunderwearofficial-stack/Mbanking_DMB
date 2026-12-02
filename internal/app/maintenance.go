@@ -14,7 +14,6 @@ import (
 	"gorm.io/gorm"
 )
 
-// CodeMaintenance is the response code of customer requests refused during maintenance.
 const CodeMaintenance = "MAINTENANCE"
 
 const (
@@ -22,10 +21,6 @@ const (
 	defaultMaintenanceMsg = "Layanan Mobile DMB sedang dalam pemeliharaan berkala. Silakan coba beberapa saat lagi."
 )
 
-// maintenanceGate enforces app_configs.maintenance_mode for customer traffic (audit D-04).
-// The flag is cached briefly so every request does not hit the database; a database error
-// keeps the last known state (the backoffice switch must not be bypassed by an outage, and
-// an outage alone must not put the service in maintenance).
 type maintenanceGate struct {
 	db *gorm.DB
 
@@ -47,7 +42,6 @@ func (g *maintenanceGate) state() (bool, string) {
 	}
 	g.mu.RUnlock()
 
-	// Single-flight refresh outside read lock with short DB timeout (L-04).
 	g.refreshMu.Lock()
 	defer g.refreshMu.Unlock()
 
@@ -76,7 +70,6 @@ func (g *maintenanceGate) state() (bool, string) {
 	return g.enabled, g.message
 }
 
-// Middleware refuses the request with 503 MAINTENANCE while maintenance mode is on.
 func (g *maintenanceGate) Middleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if on, msg := g.state(); on {

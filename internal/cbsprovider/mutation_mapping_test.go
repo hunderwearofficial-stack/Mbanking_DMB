@@ -14,7 +14,7 @@ func TestParseCBSTimeIsWIB(t *testing.T) {
 	if !ok {
 		t.Fatal("tanggal valid ditolak")
 	}
-	// 21:30 WIB is 14:30 UTC; the transaction must stay on 20 November for the customer.
+
 	if want := time.Date(2026, 11, 20, 14, 30, 0, 0, time.UTC); !got.Equal(want) {
 		t.Fatalf("got %s, want %s", got.UTC(), want)
 	}
@@ -65,7 +65,7 @@ func TestMapCBSMutationsNewestFirstAndTruncation(t *testing.T) {
 }
 
 func TestMapCBSMutationsSameDayOrderAndUniqueReference(t *testing.T) {
-	// Passbook order without clock: the later row of the same day is the newer one.
+
 	asc := items("2026-11-05", "2026-11-05", "2026-11-06")
 	got := mapCBSMutations(asc, "111", "SAV", 10)
 	if got[0].Amount != money.Rupiah(3) || got[1].Amount != money.Rupiah(2) || got[2].Amount != money.Rupiah(1) {

@@ -10,9 +10,6 @@ import (
 	"mbanking-bpr/pkg/logger"
 )
 
-// StartRevocationRefresh reloads the Google attestation status list periodically (the
-// file is refreshed by operations). A file older than maxAge is reported once per day
-// (log + audit) because revoked attestation keys would otherwise stay trusted.
 func (s *Service) StartRevocationRefresh(ctx context.Context, path string, every, maxAge time.Duration) {
 	if s == nil || s.opt.Android == nil || path == "" {
 		return

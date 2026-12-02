@@ -1,13 +1,5 @@
 package integration
 
-// End-to-end security regression tests against a real PostgreSQL instance.
-//
-// They run only when DMB_IT_DB_HOST/PORT/USER/PASS/NAME are set, and refuse to
-// run unless the database name ends with "_test" (the schema is dropped!).
-// Example (throwaway container):
-//   docker run -d --name dmb_it_pg -e POSTGRES_PASSWORD=<random> -e POSTGRES_DB=dmb_it_test \
-//     -p 127.0.0.1:15433:5432 postgres:16-alpine
-
 import (
 	"bytes"
 	"context"
@@ -66,8 +58,6 @@ func (r apiResp) data() map[string]interface{} {
 	return d
 }
 
-// setupIT prepares a fresh schema with the migrated Terms (version 1) published through
-// the maker-checker workflow, as a bank would do before go-live.
 func setupIT(t *testing.T) *itEnv {
 	t.Helper()
 	e := setupITNoTerms(t)
@@ -75,7 +65,6 @@ func setupIT(t *testing.T) *itEnv {
 	return e
 }
 
-// setupITNoTerms prepares a fresh schema where no Terms version is published yet.
 func setupITNoTerms(t *testing.T) *itEnv {
 	t.Helper()
 	host := os.Getenv("DMB_IT_DB_HOST")
@@ -129,8 +118,7 @@ func (e *itEnv) call(method, path string, body interface{}, headers map[string]s
 	req := httptest.NewRequest(method, path, &buf)
 	req.Header.Set("Content-Type", "application/json")
 	for k, v := range headers {
-		// The backoffice authenticates with the HttpOnly session cookie plus the CSRF header
-		// (Bearer is refused): an admin token given as Bearer is sent the way the console does.
+
 		if k == "Authorization" && strings.HasPrefix(path, "/api/v1/admin/") && strings.HasPrefix(v, "Bearer ") {
 			req.AddCookie(&http.Cookie{Name: middleware.AdminSessionCookie, Value: strings.TrimPrefix(v, "Bearer ")})
 			req.Header.Set(middleware.AdminCSRFHeader, middleware.AdminCSRFValue)
@@ -149,7 +137,6 @@ func auth(token, device string) map[string]string {
 	return map[string]string{"Authorization": "Bearer " + token, "X-Device-ID": device}
 }
 
-// seedCustomer creates an activated customer with one account in the local "CBS".
 func (e *itEnv) seedCustomer(cif, phone, device, accountNo string, balanceRupiah int64) *model.User {
 	e.t.Helper()
 	pw, _ := security.HashPassword(itPassword)
@@ -176,8 +163,6 @@ func (e *itEnv) seedAdmin(username, role string) {
 	}
 }
 
-// approvePending approves, as a second officer, the pending maker-checker request of the
-// given kind and target (device reset, unblock, ...).
 func (e *itEnv) approvePending(kind, targetID, checkerToken string) apiResp {
 	e.t.Helper()
 	h := map[string]string{"Authorization": "Bearer " + checkerToken}
@@ -213,7 +198,7 @@ func (e *itEnv) adminLogin(username string) string {
 	if w.Code != 200 {
 		e.t.Fatalf("admin login failed: %d %s", w.Code, w.Body.String())
 	}
-	// The session token is only delivered as the HttpOnly cookie (never in the body).
+
 	for _, ck := range w.Result().Cookies() {
 		if ck.Name == middleware.AdminSessionCookie && ck.Value != "" {
 			return ck.Value
@@ -259,7 +244,7 @@ func TestIntegration_SecurityRegressions(t *testing.T) {
 		if strings.Contains(string(raw), "nama_ibu_kandung") || strings.Contains(string(raw), "\"nik\"") {
 			t.Fatal("customer list must not expose NIK / mother's maiden name")
 		}
-		// Admin token must not work on the customer API.
+
 		if r := e.call("GET", "/api/v1/account/balance", nil, map[string]string{"Authorization": "Bearer " + sa, "X-Device-ID": devA}); r.Status != http.StatusUnauthorized {
 			t.Fatalf("admin token on customer API: expected 401, got %d", r.Status)
 		}
@@ -307,7 +292,7 @@ func TestIntegration_SecurityRegressions(t *testing.T) {
 			t.Fatalf("refresh: %d %v", r1.Status, r1.Body)
 		}
 		newRefresh := r1.data()["refresh_token"].(string)
-		// Simulate reuse of the old token after the concurrency grace window.
+
 		e.db.Model(&model.UserSession{}).Where("user_id = ?", a.ID).Update("rotated_at", time.Now().Add(-time.Hour))
 		if r := e.call("POST", "/api/v1/auth/refresh", map[string]string{"refresh_token": refreshA}, map[string]string{"X-Device-ID": devA}); r.Status != http.StatusUnauthorized {
 			t.Fatalf("reused refresh token: expected 401, got %d", r.Status)
@@ -364,7 +349,7 @@ func TestIntegration_SecurityRegressions(t *testing.T) {
 			t.Fatalf("otp: %d %v", r.Status, r.Body)
 		}
 		acc := e.acceptTerms(devA)
-		// An attacker holding the OTP (SIM swap) claims "not a re-activation" with new secrets.
+
 		r := e.call("POST", "/api/v1/auth/activate/setup", map[string]interface{}{
 			"session_id": sid, "password": "Pengambil4lih", "pin": "583920", "is_reactivation": false, "terms_acceptance_id": acc,
 		}, map[string]string{"X-Device-ID": devA})

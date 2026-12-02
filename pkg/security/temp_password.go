@@ -6,8 +6,6 @@ import (
 	"math/big"
 )
 
-// Characters of a one-time officer password: no look-alikes (0/O, 1/l/I) so it can be
-// read out or typed from a screen without mistakes.
 const (
 	tempLower  = "abcdefghijkmnpqrstuvwxyz"
 	tempUpper  = "ABCDEFGHJKLMNPQRSTUVWXYZ"
@@ -15,9 +13,6 @@ const (
 	tempAll    = tempLower + tempUpper + tempDigits
 )
 
-// GenerateTemporaryPassword returns a random one-time password (16 characters, with lower
-// case, upper case and digits) that satisfies the officer password policy. It is issued by
-// the system on approval and must be changed at first login (audit MA-03).
 func GenerateTemporaryPassword() (string, error) {
 	const length = 16
 	for attempt := 0; attempt < 10; attempt++ {

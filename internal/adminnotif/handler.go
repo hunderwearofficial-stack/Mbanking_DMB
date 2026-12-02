@@ -52,8 +52,6 @@ func NewHandler(db *gorm.DB) *Handler {
 	return &Handler{db: db}
 }
 
-// Feed returns pending customer submissions (applications, disbursements, eKYC,
-// helpdesk inquiries, and maker-checker approvals) for the Backoffice bell icon.
 func (h *Handler) Feed(c *gin.Context) {
 	if h.db == nil {
 		response.Success(c, "Notifikasi admin", gin.H{
@@ -181,7 +179,6 @@ func (h *Handler) Feed(c *gin.Context) {
 	})
 }
 
-// RegisterFCMToken stores an admin browser FCM token for web push notifications.
 func (h *Handler) RegisterFCMToken(c *gin.Context) {
 	if h.db == nil {
 		response.Error(c, http.StatusServiceUnavailable, "Database tidak tersedia", "", nil)
@@ -223,8 +220,6 @@ func (h *Handler) RegisterFCMToken(c *gin.Context) {
 	response.Success(c, "Token notifikasi web Backoffice terdaftar", gin.H{"registered": true})
 }
 
-// NotifyAdminsAsync sends a Firebase push notification to all registered
-// Backoffice admin browser tokens when Firebase is enabled in push_settings.
 func NotifyAdminsAsync(db *gorm.DB, title, body, tab string) {
 	if db == nil {
 		return
@@ -267,8 +262,6 @@ func NotifyAdminsAsync(db *gorm.DB, title, body, tab string) {
 	}()
 }
 
-// NotifyOnSuccess fires an async Firebase admin notification when the wrapped
-// customer submission endpoint succeeds (HTTP 2xx).
 func NotifyOnSuccess(db *gorm.DB, title, body, tab string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Next()

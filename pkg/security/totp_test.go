@@ -7,8 +7,6 @@ import (
 	"time"
 )
 
-// RFC 6238 appendix B test vector (SHA1, secret "12345678901234567890", 8 digits); the
-// 6-digit code is the last 6 digits of the published 8-digit value.
 func TestTOTPRFC6238Vector(t *testing.T) {
 	secret := base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString([]byte("12345678901234567890"))
 	cases := map[int64]string{59: "287082", 1111111109: "081804", 1234567890: "005924", 2000000000: "279037"}

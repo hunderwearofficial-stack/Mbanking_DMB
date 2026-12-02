@@ -35,11 +35,10 @@ type Tracker struct {
 }
 
 func NewTracker(db *gorm.DB) *Tracker {
-	// Table created by migration 0031 (BUG-07: no runtime DDL).
+
 	return &Tracker{db: db}
 }
 
-// RecordVisit: POST /api/v1/analytics/menu-visit
 func (t *Tracker) RecordVisit(c *gin.Context) {
 	var req struct {
 		MenuKey   string `json:"menu_key" binding:"required"`
@@ -60,7 +59,7 @@ func (t *Tracker) RecordVisit(c *gin.Context) {
 	if len(label) > 120 {
 		label = label[:120]
 	}
-	uid := c.GetString(middleware.CtxUserID) // BUG-02: the key set by AuthMiddleware
+	uid := c.GetString(middleware.CtxUserID)
 	if t.db != nil && key != "" {
 		_ = t.db.Create(&MenuVisitLog{
 			ID:        uuid.NewString(),
@@ -73,7 +72,6 @@ func (t *Tracker) RecordVisit(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": gin.H{"ok": true}})
 }
 
-// AdminTopMenus: GET /api/v1/admin/analytics/menu-visits?days=7
 func (t *Tracker) AdminTopMenus(c *gin.Context) {
 	days, _ := strconv.Atoi(c.DefaultQuery("days", "7"))
 	if days < 1 {

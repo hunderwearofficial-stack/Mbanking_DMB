@@ -110,12 +110,8 @@ var (
 	lastFailureUnix atomic.Int64
 )
 
-// FailureCount is the number of audit entries this process could not write since start.
 func FailureCount() int64 { return failures.Load() }
 
-// DegradedWithin reports whether an audit write failed during the last window. The
-// readiness probe exposes it so monitoring can alert on a silently failing audit trail
-// (audit S-07 / MA-04).
 func DegradedWithin(window time.Duration) bool {
 	last := lastFailureUnix.Load()
 	return last > 0 && time.Since(time.Unix(last, 0)) <= window
@@ -125,7 +121,7 @@ func VerifyChain(ctx context.Context, db *gorm.DB) (int64, error) {
 	if db == nil {
 		return 0, errors.New("database connection is nil")
 	}
-	// Keyset pagination keeps memory bounded however large the trail grows (audit MA-19).
+
 	const batch = 1000
 	prev := ""
 	started := false
@@ -142,7 +138,7 @@ func VerifyChain(ctx context.Context, db *gorm.DB) (int64, error) {
 				if started {
 					return e.Seq, ErrAuditChainBroken
 				}
-				continue // legacy prefix
+				continue
 			}
 			started = true
 			if e.PrevHash != prev {

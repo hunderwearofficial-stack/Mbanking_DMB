@@ -214,15 +214,15 @@ SELECT 'MOBILE_BANKING_TERMS', 1, 'DRAFT',
        c.content, encode(sha256(convert_to(c.content::text, 'UTF8')), 'hex'),
        'SYSTEM_MIGRATION', 'Migrasi 0008'
 FROM (SELECT $sk${
-  "title": "Ringkasan Informasi dan Syarat Ketentuan DMB Mobile by PT BPR Dana Mandiri Bogor",
+  "title": "Ringkasan Informasi dan Syarat Ketentuan DMB by PT BPR Dana Mandiri Bogor",
   "date_note": "Diperbarui pada 10 November 2026",
-  "intro": "Baca dan setujui Ringkasan Informasi serta Syarat dan Ketentuan DMB Mobile by PT BPR Dana Mandiri Bogor.",
+  "intro": "Baca dan setujui Ringkasan Informasi serta Syarat dan Ketentuan DMB by PT BPR Dana Mandiri Bogor.",
   "sections": [
     {
       "heading": "Ringkasan Informasi Produk dan Layanan (RIPLAY) Versi Personal",
       "fields": [
         {"label": "Nama Penerbit", "value": "PT BPR Dana Mandiri Bogor"},
-        {"label": "Nama Produk", "value": "DMB Mobile"},
+        {"label": "Nama Produk", "value": "DMB"},
         {"label": "Jenis Produk", "value": "Mobile Banking"},
         {"label": "Deskripsi", "value": "Fasilitas elektronik channel yang disediakan oleh Bank serta dapat diakses dan digunakan oleh Nasabah untuk melakukan Transaksi Finansial dan/atau Non-Finansial melalui Smartphone."}
       ]
@@ -242,7 +242,7 @@ FROM (SELECT $sk${
         {"text": "1. Kemudahan bertransaksi 24/7 di mana saja dan kapan saja tanpa perlu antre di kantor cabang."},
         {"text": "2. Perlindungan keamanan bertingkat dengan enkripsi data AES-256 dan pengikatan perangkat tunggal (Single Device Binding)."},
         {"text": "3. Suku bunga tabungan dan deposito kompetitif serta dijamin oleh Lembaga Penjamin Simpanan (LPS) sesuai ketentuan yang berlaku."},
-        {"text": "4. Bebas biaya administrasi bulanan untuk pengelolaan rekening mobile banking DMB Mobile."}
+        {"text": "4. Bebas biaya administrasi bulanan untuk pengelolaan rekening mobile banking DMB."}
       ]
     },
     {
@@ -257,7 +257,7 @@ FROM (SELECT $sk${
       "blocks": [
         {"text": "1. Kepesertaan: Nasabah wajib memiliki rekening simpanan aktif di PT BPR Dana Mandiri Bogor dan nomor telepon seluler aktif terverifikasi."},
         {"text": "2. Kerahasiaan Akses: Nasabah bertanggung jawab penuh atas kerahasiaan Kata Sandi, PIN 6 digit, dan Kode OTP. Petugas Bank DMB TIDAK PERNAH meminta data rahasia tersebut."},
-        {"text": "3. Larangan Perangkat Root/Jailbreak: Nasabah dilarang menginstal DMB Mobile pada smartphone yang sistem operasinya telah dimodifikasi (Root / Jailbreak) demi menjaga keamanan dari malware."},
+        {"text": "3. Larangan Perangkat Root/Jailbreak: Nasabah dilarang menginstal DMB pada smartphone yang sistem operasinya telah dimodifikasi (Root / Jailbreak) demi menjaga keamanan dari malware."},
         {"text": "4. Otorisasi Hukum (UU ITE): Setiap instruksi transaksi yang diotorisasi dengan PIN/OTP yang sah bersifat final, mengikat secara hukum, dan diakui sebagai alat bukti yang sah di pengadilan."},
         {"text": "5. Pemblokiran Akun: Akses akun akan diblokir otomatis apabila salah memasukkan PIN sebanyak 3 (tiga) kali berturut-turut untuk mencegah tindak kejahatan."}
       ]
@@ -281,7 +281,7 @@ FROM (SELECT $sk${
   "consent_heading": "Persetujuan Layanan Nasabah",
   "consent_instruction": "Silakan centang satu per satu seluruh poin persetujuan di bawah ini untuk melanjutkan:",
   "consent_statements": [
-    "Saya telah membaca, memahami, dan menyetujui seluruh isi Syarat & Ketentuan Layanan DMB Mobile PT BPR Dana Mandiri Bogor.",
+    "Saya telah membaca, memahami, dan menyetujui seluruh isi Syarat & Ketentuan Layanan DMB PT BPR Dana Mandiri Bogor.",
     "Saya menyetujui Pemrosesan Data Pribadi (UU PDP No. 27/2022) untuk keperluan transaksi perbankan dan verifikasi layanan.",
     "Saya menyatakan bahwa data yang didaftarkan adalah benar milik saya, serta saya bertanggung jawab penuh menjaga kerahasiaan Kata Sandi, PIN, dan Kode OTP saya."
   ]

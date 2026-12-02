@@ -7,8 +7,6 @@ import (
 	"mbanking-bpr/internal/model"
 )
 
-// SEC-11: a chatbot FAQ written by one officer reaches customers only after a second
-// officer approves it; the maker cannot approve their own change.
 func TestIntegration_FAQChangeNeedsApproval(t *testing.T) {
 	e := setupIT(t)
 	e.seedAdmin("faq_maker", model.AdminRoleMarketing)
@@ -37,7 +35,6 @@ func TestIntegration_FAQChangeNeedsApproval(t *testing.T) {
 	}
 	target, _ := appr["target_id"].(string)
 
-	// The maker (MARKETING) cannot reach the approval endpoint at all; a second SA/CO approves.
 	if rr := e.call("POST", "/api/v1/admin/approvals/"+appr["id"].(string)+"/approve", map[string]string{"note": "x"}, maker); rr.Status == http.StatusOK {
 		t.Fatal("pembuat perubahan tidak boleh menyetujui sendiri")
 	}

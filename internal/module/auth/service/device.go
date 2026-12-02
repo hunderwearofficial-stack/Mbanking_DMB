@@ -54,7 +54,7 @@ func (s *authService) DeviceChallenge(ctx context.Context, req domain.DeviceChal
 	default:
 		return nil, devicebind.ErrInvalidPurpose
 	}
-	key, kerr := s.binder.ActiveKey(ctx, userID) // also runs for decoys
+	key, kerr := s.binder.ActiveKey(ctx, userID)
 	if kerr != nil {
 		return nil, ErrServiceUnavailable
 	}

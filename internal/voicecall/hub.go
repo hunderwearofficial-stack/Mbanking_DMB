@@ -47,7 +47,6 @@ type ICEServer struct {
 	Credential string   `json:"credential,omitempty"`
 }
 
-// CsVoiceCallRecord persists multi-operator call history, notes, and audio recording path.
 type CsVoiceCallRecord struct {
 	ID              string     `gorm:"primaryKey;type:varchar(64)" json:"id"`
 	CustomerUserID  string     `gorm:"index;type:varchar(64)" json:"customer_user_id"`
@@ -77,7 +76,7 @@ type CallSession struct {
 	CustomerUserID     string         `json:"customer_user_id"`
 	CustomerName       string         `json:"customer_name"`
 	CustomerCIF        string         `json:"customer_cif"`
-	Status             string         `json:"status"` // RINGING, ACTIVE, ENDED
+	Status             string         `json:"status"`
 	AnsweredByID       string         `json:"answered_by_id,omitempty"`
 	AnsweredByName     string         `json:"answered_by_name,omitempty"`
 	AnsweredByRole     string         `json:"answered_by_role,omitempty"`
@@ -95,25 +94,19 @@ type CallSession struct {
 	UpdatedAt          time.Time      `json:"updated_at"`
 }
 
-// Config holds the deployment settings of the call hub (from config.Config / ENV).
 type Config struct {
-	// RecordingsDir must be writable by the service user and persisted (volume).
 	RecordingsDir string
 	STUNURLs      []string
 	TURNURL       string
-	// TURNSharedSecret enables time-limited TURN credentials per customer (coturn
-	// "use-auth-secret"); the long-term TURNUser/TURNPass are only a fallback.
+
 	TURNSharedSecret string
 	TURNUser         string
 	TURNPass         string
 	TURNCredTTL      time.Duration
-	// Shared keeps the live call state in Redis so several backend instances serve the same
-	// calls (a customer and the CS officer may reach different instances). nil = state in
-	// this process only (single instance / local development).
+
 	Shared *redis.Client
 }
 
-// Hub manages multi-operator WebRTC signaling, FIFO queue, call logs, and recordings.
 type Hub struct {
 	mu    sync.RWMutex
 	calls map[string]*CallSession
@@ -133,8 +126,6 @@ const (
 
 var errHubBusy = errors.New("call hub busy")
 
-// sharedSession is the stored form of a call: unlike the API view it keeps the ICE
-// candidates and the recording path.
 type sharedSession struct {
 	CallSession
 	CustomerCandidates []ICECandidate `json:"customer_candidates"`
@@ -142,9 +133,6 @@ type sharedSession struct {
 	RecordingPath      string         `json:"recording_path"`
 }
 
-// begin opens a critical section over the call state. With a shared store it takes a
-// distributed lock and loads the latest snapshot; release saves it back and unlocks. Every
-// handler keeps its existing logic on h.calls in between.
 func (h *Hub) begin(ctx context.Context) (func(), error) {
 	if h.cfg.Shared == nil {
 		h.mu.Lock()
@@ -238,8 +226,6 @@ func NewHub() *Hub {
 	return NewHubWithConfig(nil, Config{})
 }
 
-// NewHubWithDB keeps the previous constructor; the table is created by migration 0031
-// (BUG-07: no runtime AutoMigrate, the application role has no DDL rights).
 func NewHubWithDB(db *gorm.DB) *Hub {
 	return NewHubWithConfig(db, Config{})
 }
@@ -258,8 +244,6 @@ func NewHubWithConfig(db *gorm.DB, cfg Config) *Hub {
 	}
 }
 
-// customerIdentity takes the caller from the authenticated session, never from the request
-// body (BUG-01 / SEC-02): the CS operator must see who really calls.
 func (h *Hub) customerIdentity(c *gin.Context) (uid, cif, name string) {
 	uid = strings.TrimSpace(c.GetString(middleware.CtxUserID))
 	cif = strings.TrimSpace(c.GetString(middleware.CtxCIF))
@@ -282,9 +266,6 @@ func (h *Hub) customerIdentity(c *gin.Context) (uid, cif, name string) {
 	return uid, cif, name
 }
 
-// iceServers returns STUN/TURN servers for one participant. With a shared secret the TURN
-// credential is time-limited and bound to the participant (SEC-13): a credential copied
-// from one app cannot be reused as a permanent relay.
 func (h *Hub) iceServers(participant string) []ICEServer {
 	var servers []ICEServer
 	if len(h.cfg.STUNURLs) > 0 {
@@ -368,16 +349,14 @@ func (h *Hub) queuePositionLocked(target *CallSession) int {
 	return pos
 }
 
-// CustomerICEServers: GET /api/v1/cs/call/ice-servers
 func (h *Hub) CustomerICEServers(c *gin.Context) {
 	response.Success(c, "Konfigurasi ICE", gin.H{
 		"ice_servers": h.iceServers(c.GetString(middleware.CtxUserID)),
 	})
 }
 
-// CustomerStartCall: POST /api/v1/cs/call/start
 func (h *Hub) CustomerStartCall(c *gin.Context) {
-	// customer_name / customer_cif sent by older app versions are ignored (SEC-02).
+
 	var req struct {
 		Offer SDPPayload `json:"offer" binding:"required"`
 	}
@@ -431,7 +410,6 @@ func (h *Hub) CustomerStartCall(c *gin.Context) {
 	})
 }
 
-// CustomerAddCandidate: POST /api/v1/cs/call/:id/candidate
 func (h *Hub) CustomerAddCandidate(c *gin.Context) {
 	id := c.Param("id")
 	uid := c.GetString(middleware.CtxUserID)
@@ -456,7 +434,6 @@ func (h *Hub) CustomerAddCandidate(c *gin.Context) {
 	response.Success(c, "Candidate diterima", gin.H{"ok": true})
 }
 
-// CustomerPoll: GET /api/v1/cs/call/:id/poll?since=0
 func (h *Hub) CustomerPoll(c *gin.Context) {
 	id := c.Param("id")
 	uid := c.GetString(middleware.CtxUserID)
@@ -489,7 +466,6 @@ func (h *Hub) CustomerPoll(c *gin.Context) {
 	})
 }
 
-// CustomerEndCall: POST /api/v1/cs/call/:id/end
 func (h *Hub) CustomerEndCall(c *gin.Context) {
 	id := c.Param("id")
 	uid := c.GetString(middleware.CtxUserID)
@@ -511,7 +487,6 @@ func (h *Hub) CustomerEndCall(c *gin.Context) {
 	response.Success(c, "Panggilan diakhiri", gin.H{"ok": true})
 }
 
-// AdminListCalls: GET /api/v1/admin/cs/calls
 func (h *Hub) AdminListCalls(c *gin.Context) {
 	release, err := h.begin(c.Request.Context())
 	if err != nil {
@@ -537,7 +512,6 @@ func (h *Hub) AdminListCalls(c *gin.Context) {
 	})
 }
 
-// AdminAnswerCall: POST /api/v1/admin/cs/calls/:id/answer
 func (h *Hub) AdminAnswerCall(c *gin.Context) {
 	id := c.Param("id")
 	var req struct {
@@ -590,7 +564,6 @@ func (h *Hub) AdminAnswerCall(c *gin.Context) {
 	})
 }
 
-// AdminAddCandidate: POST /api/v1/admin/cs/calls/:id/candidate
 func (h *Hub) AdminAddCandidate(c *gin.Context) {
 	id := c.Param("id")
 	var cand ICECandidate
@@ -614,7 +587,6 @@ func (h *Hub) AdminAddCandidate(c *gin.Context) {
 	response.Success(c, "Panggilan diakhiri", gin.H{"ok": true})
 }
 
-// AdminPoll: GET /api/v1/admin/cs/calls/:id/poll?since=0
 func (h *Hub) AdminPoll(c *gin.Context) {
 	id := c.Param("id")
 	since, _ := strconv.Atoi(c.DefaultQuery("since", "0"))
@@ -645,7 +617,6 @@ func (h *Hub) AdminPoll(c *gin.Context) {
 	})
 }
 
-// AdminEndCall: POST /api/v1/admin/cs/calls/:id/end
 func (h *Hub) AdminEndCall(c *gin.Context) {
 	id := c.Param("id")
 	var req struct {
@@ -683,7 +654,6 @@ func (h *Hub) AdminEndCall(c *gin.Context) {
 	response.Success(c, "Panggilan diakhiri", gin.H{"ok": true})
 }
 
-// AdminSaveNote: POST /api/v1/admin/cs/calls/:id/note
 func (h *Hub) AdminSaveNote(c *gin.Context) {
 	id := c.Param("id")
 	var req struct {
@@ -714,15 +684,13 @@ func (h *Hub) AdminSaveNote(c *gin.Context) {
 	response.Success(c, "Panggilan diakhiri", gin.H{"ok": true})
 }
 
-// AdminUploadRecording: POST /api/v1/admin/cs/calls/:id/recording
 func (h *Hub) AdminUploadRecording(c *gin.Context) {
 	id := filepath.Base(strings.TrimSpace(c.Param("id")))
 	if id == "" || id == "." || id == "/" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "id panggilan tidak valid"})
 		return
 	}
-	// SEC-10: only an existing call, only once (a stored recording is evidence and is never
-	// overwritten), only a WebM file, and every upload is audited.
+
 	if !h.callExists(c, id) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "panggilan tidak ditemukan"})
 		return
@@ -796,7 +764,6 @@ func (h *Hub) AdminUploadRecording(c *gin.Context) {
 	response.Success(c, "Panggilan diakhiri", gin.H{"ok": true})
 }
 
-// AdminGetRecording: GET /api/v1/admin/cs/calls/:id/recording
 func (h *Hub) AdminGetRecording(c *gin.Context) {
 	id := filepath.Base(strings.TrimSpace(c.Param("id")))
 	path := ""
@@ -828,7 +795,6 @@ func (h *Hub) AdminGetRecording(c *gin.Context) {
 	c.File(path)
 }
 
-// AdminCallHistory: GET /api/v1/admin/cs/calls/history
 func (h *Hub) AdminCallHistory(c *gin.Context) {
 	if h.db != nil {
 		var list []CsVoiceCallRecord
@@ -877,7 +843,6 @@ func (h *Hub) AdminCallHistory(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"history": list})
 }
 
-// callExists: the id is a live call or a persisted call record.
 func (h *Hub) callExists(c *gin.Context, id string) bool {
 	release, err := h.begin(c.Request.Context())
 	if err != nil {
@@ -898,7 +863,6 @@ func (h *Hub) callExists(c *gin.Context, id string) bool {
 	return n > 0
 }
 
-// isWebM checks the EBML magic number and the "webm" doc type of a recording.
 func isWebM(b []byte) bool {
 	if len(b) < 4 || !bytes.Equal(b[:4], []byte{0x1A, 0x45, 0xDF, 0xA3}) {
 		return false

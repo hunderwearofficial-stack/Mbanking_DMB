@@ -182,7 +182,6 @@ func TestLegacyPublicCBSEndpointsRemoved(t *testing.T) {
 	}
 }
 
-// Fund transfer is not a feature of Mobile DMB: none of its endpoints may be routable.
 func TestFundTransferEndpointsRemoved(t *testing.T) {
 	r := newTestRouter(t)
 	for _, rt := range [][2]string{

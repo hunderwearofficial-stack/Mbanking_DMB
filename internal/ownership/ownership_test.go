@@ -98,7 +98,7 @@ func TestOwnershipCacheIsPerCIFAndPositiveOnly(t *testing.T) {
 	if _, err := r.ResolveSavingsAccount(ctx, "uA", "CIF-A", "", "111"); err != nil {
 		t.Fatal(err)
 	}
-	// A cached list of CIF-A must never answer for CIF-B.
+
 	if _, err := r.ResolveSavingsAccount(ctx, "uB", "CIF-B", "", "111"); !errors.Is(err, ErrNotOwned) {
 		t.Fatalf("rekening CIF-A tidak boleh dapat diakses CIF-B: %v", err)
 	}
@@ -106,8 +106,6 @@ func TestOwnershipCacheIsPerCIFAndPositiveOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// While cached, a CBS outage does not interrupt the owner; a newly opened account is
-	// still looked up (negative answers are not cached).
 	cbs.fail = true
 	if _, err := r.ResolveSavingsAccount(ctx, "uA", "CIF-A", "", "111"); err != nil {
 		t.Fatalf("daftar rekening yang ter-cache harus dipakai: %v", err)

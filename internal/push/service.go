@@ -31,7 +31,7 @@ var (
 
 const (
 	StatusQueued       = "QUEUED"
-	StatusAccepted     = "ACCEPTED" // accepted by FCM — not proof that the phone displayed it
+	StatusAccepted     = "ACCEPTED"
 	StatusFailed       = "FAILED"
 	StatusInvalidToken = "INVALID_TOKEN"
 )
@@ -444,7 +444,7 @@ func (s *Service) sendToDevices(ctx context.Context, c *Client, devices []Device
 			continue
 		}
 		if res.RowsAffected == 0 {
-			continue // already sent to this device for this message
+			continue
 		}
 		token, err := crypto.DecryptString(d.TokenEnc)
 		if err != nil {

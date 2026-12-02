@@ -138,7 +138,7 @@ func MigrateUp(ctx context.Context, db *gorm.DB) ([]Migration, error) {
 	if _, err := conn.ExecContext(ctx, `SELECT pg_advisory_lock($1)`, migrationLockID); err != nil {
 		return nil, err
 	}
-	defer conn.ExecContext(context.Background(), `SELECT pg_advisory_unlock($1)`, migrationLockID) //nolint:errcheck
+	defer conn.ExecContext(context.Background(), `SELECT pg_advisory_unlock($1)`, migrationLockID)
 
 	if _, err := conn.ExecContext(ctx, createMigrationsTable); err != nil {
 		return nil, err

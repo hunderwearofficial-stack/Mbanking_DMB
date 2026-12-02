@@ -17,10 +17,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TestIntegration_UpgradeFromLegacySchema verifies that the versioned migrations adopt
-// a database created by the former GORM AutoMigrate (no schema_migrations table,
-// audit_logs without seq/hash columns, admin_users.role defaulting to SUPER_ADMIN)
-// without data loss, and that the audit hash chain starts cleanly after legacy rows.
 func TestIntegration_UpgradeFromLegacySchema(t *testing.T) {
 	e := setupIT(t)
 	db := e.db
@@ -76,8 +72,6 @@ func TestIntegration_UpgradeFromLegacySchema(t *testing.T) {
 	}
 }
 
-// TestIntegration_MigrationsAreVersionedAndTamperEvident checks idempotency, the
-// startup guard and checksum verification of applied migrations.
 func TestIntegration_MigrationsAreVersionedAndTamperEvident(t *testing.T) {
 	e := setupIT(t)
 	ctx := context.Background()
@@ -94,12 +88,12 @@ func TestIntegration_MigrationsAreVersionedAndTamperEvident(t *testing.T) {
 	if cfgRows != 1 || callCenter != "" {
 		t.Fatalf("default config must exist without fabricated contact data: rows=%d call_center=%q", cfgRows, callCenter)
 	}
-	// An applied migration whose recorded checksum differs must be detected.
+
 	e.db.Exec("UPDATE schema_migrations SET checksum = repeat('0', 64) WHERE version = 2")
 	if err := database.EnsureSchemaCurrent(ctx, e.db); err == nil || !strings.Contains(err.Error(), "checksum") {
 		t.Fatalf("checksum mismatch must be reported, got %v", err)
 	}
-	// A database newer than the binary must be refused.
+
 	e.db.Exec("UPDATE schema_migrations SET checksum = (SELECT checksum FROM schema_migrations WHERE version = 1) WHERE version = 2")
 	e.db.Exec("INSERT INTO schema_migrations (version, name, checksum) VALUES (9999, 'future', repeat('0', 64))")
 	if _, err := database.MigrateUp(ctx, e.db); err == nil {
@@ -107,15 +101,13 @@ func TestIntegration_MigrationsAreVersionedAndTamperEvident(t *testing.T) {
 	}
 }
 
-// TestIntegration_RekeyLegacyPII verifies the key-rotation tool converts plaintext
-// and enc:v1 (previous key) values to enc:v2 without changing the plaintext.
 func TestIntegration_RekeyLegacyPII(t *testing.T) {
 	e := setupIT(t)
 	const prevKey = "a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0"
 	if err := crypto.InitKeys(itEncKeyHex, prevKey); err != nil {
 		t.Fatal(err)
 	}
-	// Produce a v1 value with the previous key by temporarily making it the active key.
+
 	if err := crypto.InitKeys(prevKey, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -158,9 +150,6 @@ func TestIntegration_RekeyLegacyPII(t *testing.T) {
 	_ = crypto.InitKeys(itEncKeyHex, "")
 }
 
-// TestIntegration_DeviceBindingRollback runs the manual rollback scripts (0015, then
-// 0013/0014): customer bindings survive, 0015 revokes App Attest keys without deleting
-// any key row, and migrating up again restores the schema (re-runnable after rollback).
 func TestIntegration_DeviceBindingRollback(t *testing.T) {
 	e := setupIT(t)
 	ctx := context.Background()
@@ -175,7 +164,7 @@ func TestIntegration_DeviceBindingRollback(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 	}
-	// An App Attest key and an ES256 key exist before the rollback of 0015.
+
 	e.db.Exec(`INSERT INTO device_keys (user_id, device_id, platform, algorithm, public_key, key_fingerprint, security_level, enrolled_via, app_attest_key_id, attestation_status)
 		VALUES (?, 'ios-x', 'ios', 'APPATTEST', 'pk', repeat('a', 64), 'SECURE_ENCLAVE', 'OTP_ENROLLMENT', 'kid', 'HARDWARE_VERIFIED')`, u.ID)
 	run("0015_device_attestation_down.sql")
@@ -186,7 +175,7 @@ func TestIntegration_DeviceBindingRollback(t *testing.T) {
 	if keys != 1 || active != 0 || maxVersion != 14 {
 		t.Fatalf("after 0015 rollback: keys=%d active=%d max_version=%d", keys, active, maxVersion)
 	}
-	e.db.Exec("DELETE FROM device_keys") // test fixture cleanup before dropping the tables
+	e.db.Exec("DELETE FROM device_keys")
 	run("0013_0014_device_key_binding_down.sql")
 	var tables int64
 	e.db.Raw("SELECT count(*) FROM information_schema.tables WHERE table_name IN ('device_keys','device_challenges')").Scan(&tables)
@@ -209,9 +198,6 @@ func TestIntegration_DeviceBindingRollback(t *testing.T) {
 	}
 }
 
-// TestIntegration_PurgeDeviceChallenges (DB-M3): only challenges expired longer than the
-// retention period are deleted, the retention cannot be shorter than 24 hours, and the
-// application role cannot delete challenges itself (see db_roles_test).
 func TestIntegration_PurgeDeviceChallenges(t *testing.T) {
 	e := setupIT(t)
 	ctx := context.Background()

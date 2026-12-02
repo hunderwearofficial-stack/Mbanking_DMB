@@ -50,7 +50,6 @@ func application(ptype, pin, acc string) ProductApplicationInput {
 		TenorMonths: 12, PIN: pin, AccountNumber: acc, PurposeOrSource: "Rek: 999"}
 }
 
-// SEC-03: the PIN is verified by the endpoint that records the application.
 func TestApplicationRequiresServerSidePIN(t *testing.T) {
 	repo := &fakeRepo{}
 	svc := newSvc(repo)
@@ -67,7 +66,6 @@ func TestApplicationRequiresServerSidePIN(t *testing.T) {
 	}
 }
 
-// SEC-03: a disbursement request may only concern the customer's own deposit.
 func TestDisbursementRequiresOwnedDeposit(t *testing.T) {
 	repo := &fakeRepo{}
 	svc := newSvc(repo)

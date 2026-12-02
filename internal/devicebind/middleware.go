@@ -11,9 +11,9 @@ import (
 )
 
 const (
-	CodeDeviceVerification  = "10" // signature missing / invalid / expired / replayed
-	CodeEnrollmentRequired  = "11" // enforced mode: no active key yet
-	CodeAttestationRequired = "13" // attestation enforce: the device cannot prove a genuine hardware key
+	CodeDeviceVerification  = "10"
+	CodeEnrollmentRequired  = "11"
+	CodeAttestationRequired = "13"
 )
 
 func (s *Service) RequireEnrolled(exemptPrefixes ...string) gin.HandlerFunc {
