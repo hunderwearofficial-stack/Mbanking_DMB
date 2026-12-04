@@ -718,8 +718,8 @@ class _HelpdeskScreenState extends State<HelpdeskScreen> {
                   children: [
                     _contactRow(
                       icon: Icons.support_agent_rounded,
-                      label: 'Telepon CS Gratis (Internet)',
-                      value: 'Panggilan Suara Langsung ke Petugas CS',
+                      label: 'Telepon Contact Center Gratis (Internet)',
+                      value: 'Panggilan Suara Langsung ke Petugas Contact Center',
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const CsVoiceCallScreen()),
                       ),

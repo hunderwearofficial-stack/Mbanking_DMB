@@ -6,6 +6,7 @@ import (
 
 	"mbanking-bpr/internal/domain"
 	"mbanking-bpr/internal/model"
+	"mbanking-bpr/pkg/crypto"
 
 	"gorm.io/gorm"
 )
@@ -45,8 +46,8 @@ func (p *DatabaseCBSProvider) RegistrationCheck(ctx context.Context, accountNumb
 		return nil, ErrAccountNotFound
 	}
 	return &domain.CBSRegistrationCheckData{
-		CIF:       user.CIF,
-		NoHP:      user.PhoneNumber,
+		CIF:       user.CIF.String(),
+		NoHP:      user.PhoneNumber.String(),
 		Terdaftar: user.PasswordHash != "",
 	}, nil
 }
@@ -64,7 +65,7 @@ func (p *DatabaseCBSProvider) RegistrationComplete(ctx context.Context, accountN
 		return nil, ErrAccountNotFound
 	}
 	return &domain.CBSRegistrationCompleteData{
-		CIF:       user.CIF,
+		CIF:       user.CIF.String(),
 		Terdaftar: true,
 	}, nil
 }
@@ -74,13 +75,13 @@ func (p *DatabaseCBSProvider) GetCustomerByCIF(ctx context.Context, cifNumber st
 		return nil, ErrAccountNotFound
 	}
 	var user model.User
-	if err := p.db.WithContext(ctx).Where("cif = ?", cifNumber).First(&user).Error; err != nil {
+	if err := p.db.WithContext(ctx).Where("cif_hash = ?", crypto.BlindIndex(cifNumber)).First(&user).Error; err != nil {
 		return nil, ErrAccountNotFound
 	}
 	return &domain.CBSNasabahData{
-		CIF:   user.CIF,
-		Nama:  user.FullName,
-		NoHP:  user.PhoneNumber,
+		CIF:   user.CIF.String(),
+		Nama:  user.FullName.String(),
+		NoHP:  user.PhoneNumber.String(),
 		Email: string(user.Email),
 	}, nil
 }
@@ -90,14 +91,14 @@ func (p *DatabaseCBSProvider) GetSavingsAccountsByCIF(ctx context.Context, cifNu
 		return nil, ErrAccountNotFound
 	}
 	var user model.User
-	if err := p.db.WithContext(ctx).Preload("Accounts").Where("cif = ?", cifNumber).First(&user).Error; err != nil {
+	if err := p.db.WithContext(ctx).Preload("Accounts").Where("cif_hash = ?", crypto.BlindIndex(cifNumber)).First(&user).Error; err != nil {
 		return nil, ErrAccountNotFound
 	}
 	var items []domain.CBSSavingsAccountItem
 	for _, acc := range user.Accounts {
 		items = append(items, domain.CBSSavingsAccountItem{
 			NomorRekening:  acc.AccountNumber,
-			Nama:           user.FullName,
+			Nama:           user.FullName.String(),
 			ProdukTabungan: acc.AccountType,
 			Saldo:          acc.Balance,
 		})
@@ -214,7 +215,7 @@ func (p *DatabaseCBSProvider) InquireBankAccount(ctx context.Context, bankCode, 
 	return &domain.BankAccountInquiry{
 		BankCode:          bankCode,
 		AccountNumber:     accountNumber,
-		AccountHolderName: user.FullName,
+		AccountHolderName: user.FullName.String(),
 		Source:            "CBS_INQUIRY",
 	}, nil
 }

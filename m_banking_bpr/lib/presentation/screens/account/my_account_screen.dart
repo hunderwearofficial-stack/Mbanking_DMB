@@ -261,7 +261,7 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                         ),
                         if (data.savings.isEmpty)
                           _emptyCard('Belum ada rekening tabungan aktif.')
-                        else
+                        else ...[
                           ...data.savings.map((acc) {
                             final no = _pickField(acc, ['nomor_rekening', 'account_number', 'no_rekening', 'rekening']);
                             final name = _pickField(
@@ -270,36 +270,51 @@ class _MyAccountScreenState extends State<MyAccountScreen> {
                               fallback: 'Tabungan Bank DMB',
                             );
                             final bal = Money.tryParse(acc['saldo'] ?? acc['balance']) ?? Money.zero();
-                            return Column(
-                              children: [
-                                _productCard(
-                                  title: name,
-                                  subtitle: 'No. Rekening: $no',
-                                  trailing: CurrencyFormatter.formatRupiah(bal),
-                                  icon: Icons.account_balance_wallet_rounded,
-                                  color: AppColors.primaryNavy,
-                                  onTap: () => Navigator.of(context).push(
-                                    MaterialPageRoute(builder: (_) => const BalanceSummaryScreen()),
-                                  ),
-                                ),
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: TextButton.icon(
-                                    onPressed: () => Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) => SavingsWithdrawalScreen(initialAccountNo: no),
-                                      ),
-                                    ),
-                                    icon: const Icon(Icons.outbox_rounded, size: 16),
-                                    label: const Text(
-                                      'Tarik Dana dari Tabungan Ini',
-                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                            return _productCard(
+                              title: name,
+                              subtitle: 'No. Rekening: $no',
+                              trailing: CurrencyFormatter.formatRupiah(bal),
+                              icon: Icons.account_balance_wallet_rounded,
+                              color: AppColors.primaryNavy,
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(builder: (_) => const BalanceSummaryScreen()),
+                              ),
                             );
                           }),
+                          const SizedBox(height: 4),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 46,
+                            child: ElevatedButton.icon(
+                              onPressed: () {
+                                final primaryNo = _pickField(
+                                  data.savings.first,
+                                  ['nomor_rekening', 'account_number', 'no_rekening', 'rekening'],
+                                );
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => SavingsWithdrawalScreen(
+                                      initialAccountNo: primaryNo.isNotEmpty ? primaryNo : null,
+                                    ),
+                                  ),
+                                );
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primaryNavy,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              icon: const Icon(Icons.outbox_rounded, size: 18),
+                              label: const Text(
+                                'Tarik Dana Tabungan',
+                                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 14),
                       ],
 

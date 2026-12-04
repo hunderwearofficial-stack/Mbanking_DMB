@@ -258,12 +258,12 @@ class _SmartSecurityCapsuleState extends State<SmartSecurityCapsule>
                             onPressed: () {
                               final num = BankContact.whatsAppDisplay;
                               Clipboard.setData(ClipboardData(text: num));
-                              AppToast.showSuccess(context, 'Nomor WhatsApp CS disalin: $num');
+                              AppToast.showSuccess(context, 'Nomor WhatsApp Contact Center disalin: $num');
                             },
                             icon: const Icon(Icons.chat_bubble_outline,
                                 size: 16, color: Color(0xFF16984B)),
                             label: Text(
-                              'WhatsApp CS',
+                              'WhatsApp Contact Center',
                               style: GoogleFonts.plusJakartaSans(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,

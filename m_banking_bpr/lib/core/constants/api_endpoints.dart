@@ -49,6 +49,7 @@ class ApiEndpoints {
   static const String withdrawalInquire = '/api/v1/withdrawals/inquire-account';
   static const String withdrawalSavedAccounts = '/api/v1/withdrawals/saved-accounts';
   static const String withdrawalMethods = '/api/v1/withdrawals/methods';
+  static const String withdrawalBanks = '/api/v1/withdrawals/banks';
   static const String withdrawals = '/api/v1/withdrawals';
   static const String helpdeskFaqs = '/api/v1/helpdesk/faqs';
   static const String helpdeskInquiries = '/api/v1/helpdesk/inquiries';

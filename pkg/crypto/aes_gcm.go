@@ -3,7 +3,9 @@ package crypto
 import (
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"database/sql/driver"
 	"encoding/base64"
 	"encoding/hex"
@@ -250,4 +252,21 @@ func (e EncryptedString) String() string {
 
 func (e EncryptedString) IsEmpty() bool {
 	return string(e) == ""
+}
+
+// BlindIndex computes a deterministic HMAC-SHA256 hex digest for exact-match
+// lookups on encrypted columns (e.g. cif_hash, phone_hash).
+func BlindIndex(value string) string {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" {
+		return ""
+	}
+	key, _, err := getKeys()
+	if err != nil || len(key) == 0 {
+		sum := sha256.Sum256([]byte(trimmed))
+		return hex.EncodeToString(sum[:])
+	}
+	mac := hmac.New(sha256.New, key)
+	mac.Write([]byte(trimmed))
+	return hex.EncodeToString(mac.Sum(nil))
 }

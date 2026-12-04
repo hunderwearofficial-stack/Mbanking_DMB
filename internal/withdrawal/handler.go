@@ -88,6 +88,37 @@ var defaultFeeSettings = []WithdrawalFeeSetting{
 	{Code: "RTGS", Name: "RTGS", Fee: money.Rupiah(25000), Enabled: true, SortOrder: 5},
 }
 
+type MasterBank struct {
+	Code           string        `json:"code" gorm:"primaryKey;type:varchar(32)"`
+	Name           string        `json:"name" gorm:"type:varchar(100);not null"`
+	Classification string        `json:"classification" gorm:"type:varchar(32);not null;default:'BI_FAST'"`
+	CustomFee      *money.Amount `json:"custom_fee" gorm:"type:decimal(15,2)"`
+	Enabled        bool          `json:"enabled" gorm:"type:boolean;default:true"`
+	SortOrder      int           `json:"sort_order" gorm:"type:int;default:0"`
+	UpdatedBy      string        `json:"updated_by" gorm:"type:varchar(80)"`
+	UpdatedAt      time.Time     `json:"updated_at" gorm:"autoUpdateTime"`
+}
+
+func (MasterBank) TableName() string { return "master_banks" }
+
+type MasterBankView struct {
+	MasterBank
+	ClassificationName string       `json:"classification_name"`
+	EffectiveFee       money.Amount `json:"effective_fee"`
+}
+
+var defaultMasterBanks = []MasterBank{
+	{Code: "DMB", Name: "Bank DMB (Tabungan DMB)", Classification: "DMB", Enabled: true, SortOrder: 1},
+	{Code: "BCA", Name: "BCA", Classification: "BI_FAST", Enabled: true, SortOrder: 2},
+	{Code: "BRI", Name: "BRI", Classification: "BI_FAST", Enabled: true, SortOrder: 3},
+	{Code: "BNI", Name: "BNI", Classification: "BI_FAST", Enabled: true, SortOrder: 4},
+	{Code: "MANDIRI", Name: "Mandiri", Classification: "BI_FAST", Enabled: true, SortOrder: 5},
+	{Code: "BSI", Name: "BSI", Classification: "BI_FAST", Enabled: true, SortOrder: 6},
+	{Code: "CIMB", Name: "CIMB Niaga", Classification: "BI_FAST", Enabled: true, SortOrder: 7},
+	{Code: "DANAMON", Name: "Danamon", Classification: "BI_FAST", Enabled: true, SortOrder: 8},
+	{Code: "PERMATA", Name: "Permata", Classification: "BI_FAST", Enabled: true, SortOrder: 9},
+}
+
 type PINVerifier func(ctx context.Context, userID, pin, deviceID string) error
 
 type PushNotifier interface {
@@ -103,8 +134,9 @@ type Handler struct {
 
 func NewHandler(db *gorm.DB, cbsProv cbsprovider.CBSProvider, verifyPIN PINVerifier, pushSvc PushNotifier) *Handler {
 	if db != nil {
-		_ = db.AutoMigrate(&SavedBankAccount{}, &SavingsWithdrawal{}, &WithdrawalFeeSetting{})
+		_ = db.AutoMigrate(&SavedBankAccount{}, &SavingsWithdrawal{}, &WithdrawalFeeSetting{}, &MasterBank{})
 		ensureDefaultFeeSettings(db)
+		ensureDefaultMasterBanks(db)
 	}
 	return &Handler{
 		db:        db,
@@ -118,9 +150,71 @@ func ensureDefaultFeeSettings(db *gorm.DB) {
 	if db == nil {
 		return
 	}
+	var count int64
+	if err := db.Model(&WithdrawalFeeSetting{}).Count(&count).Error; err == nil && count > 0 {
+		return
+	}
 	for _, d := range defaultFeeSettings {
 		_ = db.Clauses(clause.OnConflict{DoNothing: true}).Create(&d).Error
 	}
+}
+
+func ensureDefaultMasterBanks(db *gorm.DB) {
+	if db == nil {
+		return
+	}
+	var count int64
+	if err := db.Model(&MasterBank{}).Count(&count).Error; err == nil && count > 0 {
+		return
+	}
+	for _, b := range defaultMasterBanks {
+		_ = db.Clauses(clause.OnConflict{DoNothing: true}).Create(&b).Error
+	}
+}
+
+func (h *Handler) loadMasterBanks(ctx context.Context, onlyEnabled bool) []MasterBankView {
+	fees := h.loadFeeSettings(ctx, false)
+	feeMap := make(map[string]WithdrawalFeeSetting, len(fees))
+	for _, f := range fees {
+		feeMap[f.Code] = f
+	}
+
+	var banks []MasterBank
+	if h.db != nil {
+		q := h.db.WithContext(ctx).Order("sort_order ASC, name ASC")
+		if onlyEnabled {
+			q = q.Where("enabled = true")
+		}
+		_ = q.Find(&banks).Error
+	}
+	if len(banks) == 0 {
+		for _, b := range defaultMasterBanks {
+			if onlyEnabled && !b.Enabled {
+				continue
+			}
+			banks = append(banks, b)
+		}
+	}
+
+	out := make([]MasterBankView, 0, len(banks))
+	for _, b := range banks {
+		cls, ok := feeMap[b.Classification]
+		clsName := b.Classification
+		effFee := money.Amount(0)
+		if ok {
+			clsName = cls.Name
+			effFee = cls.Fee
+		}
+		if b.CustomFee != nil {
+			effFee = *b.CustomFee
+		}
+		out = append(out, MasterBankView{
+			MasterBank:         b,
+			ClassificationName: clsName,
+			EffectiveFee:       effFee,
+		})
+	}
+	return out
 }
 
 func (h *Handler) loadFeeSettings(ctx context.Context, onlyEnabled bool) []WithdrawalFeeSetting {
@@ -208,7 +302,7 @@ func (h *Handler) InquireAccount(c *gin.Context) {
 		return
 	}
 
-	srcAcc, err := h.findOwnedSavings(c.Request.Context(), user.CIF, in.SourceAccountNo)
+	srcAcc, err := h.findOwnedSavings(c.Request.Context(), user.CIF.String(), in.SourceAccountNo)
 	if err != nil {
 		response.Error(c, http.StatusBadRequest, err.Error(), "01", nil)
 		return
@@ -225,7 +319,7 @@ func (h *Handler) InquireAccount(c *gin.Context) {
 		return
 	}
 
-	ownerName := strings.TrimSpace(user.FullName)
+	ownerName := strings.TrimSpace(user.FullName.String())
 	if h.cbsProv == nil {
 		response.Error(c, http.StatusServiceUnavailable, "Layanan verifikasi rekening bank dari CBS belum tersedia", "CBS_INQUIRY_UNAVAILABLE", nil)
 		return
@@ -337,7 +431,7 @@ func (h *Handler) CreateSavedAccount(c *gin.Context) {
 	}
 
 	holderName := strings.TrimSpace(inq.AccountHolderName)
-	if !isHolderNameMatch(holderName, user.FullName) {
+	if !isHolderNameMatch(holderName, user.FullName.String()) {
 		response.Error(c, http.StatusBadRequest, fmt.Sprintf("Nama pemilik rekening tujuan (%s) harus sama dengan pemilik tabungan (%s)", holderName, user.FullName), "NAME_MISMATCH", nil)
 		return
 	}
@@ -426,7 +520,7 @@ func (h *Handler) CreateWithdrawal(c *gin.Context) {
 		return
 	}
 
-	srcAcc, err := h.findOwnedSavings(c.Request.Context(), user.CIF, in.SourceAccountNo)
+	srcAcc, err := h.findOwnedSavings(c.Request.Context(), user.CIF.String(), in.SourceAccountNo)
 	if err != nil {
 		response.Error(c, http.StatusBadRequest, err.Error(), "01", nil)
 		return
@@ -446,26 +540,42 @@ func (h *Handler) CreateWithdrawal(c *gin.Context) {
 	}
 
 	methodCode := strings.ToUpper(strings.TrimSpace(in.TransferMethod))
-	if bankCode == "DMB" {
-		methodCode = "DMB"
-	} else if methodCode == "" || methodCode == "DMB" {
-		methodCode = "BI_FAST"
-	}
-
-	var feeCfg *WithdrawalFeeSetting
-	for _, s := range h.loadFeeSettings(c.Request.Context(), true) {
-		if s.Code == methodCode {
-			copyItem := s
-			feeCfg = &copyItem
+	var selectedBank *MasterBankView
+	for _, b := range h.loadMasterBanks(c.Request.Context(), true) {
+		if b.Code == bankCode {
+			copyB := b
+			selectedBank = &copyB
 			break
 		}
 	}
-	if feeCfg == nil {
-		response.Error(c, http.StatusBadRequest, "Metode transfer tidak tersedia atau sedang dinonaktifkan", "01", nil)
-		return
+
+	if methodCode == "" && selectedBank != nil {
+		methodCode = selectedBank.Classification
+	}
+	if bankCode == "DMB" {
+		methodCode = "DMB"
+	} else if methodCode == "" {
+		methodCode = "BI_FAST"
 	}
 
-	adminFee := feeCfg.Fee
+	var adminFee money.Amount
+	if selectedBank != nil && selectedBank.CustomFee != nil && methodCode == selectedBank.Classification {
+		adminFee = *selectedBank.CustomFee
+	} else {
+		var feeCfg *WithdrawalFeeSetting
+		for _, s := range h.loadFeeSettings(c.Request.Context(), true) {
+			if s.Code == methodCode {
+				copyItem := s
+				feeCfg = &copyItem
+				break
+			}
+		}
+		if feeCfg == nil {
+			response.Error(c, http.StatusBadRequest, "Klasifikasi / metode transfer tidak tersedia atau sedang dinonaktifkan", "01", nil)
+			return
+		}
+		adminFee = feeCfg.Fee
+	}
 	if adminFee < 0 {
 		adminFee = 0
 	}
@@ -502,7 +612,7 @@ func (h *Handler) CreateWithdrawal(c *gin.Context) {
 	if verificationSource == "" {
 		verificationSource = "CBS_INQUIRY"
 	}
-	if !isHolderNameMatch(holderName, user.FullName) {
+	if !isHolderNameMatch(holderName, user.FullName.String()) {
 		response.Error(c, http.StatusBadRequest, fmt.Sprintf("Nama pemilik rekening tujuan (%s) harus sama dengan pemilik tabungan (%s)", holderName, user.FullName), "NAME_MISMATCH", nil)
 		return
 	}
@@ -515,9 +625,9 @@ func (h *Handler) CreateWithdrawal(c *gin.Context) {
 	w := SavingsWithdrawal{
 		ID:                 uuid.NewString(),
 		UserID:             user.ID,
-		CIF:                user.CIF,
-		CustomerName:       user.FullName,
-		PhoneNumber:        user.PhoneNumber,
+		CIF:                user.CIF.String(),
+		CustomerName:       user.FullName.String(),
+		PhoneNumber:        user.PhoneNumber.String(),
 		SourceAccountNo:    srcAcc.NomorRekening,
 		SourceProductName:  srcAcc.NamaProduk,
 		SourceBalance:      availBal,
@@ -822,4 +932,140 @@ func (h *Handler) AdminUpdateFeeSettings(c *gin.Context) {
 	}).Error
 
 	response.Success(c, "Pengaturan biaya admin penarikan berhasil disimpan", h.loadFeeSettings(c.Request.Context(), false))
+}
+
+func (h *Handler) AdminUpsertFeeSetting(c *gin.Context) {
+	var in struct {
+		Code      string       `json:"code" binding:"required"`
+		Name      string       `json:"name" binding:"required"`
+		Fee       money.Amount `json:"fee"`
+		Enabled   bool         `json:"enabled"`
+		SortOrder int          `json:"sort_order"`
+	}
+	if err := c.ShouldBindJSON(&in); err != nil {
+		response.Error(c, http.StatusBadRequest, "Data klasifikasi biaya tidak lengkap", "01", nil)
+		return
+	}
+	code := strings.ToUpper(strings.TrimSpace(in.Code))
+	name := strings.TrimSpace(in.Name)
+	if code == "" || name == "" || in.Fee < 0 {
+		response.Error(c, http.StatusBadRequest, "Kode, nama klasifikasi, dan biaya valid wajib diisi", "01", nil)
+		return
+	}
+	adminActor := strings.TrimSpace(c.GetString(middleware.CtxAdminUsername))
+	if adminActor == "" {
+		adminActor = c.GetString(middleware.CtxAdminRole)
+	}
+	item := WithdrawalFeeSetting{
+		Code:      code,
+		Name:      name,
+		Fee:       in.Fee,
+		Enabled:   in.Enabled,
+		SortOrder: in.SortOrder,
+		UpdatedBy: adminActor,
+		UpdatedAt: time.Now(),
+	}
+	if err := h.db.WithContext(c.Request.Context()).Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "code"}},
+		DoUpdates: clause.AssignmentColumns([]string{"name", "fee", "enabled", "sort_order", "updated_by", "updated_at"}),
+	}).Create(&item).Error; err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal menyimpan klasifikasi biaya", "99", nil)
+		return
+	}
+	response.Success(c, "Klasifikasi biaya berhasil disimpan", h.loadFeeSettings(c.Request.Context(), false))
+}
+
+func (h *Handler) AdminDeleteFeeSetting(c *gin.Context) {
+	code := strings.ToUpper(strings.TrimSpace(c.Param("code")))
+	if code == "" {
+		response.Error(c, http.StatusBadRequest, "Kode klasifikasi wajib diisi", "01", nil)
+		return
+	}
+	if err := h.db.WithContext(c.Request.Context()).Where("code = ?", code).Delete(&WithdrawalFeeSetting{}).Error; err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal menghapus klasifikasi biaya", "99", nil)
+		return
+	}
+	response.Success(c, "Klasifikasi biaya dihapus", h.loadFeeSettings(c.Request.Context(), false))
+}
+
+func (h *Handler) ListBanks(c *gin.Context) {
+	response.Success(c, "Daftar bank tujuan", h.loadMasterBanks(c.Request.Context(), true))
+}
+
+func (h *Handler) AdminListBanks(c *gin.Context) {
+	response.Success(c, "Daftar master bank", h.loadMasterBanks(c.Request.Context(), false))
+}
+
+func (h *Handler) AdminUpsertBank(c *gin.Context) {
+	var in struct {
+		Code           string        `json:"code" binding:"required"`
+		Name           string        `json:"name" binding:"required"`
+		Classification string        `json:"classification" binding:"required"`
+		CustomFee      *money.Amount `json:"custom_fee"`
+		Enabled        bool          `json:"enabled"`
+		SortOrder      int           `json:"sort_order"`
+	}
+	if err := c.ShouldBindJSON(&in); err != nil {
+		response.Error(c, http.StatusBadRequest, "Data master bank tidak lengkap", "01", nil)
+		return
+	}
+	code := strings.ToUpper(strings.TrimSpace(in.Code))
+	name := strings.TrimSpace(in.Name)
+	cls := strings.ToUpper(strings.TrimSpace(in.Classification))
+	if code == "" || name == "" || cls == "" {
+		response.Error(c, http.StatusBadRequest, "Kode bank, nama bank, dan klasifikasi wajib diisi", "01", nil)
+		return
+	}
+	if in.CustomFee != nil && *in.CustomFee < 0 {
+		response.Error(c, http.StatusBadRequest, "Biaya khusus bank tidak boleh negatif", "01", nil)
+		return
+	}
+
+	adminActor := strings.TrimSpace(c.GetString(middleware.CtxAdminUsername))
+	if adminActor == "" {
+		adminActor = c.GetString(middleware.CtxAdminRole)
+	}
+	item := MasterBank{
+		Code:           code,
+		Name:           name,
+		Classification: cls,
+		CustomFee:      in.CustomFee,
+		Enabled:        in.Enabled,
+		SortOrder:      in.SortOrder,
+		UpdatedBy:      adminActor,
+		UpdatedAt:      time.Now(),
+	}
+	if err := h.db.WithContext(c.Request.Context()).Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "code"}},
+		DoUpdates: clause.AssignmentColumns([]string{"name", "classification", "custom_fee", "enabled", "sort_order", "updated_by", "updated_at"}),
+	}).Create(&item).Error; err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal menyimpan master bank", "99", nil)
+		return
+	}
+
+	_ = h.db.WithContext(c.Request.Context()).Create(&model.AuditLog{
+		ActorType: "ADMIN",
+		ActorID:   c.GetString(middleware.CtxAdminID),
+		ActorName: adminActor,
+		Action:    "MASTER_BANK_UPSERT",
+		Target:    code,
+		Status:    "SUCCESS",
+		IPAddress: c.ClientIP(),
+		Details:   fmt.Sprintf("name=%s class=%s enabled=%v", name, cls, in.Enabled),
+	}).Error
+
+	response.Success(c, "Master bank berhasil disimpan", h.loadMasterBanks(c.Request.Context(), false))
+}
+
+func (h *Handler) AdminDeleteBank(c *gin.Context) {
+	code := strings.ToUpper(strings.TrimSpace(c.Param("code")))
+	if code == "" {
+		response.Error(c, http.StatusBadRequest, "Kode bank wajib diisi", "01", nil)
+		return
+	}
+	if err := h.db.WithContext(c.Request.Context()).Where("code = ?", code).Delete(&MasterBank{}).Error; err != nil {
+		response.Error(c, http.StatusInternalServerError, "Gagal menghapus bank", "99", nil)
+		return
+	}
+	response.Success(c, "Bank berhasil dihapus dari master", h.loadMasterBanks(c.Request.Context(), false))
 }

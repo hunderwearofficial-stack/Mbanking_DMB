@@ -1,9 +1,6 @@
 package com.example.m_banking_bpr
 
-import android.content.pm.PackageManager
 import android.os.Build
-import android.os.Bundle
-import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -14,26 +11,6 @@ import java.io.InputStreamReader
 class MainActivity : FlutterFragmentActivity() {
     private val CHANNEL = "com.bprdmb.mbanking/device_info"
 
-    private fun isProductionFlavor(): Boolean {
-        return try {
-            val appInfo = packageManager.getApplicationInfo(packageName, PackageManager.GET_META_DATA)
-            val flavor = appInfo.metaData?.getString("id.bprdmb.app_flavor")?.trim()?.lowercase()
-            // Audit SEC-15: staging carries realistic data too; only local/development
-            // (and unspecified debug runs) may take screenshots for testing.
-            flavor == "production" || flavor == "staging"
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        // SECURITY: FLAG_SECURE blocks screenshots, screen recording and the recent-apps preview in production and staging.
-        if (isProductionFlavor()) {
-            window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
-        }
-    }
-
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         // Device identity + hardware-backed device key (DeviceIdentityChannel.kt).
@@ -42,36 +19,6 @@ class MainActivity : FlutterFragmentActivity() {
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
-                "setFlagSecure" -> {
-                    try {
-                        val enable = call.argument<Boolean>("enable") ?: true
-                        // SECURITY: screenshot / screen-recording protection cannot be disabled in
-                        // non-debuggable (release) builds.
-                        val debuggable = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
-                        if (!enable && !debuggable) {
-                            result.success(false)
-                            return@setMethodCallHandler
-                        }
-                        runOnUiThread {
-                            if (enable) {
-                                window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
-                            } else {
-                                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                            }
-                            result.success(true)
-                        }
-                    } catch (e: Exception) {
-                        result.error("FLAG_SECURE_ERROR", e.message, null)
-                    }
-                }
-                "isFlagSecureEnabled" -> {
-                    try {
-                        val isSecure = (window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0
-                        result.success(isSecure)
-                    } catch (e: Exception) {
-                        result.error("FLAG_SECURE_CHECK_ERROR", e.message, null)
-                    }
-                }
                 "checkRootStatus" -> {
                     try {
                         val rootResult = checkDeviceRoot()

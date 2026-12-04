@@ -117,8 +117,8 @@ func (s *customerService) CreateProductApplication(ctx context.Context, userID, 
 		if s.ownsDeposit == nil {
 			return nil, fmt.Errorf("%w: verifikasi kepemilikan deposito tidak tersedia", ErrValidation)
 		}
-		if err := s.ownsDeposit(ctx, user.CIF, acc); err != nil {
-			audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "DISBURSEMENT_FOREIGN_DEPOSIT_REFUSED", acc, "DANGER", deviceID, "Pengajuan pencairan untuk deposito yang bukan milik nasabah ditolak")
+		if err := s.ownsDeposit(ctx, user.CIF.String(), acc); err != nil {
+			audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName.String(), "DISBURSEMENT_FOREIGN_DEPOSIT_REFUSED", acc, "DANGER", deviceID, "Pengajuan pencairan untuk deposito yang bukan milik nasabah ditolak")
 			return nil, fmt.Errorf("%w: rekening deposito tidak terdaftar atas nama Anda", ErrValidation)
 		}
 		in.PurposeOrSource = "Deposito " + acc + " | " + in.PurposeOrSource
@@ -139,7 +139,7 @@ func (s *customerService) CreateProductApplication(ctx context.Context, userID, 
 		return nil, fmt.Errorf("%w: batas pengajuan maksimal 2 kali dalam sehari telah tercapai. Silakan ajukan kembali besok", ErrValidation)
 	}
 	app := &model.ProductApplication{
-		UserID: user.ID, CIF: user.CIF, FullName: user.FullName, PhoneNumber: user.PhoneNumber,
+		UserID: user.ID, CIF: user.CIF.String(), FullName: user.FullName.String(), PhoneNumber: user.PhoneNumber.String(),
 		ProductType: ptype, ProductName: name, Amount: in.Amount, TenorMonths: in.TenorMonths,
 		InterestRate: limitLen(illustrativeRate(in.InterestRate), 50), EstimatedReturn: in.EstimatedReturn,
 		PurposeOrSource: limitLen(in.PurposeOrSource, 255),
@@ -148,12 +148,12 @@ func (s *customerService) CreateProductApplication(ctx context.Context, userID, 
 		return nil, err
 	}
 	if ptype == "PENCAIRAN_DEPOSITO" {
-		audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "SUBMIT_DEPOSIT_DISBURSEMENT", app.ProductName, "SUCCESS", user.DeviceID,
+		audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName.String(), "SUBMIT_DEPOSIT_DISBURSEMENT", app.ProductName, "SUCCESS", user.DeviceID,
 			fmt.Sprintf("Pengajuan pencairan deposito %s sebesar %s (%s)", app.ProductName, money.FormatIDR(app.Amount), app.PurposeOrSource))
 		notification.CreateAndPush(ctx, s.repo.DB(), user.ID, "Pengajuan Pencairan Deposito Diterima",
 			fmt.Sprintf("Pengajuan pencairan %s sebesar %s telah diterima dan sedang diproses petugas Bank DMB.", app.ProductName, money.FormatIDR(app.Amount)), notification.CategoryInfo)
 	} else {
-		audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "SUBMIT_PRODUCT_APPLICATION", app.ProductName, "SUCCESS", user.DeviceID,
+		audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName.String(), "SUBMIT_PRODUCT_APPLICATION", app.ProductName, "SUCCESS", user.DeviceID,
 			fmt.Sprintf("Pengajuan %s sebesar %s (Tenor %d bulan)", app.ProductName, money.FormatIDR(app.Amount), app.TenorMonths))
 		notification.CreateAndPush(ctx, s.repo.DB(), user.ID, "Pengajuan "+app.ProductName+" Diterima",
 			fmt.Sprintf("Pengajuan %s sebesar %s (Tenor %d bulan) telah diterima. Petugas Bank DMB akan segera menindaklanjuti.", app.ProductName, money.FormatIDR(app.Amount), app.TenorMonths), notification.CategoryInfo)

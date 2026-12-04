@@ -83,10 +83,6 @@ void main() async {
 
   WidgetsBinding.instance.addPostFrameCallback((_) async {
     try {
-      await SecurityHardeningService.setFlagSecure(AppEnvironment.isProduction);
-    } catch (_) {}
-
-    try {
       await FCMService().initialize(apiClient: apiClient);
     } catch (e) {
       logDebug('FCM init error: $e');

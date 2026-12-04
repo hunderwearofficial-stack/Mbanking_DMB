@@ -27,7 +27,6 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
   static const Color textMuted = AuthUiTokens.textMuted;
   static const Color borderLight = Color(0xFFE8EEF6);
 
-  bool _flagSecureEnabled = true;
   bool _scanningRoot = false;
   RootInspectionResult? _rootResult;
   bool _biometricEnabled = false;
@@ -40,7 +39,6 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
   }
 
   Future<void> _loadSecurityStatus() async {
-    final flagSecure = await SecurityHardeningService.isFlagSecureEnabled();
     final root = await SecurityHardeningService.checkRootStatus();
     if (!mounted) return;
     final storage = context.read<AuthCubit>().authRepository.secureStorage;
@@ -49,7 +47,6 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
 
     if (mounted) {
       setState(() {
-        _flagSecureEnabled = flagSecure;
         _rootResult = root;
         _biometricEnabled = isBio;
         _biometricCap = bioCap;
@@ -487,39 +484,6 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
 
                   ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                    trailing: Icon(
-                      _flagSecureEnabled ? Icons.check_circle_rounded : Icons.info_outline_rounded,
-                      color: _flagSecureEnabled ? dmbGreen : textMuted,
-                      size: 22,
-                    ),
-                    leading: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: _flagSecureEnabled ? const Color(0xFFEFF6FF) : const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        _flagSecureEnabled ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-                        color: _flagSecureEnabled ? royalBlue : textMuted,
-                        size: 22,
-                      ),
-                    ),
-                    title: Text(
-                      'Perlindungan Privasi Layar',
-                      style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w700, color: titleDark),
-                    ),
-                    subtitle: Text(
-                      _flagSecureEnabled
-                          ? 'Aktif (standar perbankan): tangkapan dan rekaman layar diblokir untuk menjaga kerahasiaan data Anda.'
-                          : 'Tidak aktif pada versi pengembangan aplikasi ini.',
-                      style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: textMuted, height: 1.3),
-                    ),
-                  ),
-
-                  const Divider(height: 1, indent: 56, endIndent: 16, color: Color(0xFFF1F5F9)),
-
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                     leading: Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
@@ -677,12 +641,7 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
                   ),
                   const SizedBox(height: 8),
                   _buildTipItem(
-                    '2. Privasi Layar & Ponsel:',
-                    'Layar dilindungi agar saldo dan histori transaksi Anda tidak dapat terekam atau di-screenshot oleh aplikasi lain.',
-                  ),
-                  const SizedBox(height: 8),
-                  _buildTipItem(
-                    '3. Komunikasi Perbankan Terenkripsi:',
+                    '2. Komunikasi Perbankan Terenkripsi:',
                     'Setiap pengiriman data transaksi terenkripsi langsung secara aman dengan sistem perbankan Bank DMB.',
                   ),
                 ],

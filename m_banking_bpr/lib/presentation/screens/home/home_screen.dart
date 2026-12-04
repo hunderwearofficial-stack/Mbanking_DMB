@@ -509,7 +509,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               children: [
                 _buildTopActionIcon(
                   icon: Icons.headset_mic_rounded,
-                  tooltip: 'Customer Service (CS)',
+                  tooltip: 'Contact Center',
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const HelpdeskScreen()),

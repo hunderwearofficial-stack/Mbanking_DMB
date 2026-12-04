@@ -48,7 +48,7 @@ async function requestCsNotifPermission() {
     const perm = await Notification.requestPermission();
     syncCsRingtoneUi();
     if (perm === 'granted' && typeof showToast === 'function') {
-      showToast('Notifikasi panggilan masuk CS diaktifkan', 'success');
+      showToast('Notifikasi panggilan masuk Contact Center diaktifkan', 'success');
     }
   } catch (_) {}
 }
@@ -63,8 +63,8 @@ function notifyIncomingCsCall(call) {
   }
   if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
     try {
-      const n = new Notification('Panggilan Masuk CS Bank DMB', {
-        body: `${caller} (CIF: ${cif}) sedang menelepon Customer Service.`,
+      const n = new Notification('Panggilan Masuk Contact Center Bank DMB', {
+        body: `${caller} (CIF: ${cif}) sedang menelepon Contact Center.`,
         tag: `cs-call-${call.id}`,
         requireInteraction: true,
       });
@@ -171,7 +171,7 @@ function updateCsFloatingPopup(calls, iceServers) {
 
   if (ringingCalls.length > 0) {
     const first = ringingCalls[0];
-    document.title = `(${ringingCalls.length}) Panggilan Masuk CS • ${csVoiceOrigTitle}`;
+    document.title = `(${ringingCalls.length}) Panggilan Masuk Contact Center • ${csVoiceOrigTitle}`;
     notifyIncomingCsCall(first);
     playCsRingtoneOnce();
     box.classList.remove('hidden');

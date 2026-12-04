@@ -146,6 +146,7 @@ func (h *AuthHandler) VerifyActivationOTP(c *gin.Context) {
 	response.Success(c, "Kode OTP berhasil diverifikasi.", gin.H{
 		"verified": true, "full_name": res.FullName, "cif_number": res.CIFNumber, "account_no": res.AccountNo,
 		"masked_phone": res.MaskedPhone, "suggested_username": res.SuggestedUsername,
+		"is_reactivation": res.IsReactivation,
 	})
 }
 

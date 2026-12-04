@@ -1,9 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:pdfx/pdfx.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/content/app_content.dart';
@@ -74,7 +72,10 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
     try {
       final doc = await _repo.fetchActive();
 
-      final bytes = await _repo.fetchPdf(doc);
+      Uint8List? bytes;
+      if (widget.pdfViewBuilder != null) {
+        bytes = await _repo.fetchPdf(doc);
+      }
       if (!mounted) return;
       setState(() {
         _doc = doc;
@@ -552,7 +553,7 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
           ),
           const SizedBox(height: 6),
           const Text(
-            '• Pusat Bantuan & Telepon CS Gratis langsung di dalam aplikasi DMB',
+            '• Pusat Bantuan & Telepon Contact Center Gratis langsung di dalam aplikasi DMB',
             style: TextStyle(fontSize: 12.5, color: AppColors.titleDark, height: 1.45),
           ),
           const Text(
@@ -585,7 +586,7 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
       );
     }
 
-    if (_error != null || _pdfBytes == null) {
+    if (_error != null || (widget.pdfViewBuilder != null && _pdfBytes == null)) {
       return Padding(
         key: const Key('termsError'),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 48),
@@ -634,40 +635,7 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
       );
     }
 
-    final doc = _doc;
-    return Padding(
-      key: const Key('termsPdfVerified'),
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF0FDF4),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFBBF7D0)),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.verified_rounded, color: Color(0xFF15803D), size: 22),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                doc == null
-                    ? 'Dokumen resmi (PDF) telah diverifikasi.'
-                    : 'Dokumen resmi Syarat & Ketentuan versi ${doc.versionNumber} (PDF) telah diverifikasi dan menjadi dasar persetujuan Anda.',
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4),
-              ),
-            ),
-            const SizedBox(width: 8),
-            TextButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => _TermsPdfViewerPage(bytes: _pdfBytes!)),
-              ),
-              child: const Text('Lihat PDF'),
-            ),
-          ],
-        ),
-      ),
-    );
+    return const SizedBox.shrink();
   }
 
   Widget _buildCheckboxItem({
@@ -720,33 +688,6 @@ class _TermsConditionsScreenState extends State<TermsConditionsScreen> {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _TermsPdfViewerPage extends StatefulWidget {
-  const _TermsPdfViewerPage({required this.bytes});
-
-  final Uint8List bytes;
-
-  @override
-  State<_TermsPdfViewerPage> createState() => _TermsPdfViewerPageState();
-}
-
-class _TermsPdfViewerPageState extends State<_TermsPdfViewerPage> {
-  late final PdfControllerPinch _controller = PdfControllerPinch(document: PdfDocument.openData(widget.bytes));
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Syarat & Ketentuan (PDF Resmi)')),
-      body: PdfViewPinch(controller: _controller),
     );
   }
 }

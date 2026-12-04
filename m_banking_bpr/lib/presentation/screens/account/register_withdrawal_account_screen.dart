@@ -25,18 +25,15 @@ class RegisterWithdrawalAccountScreen extends StatefulWidget {
 
 class _RegisterWithdrawalAccountScreenState
     extends State<RegisterWithdrawalAccountScreen> {
-  static const List<Map<String, String>> _bankList = [
-    {'code': 'DMB', 'name': 'Bank DMB (Tabungan DMB)'},
-    {'code': 'BCA', 'name': 'BCA'},
-    {'code': 'BRI', 'name': 'BRI'},
-    {'code': 'BNI', 'name': 'BNI'},
-    {'code': 'MANDIRI', 'name': 'Mandiri'},
-    {'code': 'BSI', 'name': 'BSI'},
-    {'code': 'CIMB', 'name': 'CIMB Niaga'},
-    {'code': 'DANAMON', 'name': 'Danamon'},
-    {'code': 'PERMATA', 'name': 'Permata'},
+  static const List<Map<String, dynamic>> _fallbackBanks = [
+    {'code': 'DMB', 'name': 'Bank DMB (Tabungan DMB)', 'classification_name': 'Sesama Bank DMB', 'effective_fee': 0},
+    {'code': 'BCA', 'name': 'BCA', 'classification_name': 'BI-FAST', 'effective_fee': 2500},
+    {'code': 'BRI', 'name': 'BRI', 'classification_name': 'BI-FAST', 'effective_fee': 2500},
+    {'code': 'BNI', 'name': 'BNI', 'classification_name': 'BI-FAST', 'effective_fee': 2500},
+    {'code': 'MANDIRI', 'name': 'Mandiri', 'classification_name': 'BI-FAST', 'effective_fee': 2500},
   ];
 
+  List<Map<String, dynamic>> _bankList = List<Map<String, dynamic>>.from(_fallbackBanks);
   String _selectedBankCode = 'BCA';
   String _selectedBankName = 'BCA';
 
@@ -50,6 +47,31 @@ class _RegisterWithdrawalAccountScreenState
   bool _inquiryAvailable = false;
   String _ownerName = '';
   String _mismatchReason = '';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadBanks();
+    });
+  }
+
+  Future<void> _loadBanks() async {
+    try {
+      final list = await context.read<AccountRepository>().getWithdrawalBanks();
+      if (!mounted || list.isEmpty) return;
+      setState(() {
+        _bankList = list;
+        if (!_bankList.any((b) => (b['code'] ?? '').toString() == _selectedBankCode)) {
+          _selectedBankCode = (_bankList.first['code'] ?? '').toString();
+          _selectedBankName = (_bankList.first['name'] ?? '').toString();
+        } else {
+          final cur = _bankList.firstWhere((b) => (b['code'] ?? '').toString() == _selectedBankCode);
+          _selectedBankName = (cur['name'] ?? _selectedBankName).toString();
+        }
+      });
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -223,30 +245,36 @@ class _RegisterWithdrawalAccountScreenState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         DropdownButtonFormField<String>(
-                          value: _selectedBankCode,
+                          value: _bankList.any((b) => (b['code'] ?? '').toString() == _selectedBankCode)
+                              ? _selectedBankCode
+                              : (_bankList.first['code'] ?? '').toString(),
                           isExpanded: true,
                           decoration: _inputDeco('Bank Tujuan'),
-                          items: _bankList
-                              .map(
-                                (b) => DropdownMenuItem(
-                                  value: b['code'],
-                                  child: Text(
-                                    b['name']!,
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
+                          items: _bankList.map((b) {
+                            final code = (b['code'] ?? '').toString();
+                            final name = (b['name'] ?? code).toString();
+                            final clsName = (b['classification_name'] ?? b['classification'] ?? '').toString();
+                            final feeNum = double.tryParse((b['effective_fee'] ?? '0').toString()) ?? 0;
+                            final feeStr = feeNum <= 0 ? 'Gratis' : 'Rp ${feeNum.toInt()}';
+                            final label = clsName.isNotEmpty ? '$name · $clsName ($feeStr)' : name;
+                            return DropdownMenuItem(
+                              value: code,
+                              child: Text(
+                                label,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
                                 ),
-                              )
-                              .toList(),
+                              ),
+                            );
+                          }).toList(),
                           onChanged: (code) {
                             if (code == null) return;
-                            final found =
-                                _bankList.firstWhere((e) => e['code'] == code);
+                            final found = _bankList.firstWhere((e) => (e['code'] ?? '').toString() == code);
                             setState(() {
                               _selectedBankCode = code;
-                              _selectedBankName = found['name']!;
+                              _selectedBankName = (found['name'] ?? code).toString();
                               _resetCheck();
                             });
                           },

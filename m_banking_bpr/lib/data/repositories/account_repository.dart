@@ -465,6 +465,21 @@ class AccountRepository {
     return {};
   }
 
+  Future<List<Map<String, dynamic>>> getWithdrawalBanks() async {
+    final response = await apiClient.get(ApiEndpoints.withdrawalBanks);
+    if (response is List) {
+      return List<Map<String, dynamic>>.from(
+        response.map((e) => Map<String, dynamic>.from(e as Map)),
+      );
+    }
+    if (response is Map && response['data'] is List) {
+      return List<Map<String, dynamic>>.from(
+        (response['data'] as List).map((e) => Map<String, dynamic>.from(e as Map)),
+      );
+    }
+    return [];
+  }
+
   Future<List<Map<String, dynamic>>> getWithdrawalTransferMethods() async {
     final response = await apiClient.get(ApiEndpoints.withdrawalMethods);
     if (response is List) {

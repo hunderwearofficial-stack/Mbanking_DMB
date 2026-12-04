@@ -51,8 +51,22 @@ async function loadApprovals() {
 }
 
 async function decideApproval(id, approve) {
-  const note = prompt(approve ? 'Catatan persetujuan (opsional):' : 'Alasan penolakan:') ?? '';
-  if (!approve && !note.trim()) {
+  const note = await showConfirmModal({
+    title: approve ? 'Setujui & Jalankan Permintaan' : 'Tolak Permintaan Persetujuan',
+    message: approve
+      ? 'Apakah Anda yakin ingin menyetujui dan mengeksekusi permintaan ini?'
+      : 'Masukkan alasan penolakan permintaan ini untuk dicatat dalam audit trail:',
+    confirmText: approve ? 'Ya, Setujui & Jalankan' : 'Ya, Tolak Permintaan',
+    cancelText: 'Batal',
+    variant: approve ? 'primary' : 'danger',
+    showInput: true,
+    requireInput: !approve,
+    inputType: 'textarea',
+    inputLabel: approve ? 'Catatan Persetujuan (Opsional)' : 'Alasan Penolakan',
+    inputPlaceholder: approve ? 'Contoh: Sudah diverifikasi sesuai dokumen pendukung...' : 'Contoh: Data tidak sesuai atau belum lengkap...'
+  });
+  if (note === null) return;
+  if (!approve && !String(note).trim()) {
     showToast('Alasan penolakan wajib diisi', 'warning');
     return;
   }
@@ -61,7 +75,7 @@ async function decideApproval(id, approve) {
     const { ok, json } = await safeFetch(ep, {
       method: 'POST',
       headers: getAuthHeaders(),
-      body: JSON.stringify({ note: note.trim() })
+      body: JSON.stringify({ note: String(note).trim() })
     });
     if (!ok || !json.success) {
       showToast(json.message || 'Gagal memproses persetujuan', 'error');

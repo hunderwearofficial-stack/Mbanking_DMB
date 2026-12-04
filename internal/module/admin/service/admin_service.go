@@ -474,7 +474,7 @@ func (s *adminService) ResetCustomerDevice(ctx context.Context, userID string) e
 	if s.sessions != nil {
 		_ = s.sessions.RevokeAllForUser(ctx, user.ID, session.ReasonAdminAction, "")
 	}
-	s.audit(ctx, "UNBIND_CUSTOMER_DEVICE", user.FullName+" ("+user.CIF+")", "WARNING",
+	s.audit(ctx, "UNBIND_CUSTOMER_DEVICE", user.FullName.String()+" ("+user.CIF.String()+")", "WARNING",
 		fmt.Sprintf("Unbind/Reset Device ID nasabah (perangkat sebelumnya: %s); kunci perangkat dicabut; seluruh sesi dicabut", user.DeviceID))
 	notification.CreateAndPush(ctx, s.repo.DB(), user.ID, "Reset Perangkat Berhasil",
 		"Ikatan perangkat akun Mobile DMB Anda telah di-reset oleh petugas Bank DMB. Verifikasi perangkat baru melalui menu Lupa Password.", "SECURITY")
@@ -490,13 +490,13 @@ func (s *adminService) ToggleCustomerActive(ctx context.Context, userID string, 
 		return err
 	}
 	if isActive {
-		s.audit(ctx, "UNBLOCK_CUSTOMER", user.FullName+" ("+user.CIF+")", "SUCCESS", "Membuka blokir akun nasabah & me-reset counter gagal login/PIN")
+		s.audit(ctx, "UNBLOCK_CUSTOMER", user.FullName.String()+" ("+user.CIF.String()+")", "SUCCESS", "Membuka blokir akun nasabah & me-reset counter gagal login/PIN")
 		notification.CreateAndPush(ctx, s.repo.DB(), user.ID, "Akun Telah Diaktifkan Kembali", "Akun Mobile DMB Anda telah diaktifkan kembali oleh Customer Service Bank DMB.", "SECURITY")
 	} else {
 		if s.sessions != nil {
 			_ = s.sessions.RevokeAllForUser(ctx, user.ID, session.ReasonAccountBlocked, "")
 		}
-		s.audit(ctx, "BLOCK_CUSTOMER", user.FullName+" ("+user.CIF+")", "DANGER", "Memblokir akun nasabah secara manual; seluruh sesi dicabut")
+		s.audit(ctx, "BLOCK_CUSTOMER", user.FullName.String()+" ("+user.CIF.String()+")", "DANGER", "Memblokir akun nasabah secara manual; seluruh sesi dicabut")
 	}
 	return nil
 }
@@ -895,7 +895,7 @@ func (s *adminService) ApproveRequest(ctx context.Context, id, note string) (*mo
 			}
 			revokeUserID = req.TargetID
 			notifyResetUserID = req.TargetID
-			auditAction, auditTarget, auditSummary = "RESET_DEVICE_APPROVED", user.FullName+" ("+user.CIF+")", req.Summary
+			auditAction, auditTarget, auditSummary = "RESET_DEVICE_APPROVED", user.FullName.String()+" ("+user.CIF.String()+")", req.Summary
 
 		case model.ApprovalCustomerUnblock:
 			var user model.User
@@ -911,7 +911,7 @@ func (s *adminService) ApproveRequest(ctx context.Context, id, note string) (*mo
 				return err
 			}
 			notifyUnblockUserID = req.TargetID
-			auditAction, auditTarget, auditSummary = "UNBLOCK_CUSTOMER_APPROVED", user.FullName+" ("+user.CIF+")", req.Summary
+			auditAction, auditTarget, auditSummary = "UNBLOCK_CUSTOMER_APPROVED", user.FullName.String()+" ("+user.CIF.String()+")", req.Summary
 
 		case model.ApprovalBannerPublish:
 			var p map[string]string

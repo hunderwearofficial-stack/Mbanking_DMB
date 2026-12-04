@@ -24,7 +24,7 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
   Timer? _pollTimer;
   Timer? _durationTimer;
 
-  String _statusText = 'Menghubungkan ke CS Bank DMB...';
+  String _statusText = 'Menghubungkan ke Contact Center Bank DMB...';
   bool _isConnected = false;
   bool _isEnded = false;
   bool _isMuted = false;
@@ -94,7 +94,7 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
           Helper.setSpeakerphoneOn(_isSpeaker).catchError((_) {});
           setState(() {
             _isConnected = true;
-            _statusText = 'Terhubung dengan Customer Service';
+            _statusText = 'Terhubung dengan Contact Center';
           });
           _startDurationTimer();
         } else if (state == RTCPeerConnectionState.RTCPeerConnectionStateDisconnected ||
@@ -120,7 +120,7 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
       if (callId.isEmpty) {
         setState(() {
           _isEnded = true;
-          _statusText = 'Gagal memulai panggilan ke server CS.';
+          _statusText = 'Gagal memulai panggilan ke server Contact Center.';
         });
         return;
       }
@@ -142,7 +142,7 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
         _isEnded = true;
         _statusText = ApiException.humanize(
           e,
-          fallback: 'Gagal terhubung ke server panggilan CS. Pastikan server sudah diperbarui & koneksi stabil.',
+          fallback: 'Gagal terhubung ke server panggilan Contact Center. Pastikan server sudah diperbarui & koneksi stabil.',
         );
       });
     }
@@ -197,7 +197,7 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
           if (mounted && !_isConnected) {
             setState(() {
               _isConnected = true;
-              _statusText = 'Terhubung dengan Customer Service';
+              _statusText = 'Terhubung dengan Contact Center';
             });
             _startDurationTimer();
           }
@@ -294,9 +294,9 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
 
   String _ringingStatusText(int qPos) {
     if (qPos > 1) {
-      return 'Anda di antrian ke-$qPos • Mohon menunggu, CS sedang melayani nasabah lain';
+      return 'Anda di antrian ke-$qPos • Mohon menunggu, Contact Center sedang melayani nasabah lain';
     }
-    return 'Berdering... Antrian ke-1 (Menunggu CS menerima)';
+    return 'Berdering... Antrian ke-1 (Menunggu Contact Center menerima)';
   }
 
   String _formatDuration(int sec) {
@@ -337,7 +337,7 @@ class _CsVoiceCallScreenState extends State<CsVoiceCallScreen> {
               ),
               const SizedBox(height: 22),
               Text(
-                'Customer Service Bank DMB',
+                'Contact Center Bank DMB',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.plusJakartaSans(
                   color: Colors.white,

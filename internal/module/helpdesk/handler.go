@@ -172,9 +172,9 @@ func (h *Handler) CreateInquiry(c *gin.Context) {
 	inq := model.HelpdeskInquiry{
 		ID:           uuid.NewString(),
 		UserID:       userID,
-		CIF:          user.CIF,
-		FullName:     user.FullName,
-		PhoneNumber:  user.PhoneNumber,
+		CIF:          user.CIF.String(),
+		FullName:     user.FullName.String(),
+		PhoneNumber:  user.PhoneNumber.String(),
 		Question:     q,
 		MatchedFAQID: strings.TrimSpace(req.MatchedFAQID),
 		IsAnswered:   req.IsAnswered,

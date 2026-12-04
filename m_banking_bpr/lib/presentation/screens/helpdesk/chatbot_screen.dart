@@ -38,7 +38,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     'Produk Tabungan',
     'Batas Pengajuan',
     'Lupa Password',
-    'Hubungi CS',
+    'Hubungi Contact Center',
   ];
 
   @override
@@ -128,7 +128,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     if (q.contains('cs') || q.contains('bantuan') || q.contains('kantor') || q.contains('hubungi')) {
       return _ChatMessage(
         isUser: false,
-        text: 'Anda dapat menghubungi Customer Service Bank DMB atau melihat panduan lengkap di halaman Pusat Bantuan.',
+        text: 'Anda dapat menghubungi Contact Center Bank DMB atau melihat panduan lengkap di halaman Pusat Bantuan.',
         actionLabel: 'Buka Pusat Bantuan',
         onAction: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const HelpdeskScreen()),
@@ -169,7 +169,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Telepon CS Gratis',
+            tooltip: 'Telepon Contact Center Gratis',
             icon: const Icon(Icons.call_rounded),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const CsVoiceCallScreen()),

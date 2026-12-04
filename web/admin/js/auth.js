@@ -14,6 +14,7 @@ function checkAuth() {
   initAppBranding();
 
   if (!adminData) {
+    window.DYNAMIC_ALLOWED_MENUS = null;
     stopIdleDetector();
     if (loginScreen) loginScreen.classList.remove('hidden');
     if (mainLayout) mainLayout.classList.add('hidden');
@@ -43,6 +44,9 @@ function checkAuth() {
 
     if (typeof applyRoleNavigation === 'function') {
       applyRoleNavigation();
+    }
+    if (typeof loadMyPermissions === 'function') {
+      loadMyPermissions();
     }
 
     startIdleDetector();

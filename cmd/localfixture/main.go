@@ -62,9 +62,9 @@ func main() {
 	}
 
 	now := time.Now()
-	user := model.User{ID: uuid.NewString(), CIF: *cif, FullName: strings.TrimSpace(*name), PhoneNumber: *phone,
+	user := model.User{ID: uuid.NewString(), CIF: crypto.EncryptedString(*cif), FullName: crypto.EncryptedString(strings.TrimSpace(*name)), PhoneNumber: crypto.EncryptedString(*phone),
 		IsActive: true, CreatedAt: now, UpdatedAt: now}
-	acc := model.Account{ID: uuid.NewString(), UserID: user.ID, AccountNumber: *account, HolderName: user.FullName,
+	acc := model.Account{ID: uuid.NewString(), UserID: user.ID, AccountNumber: *account, HolderName: user.FullName.String(),
 		AccountType: "TABUNGAN UJI LOKAL", Balance: money.Rupiah(*balance), EffectiveBalance: money.Rupiah(*balance),
 		Status: model.AccountStatusActive, CreatedAt: now, UpdatedAt: now}
 	if err := db.Create(&user).Error; err != nil {

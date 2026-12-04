@@ -146,7 +146,7 @@ void main() {
     expect(find.textContaining('tidak sesuai dengan versi'), findsOneWidget);
   });
 
-  testWidgets('produksi: PDF resmi diverifikasi sebelum persetujuan', (tester) async {
+  testWidgets('produksi: tidak mengunduh PDF dan langsung menampilkan persetujuan', (tester) async {
     Future<void> pumpProd(FakeTermsRepository repo) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.0;
@@ -158,14 +158,8 @@ void main() {
 
     final ok = FakeTermsRepository();
     await pumpProd(ok);
-    expect(ok.pdfCalls, 1);
-    expect(find.byKey(const Key('termsPdfVerified')), findsOneWidget);
-
-    final bad = FakeTermsRepository()
-      ..pdfError = const TermsIntegrityException('Dokumen yang diterima tidak sesuai dengan versi yang diterbitkan bank. Silakan muat ulang.');
-    await pumpProd(bad);
+    expect(ok.pdfCalls, 0);
     expect(find.byKey(const Key('termsPdfVerified')), findsNothing);
-    expect(find.textContaining('tidak sesuai dengan versi'), findsWidgets);
-    expect(proceed(tester).onPressed, isNull);
+    expect(find.text('Lihat PDF'), findsNothing);
   });
 }

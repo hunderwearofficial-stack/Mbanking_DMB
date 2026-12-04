@@ -23,7 +23,6 @@ async function loadDashboardStats() {
   loadDashboardRecentApplications();
   loadDashboardRecentAudit();
   loadDashboardOtpPosture();
-  loadDashboardTopMenus();
 }
 
 async function loadDashboardTopMenus() {

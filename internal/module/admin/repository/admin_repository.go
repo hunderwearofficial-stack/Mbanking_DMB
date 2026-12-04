@@ -189,24 +189,41 @@ func (r *adminRepository) ListCustomers(ctx context.Context, search string, page
 	}
 	var users []model.User
 	var total int64
-	query := db.Model(&model.User{}).Preload("Accounts")
-	if s := strings.TrimSpace(search); s != "" {
-		if len(s) > 60 {
-			s = s[:60]
-		}
-
-		if strings.Trim(s, "0123456789") == "" {
-			prefix := escapeLike(s) + "%"
-			query = query.Where("phone_number LIKE ? OR cif LIKE ?", prefix, prefix)
-		} else {
-			query = query.Where("full_name ILIKE ?", "%"+escapeLike(s)+"%")
-		}
+	s := strings.TrimSpace(search)
+	if len(s) > 60 {
+		s = s[:60]
 	}
-	if err := query.Count(&total).Error; err != nil {
-		return nil, 0, err
-	}
-	if err := query.Order("created_at DESC").Limit(limit).Offset((page - 1) * limit).Find(&users).Error; err != nil {
-		return nil, 0, err
+	query := db.Model(&model.User{}).Preload("Accounts").Order("created_at DESC")
+	if s == "" {
+		if err := query.Count(&total).Error; err != nil {
+			return nil, 0, err
+		}
+		if err := query.Limit(limit).Offset((page - 1) * limit).Find(&users).Error; err != nil {
+			return nil, 0, err
+		}
+	} else {
+		var allUsers []model.User
+		if err := query.Find(&allUsers).Error; err != nil {
+			return nil, 0, err
+		}
+		qLower := strings.ToLower(s)
+		var matched []model.User
+		for _, u := range allUsers {
+			if strings.Contains(strings.ToLower(u.FullName.String()), qLower) ||
+				strings.Contains(strings.ToLower(u.CIF.String()), qLower) ||
+				strings.Contains(strings.ToLower(u.PhoneNumber.String()), qLower) {
+				matched = append(matched, u)
+			}
+		}
+		total = int64(len(matched))
+		start := (page - 1) * limit
+		if start < len(matched) {
+			end := start + limit
+			if end > len(matched) {
+				end = len(matched)
+			}
+			users = matched[start:end]
+		}
 	}
 	ids := make([]string, 0, len(users))
 	for _, u := range users {
@@ -235,7 +252,7 @@ func (r *adminRepository) ListCustomers(ctx context.Context, search string, page
 			email = d
 		}
 		out = append(out, CustomerSummary{
-			ID: u.ID, CIF: u.CIF, FullName: u.FullName, PhoneNumber: u.PhoneNumber, Email: email,
+			ID: u.ID, CIF: u.CIF.String(), FullName: u.FullName.String(), PhoneNumber: u.PhoneNumber.String(), Email: email,
 			DeviceBound: u.DeviceID != "", DeviceID: u.DeviceID, IsActive: u.IsActive, Activated: u.PasswordHash != "",
 			FailedLoginAttempts: u.FailedLoginAttempts, FailedPINAttempts: u.FailedPINAttempts,
 			AccountNumbers: accs, CreatedAt: u.CreatedAt, UpdatedAt: u.UpdatedAt,

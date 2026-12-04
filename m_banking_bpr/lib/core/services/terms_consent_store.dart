@@ -18,6 +18,9 @@ class TermsConsentStore {
   bool get hasAccepted =>
       _completed || (_acceptanceId != null && _acceptanceId!.isNotEmpty);
 
+  bool get hasAcceptanceId =>
+      _acceptanceId != null && _acceptanceId!.isNotEmpty;
+
   void record({required String acceptanceId, required String versionId}) {
     _acceptanceId = acceptanceId;
     _versionId = versionId;
@@ -43,20 +46,20 @@ class TermsConsentStore {
       _completed = prefs.getBool(_prefCompletedKey) ?? false;
       final acc = prefs.getString(_prefAcceptanceKey)?.trim();
       final ver = prefs.getString(_prefVersionKey)?.trim();
-      if (acc != null && acc.isNotEmpty && ver != null && ver.isNotEmpty) {
-        _acceptanceId = acc;
+      if (ver != null && ver.isNotEmpty) {
         _versionId = ver;
+      }
+      if (acc != null && acc.isNotEmpty) {
+        _acceptanceId = acc;
       }
     } catch (_) {}
   }
 
   Future<void> clear() async {
     _acceptanceId = null;
-    _versionId = null;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_prefAcceptanceKey);
-      await prefs.remove(_prefVersionKey);
     } catch (_) {}
   }
 }

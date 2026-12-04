@@ -1,10 +1,126 @@
 let allAdminUsers = [];
 let editingAdminUserId = null;
+let allAdminRoles = [];
+let adminMenuCatalog = [];
+let editingRoleCode = null;
+
+function getRoleMeta(code) {
+  const upper = (code || '').toUpperCase();
+  const found = allAdminRoles.find(r => (r.code || '').toUpperCase() === upper);
+  if (found) return found;
+  return { code: upper, name: upper, description: 'Petugas Operasional', allowed_menus: [] };
+}
+
+function getRoleAccent(code) {
+  switch ((code || '').toUpperCase()) {
+    case 'SUPER_ADMIN': return { bar: 'bg-purple-500', badge: 'bg-purple-100 text-purple-700 border-purple-200' };
+    case 'CS': return { bar: 'bg-blue-500', badge: 'bg-blue-100 text-blue-700 border-blue-200' };
+    case 'MARKETING': return { bar: 'bg-amber-500', badge: 'bg-amber-100 text-amber-800 border-amber-200' };
+    case 'COMPLIANCE':
+    case 'AUDITOR': return { bar: 'bg-emerald-500', badge: 'bg-emerald-100 text-emerald-800 border-emerald-200' };
+    case 'AKUNTING': return { bar: 'bg-indigo-500', badge: 'bg-indigo-100 text-indigo-800 border-indigo-200' };
+    default: return { bar: 'bg-cyan-600', badge: 'bg-cyan-50 text-cyan-800 border-cyan-200' };
+  }
+}
+
+async function loadMasterRoles() {
+  const grid = document.getElementById('masterRolesGrid');
+  try {
+    const { ok, json } = await safeFetch('/admin/roles', { headers: getAuthHeaders() });
+    if (ok && json && json.data) {
+      allAdminRoles = json.data.roles || [];
+      adminMenuCatalog = json.data.menu_catalog || [];
+      renderMasterRolesGrid();
+      populateRoleSelects();
+      if (allAdminUsers.length > 0) filterAdminUsersTable();
+    } else if (grid) {
+      grid.innerHTML = '<div class="col-span-full text-center py-4 text-xs text-rose-500">Gagal memuat daftar peran.</div>';
+    }
+  } catch (err) {
+    if (grid) {
+      grid.innerHTML = `<div class="col-span-full text-center py-4 text-xs text-rose-500">Error: ${esc(err.message)}</div>`;
+    }
+  }
+}
+
+function populateRoleSelects() {
+  const filterEl = document.getElementById('adminUserRoleFilter');
+  if (filterEl) {
+    const prev = filterEl.value || 'ALL';
+    filterEl.innerHTML = '<option value="ALL">Semua Peran</option>' +
+      allAdminRoles.map(r => `<option value="${esc(r.code)}">${esc(r.name)} (${esc(r.code)})</option>`).join('');
+    filterEl.value = [...filterEl.options].some(o => o.value === prev) ? prev : 'ALL';
+  }
+
+  ['newAdminRole', 'editAdminRole'].forEach((id) => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = allAdminRoles.map(r => `<option value="${esc(r.code)}">${esc(r.code)} - ${esc(r.name)}</option>`).join('');
+    if (prev && [...sel.options].some(o => o.value === prev)) {
+      sel.value = prev;
+    }
+  });
+  updateRoleDescription();
+}
+
+function renderMasterRolesGrid() {
+  const grid = document.getElementById('masterRolesGrid');
+  if (!grid) return;
+  if (!allAdminRoles.length) {
+    grid.innerHTML = '<div class="col-span-full text-center py-6 text-xs text-slate-400">Belum ada peran terdaftar. Klik "Tambah Peran" untuk membuat.</div>';
+    return;
+  }
+
+  const menuMap = {};
+  adminMenuCatalog.forEach(m => { menuMap[m.key] = m.label; });
+
+  grid.innerHTML = allAdminRoles.map((r) => {
+    const accent = getRoleAccent(r.code);
+    const menus = Array.isArray(r.allowed_menus) ? r.allowed_menus : [];
+    const previewMenus = menus.slice(0, 3).map(k => `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-medium">${esc(menuMap[k] || k)}</span>`).join('');
+    const moreCount = menus.length > 3 ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-semibold">+${menus.length - 3}</span>` : '';
+
+    return `
+      <div class="bg-slate-50/70 rounded-2xl p-4 border border-slate-200/80 relative overflow-hidden flex flex-col justify-between gap-3">
+        <div class="w-1.5 h-full ${accent.bar} absolute left-0 top-0"></div>
+        <div class="pl-2 space-y-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h5 class="text-xs font-extrabold text-slate-800 leading-tight">${esc(r.name)}</h5>
+              <span class="inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border ${accent.badge}">${esc(r.code)}</span>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-slate-200 text-slate-600 shrink-0">${menus.length} menu</span>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed line-clamp-2">${esc(r.description || '-')}</p>
+          <div class="flex flex-wrap gap-1 pt-1">${previewMenus}${moreCount}</div>
+        </div>
+        <div class="pl-2 pt-2 border-t border-slate-200/70 flex items-center justify-end gap-1.5">
+          <button type="button" data-click="openRoleMasterModal" data-click-args="[${jsArg(r.code)}]"
+            class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[#033172] hover:bg-blue-50 text-[11px] font-bold transition flex items-center gap-1">
+            <i data-lucide="sliders-horizontal" class="w-3 h-3"></i>
+            <span>Atur Menu</span>
+          </button>
+          ${!r.is_system ? `
+            <button type="button" data-click="deleteMasterRole" data-click-args="[${jsArg(r.code)}]" title="Hapus Peran"
+              class="p-1.5 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 transition">
+              <i data-lucide="trash-2" class="w-3 h-3"></i>
+            </button>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+}
 
 async function loadAdminUsers() {
   const tbody = document.getElementById('adminUsersTableBody');
   if (!tbody) return;
   tbody.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-xs text-slate-400">Memuat data petugas admin...</td></tr>';
+
+  loadMasterRoles();
 
   try {
     const { ok, json } = await safeFetch('/admin/users', { headers: getAuthHeaders() });
@@ -56,30 +172,11 @@ function renderAdminUsers(users) {
   const nowTs = Date.now();
 
   paginateTableData('adminUsers', users, 'adminUsersTableBody', (pageRows) => pageRows.map((u) => {
-    let roleBadge = '';
-    let roleDesc = '';
-    switch (u.role) {
-      case 'SUPER_ADMIN':
-        roleBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700 border border-purple-200 flex items-center gap-1 w-max"><i data-lucide="shield-alert" class="w-3 h-3"></i> SUPER ADMIN</span>';
-        roleDesc = 'Akses Penuh Seluruh Modul & Tata Kelola';
-        break;
-      case 'CS':
-        roleBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 border border-blue-200 flex items-center gap-1 w-max"><i data-lucide="headphones" class="w-3 h-3"></i> CUSTOMER SERVICE</span>';
-        roleDesc = 'Layanan Nasabah, Reset Device & Pengajuan';
-        break;
-      case 'MARKETING':
-        roleBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 flex items-center gap-1 w-max"><i data-lucide="sparkles" class="w-3 h-3"></i> MARKETING</span>';
-        roleDesc = 'Konten Aplikasi, Push FCM & Pengajuan Produk';
-        break;
-      case 'COMPLIANCE':
-      case 'AUDITOR':
-        roleBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1 w-max"><i data-lucide="file-check" class="w-3 h-3"></i> AUDITOR / COMPLIANCE</span>';
-        roleDesc = 'Audit Trail, SK Layanan & Checker Kepatuhan';
-        break;
-      default:
-        roleBadge = `<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">${esc(u.role)}</span>`;
-        roleDesc = 'Petugas Operasional';
-    }
+    const meta = getRoleMeta(u.role);
+    const accent = getRoleAccent(u.role);
+    const menuCount = Array.isArray(meta.allowed_menus) ? meta.allowed_menus.length : 0;
+    const roleBadge = `<span class="px-2.5 py-1 rounded-full text-[10px] font-bold border ${accent.badge} flex items-center gap-1 w-max">${esc(meta.name || u.role)} (${esc(u.role)})</span>`;
+    const roleDesc = `${esc(meta.description || 'Petugas Operasional')}${menuCount > 0 ? ` · ${menuCount} menu` : ''}`;
 
     const isCurrent = u.id === currentAdminId;
     const isLocked = u.locked_until && new Date(u.locked_until).getTime() > nowTs;
@@ -159,7 +256,10 @@ function renderAdminUsers(users) {
 function openCreateAdminModal() {
   document.getElementById('createAdminModal').classList.remove('hidden');
   document.getElementById('createAdminForm').reset();
-  document.getElementById('newAdminRole').value = 'CS';
+  const sel = document.getElementById('newAdminRole');
+  if (sel && sel.options.length > 0) {
+    sel.value = [...sel.options].some(o => o.value === 'CS') ? 'CS' : sel.options[0].value;
+  }
   updateRoleDescription();
 }
 
@@ -168,22 +268,145 @@ function closeCreateAdminModal() {
 }
 
 function updateRoleDescription() {
-  const role = document.getElementById('newAdminRole').value;
+  const sel = document.getElementById('newAdminRole');
   const descBox = document.getElementById('roleDescBox');
-  if (!descBox) return;
-  switch (role) {
-    case 'SUPER_ADMIN':
-      descBox.innerHTML = '<span class="text-purple-700 font-semibold">&bull; Hak Akses:</span> Memiliki kewenangan tertinggi untuk mengelola seluruh modul: Dashboard, Nasabah &amp; Perangkat, Konten Aplikasi, Syarat &amp; Ketentuan, Notifikasi Push, Audit Trail, Petugas &amp; Hak Akses, serta Pengaturan Operasional &amp; CBS.';
-      break;
-    case 'CS':
-      descBox.innerHTML = '<span class="text-blue-700 font-semibold">&bull; Hak Akses:</span> Fokus pada layanan nasabah: Membuka data rekening, melakukan Unbind/Reset Device ID saat nasabah ganti smartphone, memblokir/mengaktifkan akun, memproses pengajuan produk, dan melihat dokumen Syarat &amp; Ketentuan (Read-Only).';
-      break;
-    case 'MARKETING':
-      descBox.innerHTML = '<span class="text-amber-700 font-semibold">&bull; Hak Akses:</span> Mengelola Konten Aplikasi Mobile (teks, gambar layar &amp; carousel banner beranda dengan alur Maker-Checker), kampanye Notifikasi Push Firebase, dan menindaklanjuti Pengajuan Produk Nasabah.';
-      break;
-    case 'COMPLIANCE':
-      descBox.innerHTML = '<span class="text-emerald-700 font-semibold">&bull; Hak Akses:</span> Pengawasan Kepatuhan &amp; Audit OJK: Memantau Audit Trail berantai SHA-256, menyetujui/mengelola versi dokumen Syarat &amp; Ketentuan (Maker-Checker), meninjau persetujuan Konten Aplikasi &amp; Push Notification, serta melihat status nasabah secara Read-Only.';
-      break;
+  if (!sel || !descBox) return;
+  const meta = getRoleMeta(sel.value);
+  const menus = Array.isArray(meta.allowed_menus) ? meta.allowed_menus : [];
+  const menuLabels = menus.map(k => {
+    const item = adminMenuCatalog.find(m => m.key === k);
+    return item ? item.label : k;
+  });
+  descBox.innerHTML = `<span class="text-[#033172] font-semibold">&bull; ${esc(meta.name || sel.value)}:</span> ${esc(meta.description || 'Petugas Operasional')}` +
+    (menuLabels.length ? `<div class="mt-1.5 text-[10px] text-slate-500"><strong>Akses Menu (${menuLabels.length}):</strong> ${esc(menuLabels.join(', '))}</div>` : '');
+}
+
+function openRoleMasterModal(roleCode) {
+  const modal = document.getElementById('roleMasterModal');
+  const titleEl = document.getElementById('roleMasterModalTitle');
+  const codeEl = document.getElementById('roleMasterCode');
+  const nameEl = document.getElementById('roleMasterName');
+  const descEl = document.getElementById('roleMasterDesc');
+  const grid = document.getElementById('roleMasterMenusGrid');
+  if (!modal || !grid) return;
+
+  editingRoleCode = roleCode || null;
+  const existing = editingRoleCode ? getRoleMeta(editingRoleCode) : null;
+  const isSuperAdmin = editingRoleCode && editingRoleCode.toUpperCase() === 'SUPER_ADMIN';
+
+  if (titleEl) titleEl.textContent = existing ? `Atur Peran & Menu: ${existing.name}` : 'Tambah Peran Baru (Master Role)';
+  if (codeEl) {
+    codeEl.value = existing ? existing.code : '';
+    codeEl.readOnly = Boolean(existing);
+    codeEl.classList.toggle('bg-slate-100', Boolean(existing));
+  }
+  if (nameEl) nameEl.value = existing ? (existing.name || '') : '';
+  if (descEl) descEl.value = existing ? (existing.description || '') : '';
+
+  const selectedSet = new Set(existing && Array.isArray(existing.allowed_menus) ? existing.allowed_menus : ['dashboard']);
+
+  grid.innerHTML = adminMenuCatalog.map((m) => {
+    const checked = isSuperAdmin || selectedSet.has(m.key);
+    return `
+      <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200/80 hover:border-[#033172]/40 cursor-pointer transition">
+        <input type="checkbox" name="roleMenuCheckbox" value="${esc(m.key)}" ${checked ? 'checked' : ''} ${isSuperAdmin ? 'disabled' : ''}
+          class="mt-0.5 w-4 h-4 rounded text-[#033172] focus:ring-[#033172]">
+        <div class="leading-tight">
+          <div class="text-xs font-bold text-slate-800">${esc(m.label)}</div>
+          <div class="text-[10px] text-slate-400">${esc(m.group || 'Menu')} · <span class="font-mono">${esc(m.key)}</span></div>
+        </div>
+      </label>
+    `;
+  }).join('');
+
+  modal.classList.remove('hidden');
+  if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+}
+
+function closeRoleMasterModal() {
+  const modal = document.getElementById('roleMasterModal');
+  if (modal) modal.classList.add('hidden');
+  editingRoleCode = null;
+}
+
+function toggleAllRoleMenus(checked) {
+  if (editingRoleCode && editingRoleCode.toUpperCase() === 'SUPER_ADMIN') return;
+  document.querySelectorAll('input[name="roleMenuCheckbox"]').forEach((cb) => {
+    cb.checked = Boolean(checked);
+  });
+}
+
+async function handleRoleMasterSubmit(e) {
+  e.preventDefault();
+  const code = (document.getElementById('roleMasterCode').value || '').trim().toUpperCase().replace(/\s+/g, '_');
+  const name = (document.getElementById('roleMasterName').value || '').trim();
+  const description = (document.getElementById('roleMasterDesc').value || '').trim();
+  const checkedMenus = [...document.querySelectorAll('input[name="roleMenuCheckbox"]:checked')].map(cb => cb.value);
+
+  if (!code || !name) {
+    showToast('Kode peran dan nama peran wajib diisi.', 'error');
+    return;
+  }
+  if (checkedMenus.length === 0) {
+    showToast('Pilih minimal satu menu yang dapat diakses peran ini.', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('submitRoleMasterBtn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Menyimpan...';
+  }
+
+  try {
+    const { ok, json } = await safeFetch('/admin/roles', {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ code, name, description, allowed_menus: checkedMenus })
+    });
+    if (ok && json && json.success) {
+      showToast(json.message || 'Master peran berhasil disimpan!', 'success');
+      closeRoleMasterModal();
+      await loadMasterRoles();
+      if (typeof loadMyPermissions === 'function') {
+        await loadMyPermissions();
+      }
+    } else {
+      showToast((json && json.message) || 'Gagal menyimpan peran', 'error');
+    }
+  } catch (err) {
+    showToast('Error: ' + err.message, 'error');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<i data-lucide="save" class="w-4 h-4"></i><span>Simpan Peran &amp; Hak Akses</span>';
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+    }
+  }
+}
+
+async function deleteMasterRole(code) {
+  const confirmed = await showConfirmModal({
+    title: 'Hapus Peran (Master Role)',
+    message: `Hapus peran "${code}"? Pastikan tidak ada petugas aktif yang menggunakan peran ini.`,
+    confirmText: 'Ya, Hapus Peran',
+    cancelText: 'Batal',
+    variant: 'danger'
+  });
+  if (!confirmed) return;
+  try {
+    const { ok, json } = await safeFetch(`/admin/roles/${encodeURIComponent(code)}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    });
+    if (ok && json && json.success) {
+      showToast(json.message || 'Peran berhasil dihapus', 'success');
+      await loadMasterRoles();
+    } else {
+      showToast((json && json.message) || 'Gagal menghapus peran', 'error');
+    }
+  } catch (err) {
+    showToast('Error: ' + err.message, 'error');
   }
 }
 

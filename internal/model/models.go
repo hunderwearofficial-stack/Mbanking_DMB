@@ -2,6 +2,8 @@ package model
 
 import (
 	"mbanking-bpr/pkg/money"
+	"regexp"
+	"strings"
 	"time"
 
 	"mbanking-bpr/pkg/crypto"
@@ -24,26 +26,24 @@ const (
 	AdminRoleAccounting = "AKUNTING"
 )
 
+var adminRoleCodePattern = regexp.MustCompile(`^[A-Z][A-Z0-9_]{1,39}$`)
+
 func IsValidAdminRole(role string) bool {
-	switch role {
-	case AdminRoleSuperAdmin, AdminRoleCS, AdminRoleMarketing, AdminRoleCompliance, AdminRoleAccounting:
-		return true
-	}
-	return false
+	return adminRoleCodePattern.MatchString(strings.ToUpper(strings.TrimSpace(role)))
 }
 
 type User struct {
 	ID                     string                 `json:"id" gorm:"primaryKey;type:uuid;default:gen_random_uuid()"`
-	CIF                    string                 `json:"cif" gorm:"type:varchar(20);uniqueIndex;not null;column:cif"`
-	CIFEncrypted           crypto.EncryptedString `json:"-" gorm:"type:text;column:cif_encrypted"`
+	CIF                    crypto.EncryptedString `json:"cif" gorm:"type:text;not null;column:cif"`
+	CIFHash                string                 `json:"-" gorm:"type:varchar(64);column:cif_hash;index"`
 	AccountNumberEncrypted crypto.EncryptedString `json:"-" gorm:"type:text;column:account_number_encrypted"`
-	FullName               string                 `json:"full_name" gorm:"type:varchar(100);not null;column:full_name"`
-	Username               string                 `json:"username" gorm:"type:varchar(50);column:username"`
-	PhoneNumber            string                 `json:"phone_number" gorm:"type:varchar(20);uniqueIndex;not null;column:phone_number"`
+	FullName               crypto.EncryptedString `json:"full_name" gorm:"type:text;not null;column:full_name"`
+	PhoneNumber            crypto.EncryptedString `json:"phone_number" gorm:"type:text;not null;column:phone_number"`
+	PhoneHash              string                 `json:"-" gorm:"type:varchar(64);column:phone_hash;index"`
 	Email                  crypto.EncryptedString `json:"email" gorm:"type:text;column:email"`
-	KodePos                string                 `json:"kode_pos" gorm:"type:varchar(50);column:kode_pos"`
-	JenisKelamin           string                 `json:"jenis_kelamin" gorm:"type:varchar(50);column:jenis_kelamin"`
-	Agama                  string                 `json:"agama" gorm:"type:varchar(255);column:agama"`
+	KodePos                crypto.EncryptedString `json:"kode_pos" gorm:"type:text;column:kode_pos"`
+	JenisKelamin           crypto.EncryptedString `json:"jenis_kelamin" gorm:"type:text;column:jenis_kelamin"`
+	Agama                  crypto.EncryptedString `json:"agama" gorm:"type:text;column:agama"`
 	TglLahir               crypto.EncryptedString `json:"tgl_lahir" gorm:"type:text;column:tgl_lahir"`
 	TempatLahir            crypto.EncryptedString `json:"tempat_lahir" gorm:"type:text;column:tempat_lahir"`
 	NamaIbuKandung         crypto.EncryptedString `json:"nama_ibu_kandung" gorm:"type:text;column:nama_ibu_kandung"`
@@ -63,7 +63,22 @@ func (u *User) BeforeCreate(tx *gorm.DB) error {
 	if u.ID == "" {
 		u.ID = uuid.NewString()
 	}
+	u.SyncBlindIndexes()
 	return nil
+}
+
+func (u *User) BeforeSave(tx *gorm.DB) error {
+	u.SyncBlindIndexes()
+	return nil
+}
+
+func (u *User) SyncBlindIndexes() {
+	if u.CIF != "" {
+		u.CIFHash = crypto.BlindIndex(u.CIF.String())
+	}
+	if u.PhoneNumber != "" {
+		u.PhoneHash = crypto.BlindIndex(u.PhoneNumber.String())
+	}
 }
 
 type Account struct {

@@ -32,8 +32,7 @@ type AuthRepository interface {
 	EnsurePrimaryAccount(ctx context.Context, user *model.User, preferredAccountNo string) (*model.Account, error)
 	FindAccountWithUser(ctx context.Context, accountNo string) (*model.Account, *model.User, error)
 	PhoneUsedByOtherUser(ctx context.Context, phone, userID string) (bool, error)
-	IsUsernameTaken(ctx context.Context, username, excludeUserID string) (bool, error)
-	SetActivationCredentials(ctx context.Context, userID, username, passwordHash, pinHash, phoneNumber, deviceID string) error
+	SetActivationCredentials(ctx context.Context, userID, passwordHash, pinHash, phoneNumber, deviceID string) error
 	UpdatePasswordHash(ctx context.Context, userID, passwordHash, deviceID string) error
 	UpdateOnlyPINHash(ctx context.Context, userID, pinHash string) error
 	IncrementFailedLogin(ctx context.Context, userID string, maxAttempts int) (int, bool, error)
@@ -62,14 +61,13 @@ func (r *authRepository) FindByIdentifier(ctx context.Context, identifier string
 		return nil, gorm.ErrRecordNotFound
 	}
 	clean := strings.TrimSpace(identifier)
-	q := r.db.WithContext(ctx)
-	if isDigits(clean) {
-		q = q.Where("phone_number = ? OR cif = ?", clean, clean)
-	} else {
-		q = q.Where("LOWER(username) = LOWER(?)", clean)
+	if !isDigits(clean) {
+		return nil, gorm.ErrRecordNotFound
 	}
 	var users []model.User
-	if err := q.Limit(2).Find(&users).Error; err != nil {
+	if err := r.db.WithContext(ctx).
+		Where("phone_hash = ?", crypto.BlindIndex(clean)).
+		Limit(2).Find(&users).Error; err != nil {
 		return nil, err
 	}
 	if len(users) != 1 {
@@ -108,27 +106,12 @@ func (r *authRepository) MaxLoginAttempts(ctx context.Context) int {
 	return n
 }
 
-func (r *authRepository) IsUsernameTaken(ctx context.Context, username, excludeUserID string) (bool, error) {
-	if r.db == nil || strings.TrimSpace(username) == "" {
-		return false, nil
-	}
-	var count int64
-	q := r.db.WithContext(ctx).Model(&model.User{}).Where("LOWER(username) = LOWER(?)", strings.TrimSpace(username))
-	if excludeUserID != "" {
-		q = q.Where("id <> ?", excludeUserID)
-	}
-	if err := q.Count(&count).Error; err != nil {
-		return false, err
-	}
-	return count > 0, nil
-}
-
 func (r *authRepository) FindByCIF(ctx context.Context, cif string) (*model.User, error) {
 	if r.db == nil || strings.TrimSpace(cif) == "" {
 		return nil, gorm.ErrRecordNotFound
 	}
 	var user model.User
-	if err := r.db.WithContext(ctx).Where("cif = ?", strings.TrimSpace(cif)).First(&user).Error; err != nil {
+	if err := r.db.WithContext(ctx).Where("cif_hash = ?", crypto.BlindIndex(strings.TrimSpace(cif))).First(&user).Error; err != nil {
 		return nil, err
 	}
 	return &user, nil
@@ -198,8 +181,8 @@ func (r *authRepository) EnsurePrimaryAccount(ctx context.Context, user *model.U
 		return existing, nil
 	}
 	accNo := preferredAccountNo
-	if accNo == "" || accNo == user.CIF {
-		accNo = deriveAccountNoFromCIF(user.CIF)
+	if accNo == "" || accNo == user.CIF.String() {
+		accNo = deriveAccountNoFromCIF(user.CIF.String())
 	}
 	var acc model.Account
 	if err := r.db.WithContext(ctx).Where("account_number = ?", accNo).First(&acc).Error; err == nil {
@@ -210,7 +193,7 @@ func (r *authRepository) EnsurePrimaryAccount(ctx context.Context, user *model.U
 	}
 	now := time.Now()
 	newAcc := model.Account{
-		ID: uuid.NewString(), UserID: user.ID, AccountNumber: accNo, HolderName: user.FullName,
+		ID: uuid.NewString(), UserID: user.ID, AccountNumber: accNo, HolderName: user.FullName.String(),
 		ProductCode: "01", AccountType: "Tabungan Mandiri DMB", Status: model.AccountStatusActive,
 		CreatedAt: now, UpdatedAt: now,
 	}
@@ -237,11 +220,11 @@ func (r *authRepository) PhoneUsedByOtherUser(ctx context.Context, phone, userID
 	}
 	var n int64
 	err := r.db.WithContext(ctx).Model(&model.User{}).
-		Where("phone_number = ? AND id <> ?", phone, userID).Count(&n).Error
+		Where("phone_hash = ? AND id <> ?", crypto.BlindIndex(phone), userID).Count(&n).Error
 	return n > 0, err
 }
 
-func (r *authRepository) SetActivationCredentials(ctx context.Context, userID, username, passwordHash, pinHash, phoneNumber, deviceID string) error {
+func (r *authRepository) SetActivationCredentials(ctx context.Context, userID, passwordHash, pinHash, phoneNumber, deviceID string) error {
 	if r.db == nil {
 		return gorm.ErrInvalidDB
 	}
@@ -254,11 +237,9 @@ func (r *authRepository) SetActivationCredentials(ctx context.Context, userID, u
 		"is_active":             true,
 		"updated_at":            time.Now(),
 	}
-	if strings.TrimSpace(username) != "" {
-		updates["username"] = strings.TrimSpace(username)
-	}
 	if phoneNumber != "" && phoneNumber != "0" {
-		updates["phone_number"] = phoneNumber
+		updates["phone_number"] = crypto.EncryptedString(phoneNumber)
+		updates["phone_hash"] = crypto.BlindIndex(phoneNumber)
 	}
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Model(&model.User{}).Where("id = ?", userID).Updates(updates).Error; err != nil {
@@ -402,20 +383,22 @@ func (r *authRepository) UpsertCBSUserAndAccount(ctx context.Context, nasabah *d
 	agama := truncateString(strings.TrimSpace(nasabah.Agama), 255)
 
 	var user model.User
-	err := r.db.WithContext(ctx).Where("cif = ?", cif).First(&user).Error
+	err := r.db.WithContext(ctx).Where("cif_hash = ?", crypto.BlindIndex(cif)).First(&user).Error
 	switch {
 	case errors.Is(err, gorm.ErrRecordNotFound):
+		placeholderPhone := pendingPhonePlaceholder(cif)
 		user = model.User{
 			ID:                     uuid.NewString(),
-			CIF:                    cif,
-			CIFEncrypted:           crypto.EncryptedString(cif),
+			CIF:                    crypto.EncryptedString(cif),
+			CIFHash:                crypto.BlindIndex(cif),
 			AccountNumberEncrypted: crypto.EncryptedString(accountNo),
-			FullName:               fullName,
-			PhoneNumber:            pendingPhonePlaceholder(cif),
+			FullName:               crypto.EncryptedString(fullName),
+			PhoneNumber:            crypto.EncryptedString(placeholderPhone),
+			PhoneHash:              crypto.BlindIndex(placeholderPhone),
 			Email:                  crypto.EncryptedString(nasabah.Email),
-			KodePos:                kodePos,
-			JenisKelamin:           jenisKelamin,
-			Agama:                  agama,
+			KodePos:                crypto.EncryptedString(kodePos),
+			JenisKelamin:           crypto.EncryptedString(jenisKelamin),
+			Agama:                  crypto.EncryptedString(agama),
 			TglLahir:               crypto.EncryptedString(nasabah.TglLahir),
 			TempatLahir:            crypto.EncryptedString(nasabah.TempatLahir),
 			PasswordHash:           "",
@@ -430,14 +413,15 @@ func (r *authRepository) UpsertCBSUserAndAccount(ctx context.Context, nasabah *d
 	case err != nil:
 		return nil, nil, err
 	default:
-		updates := map[string]interface{}{"updated_at": time.Now()}
-		if fullName != "" {
-			updates["full_name"] = fullName
+		updates := map[string]interface{}{
+			"updated_at": time.Now(),
+			"cif_hash":   crypto.BlindIndex(cif),
 		}
 		for col, v := range map[string]string{
+			"cif": cif, "full_name": fullName,
 			"email": nasabah.Email, "tgl_lahir": nasabah.TglLahir,
-			"tempat_lahir": nasabah.TempatLahir, "cif_encrypted": cif,
-			"account_number_encrypted": accountNo,
+			"tempat_lahir": nasabah.TempatLahir, "account_number_encrypted": accountNo,
+			"kode_pos": kodePos, "jenis_kelamin": jenisKelamin, "agama": agama,
 		} {
 			if v == "" {
 				continue
@@ -447,15 +431,6 @@ func (r *authRepository) UpsertCBSUserAndAccount(ctx context.Context, nasabah *d
 				return nil, nil, encErr
 			}
 			updates[col] = enc
-		}
-		if nasabah.KodePos != "" {
-			updates["kode_pos"] = kodePos
-		}
-		if nasabah.JenisKelamin != "" {
-			updates["jenis_kelamin"] = jenisKelamin
-		}
-		if nasabah.Agama != "" {
-			updates["agama"] = agama
 		}
 		if err := r.db.WithContext(ctx).Model(&user).Updates(updates).Error; err != nil {
 			return nil, nil, fmt.Errorf("update user (cif=%s): %w", user.CIF, err)

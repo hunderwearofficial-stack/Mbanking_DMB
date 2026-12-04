@@ -544,18 +544,18 @@ func (p *OpenAPICBSProvider) GetCustomerByCIF(ctx context.Context, cifNumber str
 		}
 
 		updates := map[string]interface{}{
-			"full_name":     truncateCBSStr(strings.TrimSpace(data.Nama), 100),
+			"full_name":     crypto.EncryptedString(truncateCBSStr(strings.TrimSpace(data.Nama), 100)),
 			"email":         encEmail,
-			"kode_pos":      truncateCBSStr(strings.TrimSpace(data.KodePos), 50),
-			"jenis_kelamin": jk,
-			"agama":         truncateCBSStr(strings.TrimSpace(data.Agama), 255),
+			"kode_pos":      crypto.EncryptedString(truncateCBSStr(strings.TrimSpace(data.KodePos), 50)),
+			"jenis_kelamin": crypto.EncryptedString(jk),
+			"agama":         crypto.EncryptedString(truncateCBSStr(strings.TrimSpace(data.Agama), 255)),
 			"tgl_lahir":     encTglLahir,
 			"tempat_lahir":  encTempatLahir,
 			"updated_at":    time.Now(),
 		}
 
 		if err := p.db.WithContext(ctx).Model(&model.User{}).
-			Where("cif = ?", data.CIF).
+			Where("cif_hash = ?", crypto.BlindIndex(data.CIF)).
 			Updates(updates).Error; err != nil {
 			logger.GetLogger().Error("Sinkronisasi profil CBS gagal disimpan", map[string]interface{}{"error": err.Error()})
 		}
@@ -589,7 +589,7 @@ func (p *OpenAPICBSProvider) GetSavingsAccountsByCIF(ctx context.Context, cifNum
 
 	if p.db != nil && len(items) > 0 {
 		var user model.User
-		if uErr := p.db.WithContext(ctx).Where("cif = ?", cifClean).First(&user).Error; uErr == nil {
+		if uErr := p.db.WithContext(ctx).Where("cif_hash = ?", crypto.BlindIndex(cifClean)).First(&user).Error; uErr == nil {
 			now := time.Now()
 			for _, item := range items {
 				var acc model.Account
@@ -604,7 +604,7 @@ func (p *OpenAPICBSProvider) GetSavingsAccountsByCIF(ctx context.Context, cifNum
 						ID:               uuid.NewString(),
 						UserID:           user.ID,
 						AccountNumber:    item.NomorRekening,
-						HolderName:       user.FullName,
+						HolderName:       user.FullName.String(),
 						ProductCode:      prodCode,
 						AccountType:      prodName,
 						Balance:          item.Saldo,
@@ -718,7 +718,7 @@ func (p *OpenAPICBSProvider) GetMutations(ctx context.Context, cifNumber, accoun
 		var acc model.Account
 		if err := p.db.WithContext(ctx).Preload("User").Where("account_number = ?", accNo).First(&acc).Error; err == nil {
 			if acc.User != nil && acc.User.CIF != "" {
-				cif = acc.User.CIF
+				cif = acc.User.CIF.String()
 			}
 		}
 	}

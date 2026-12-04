@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/network/api_exception.dart';
-import '../../../core/services/terms_consent_store.dart';
+import '../../../data/repositories/terms_repository.dart';
 import '../../blocs/auth/auth_cubit.dart';
 import '../../widgets/app_validation_feedback.dart';
 import '../../widgets/auth_ui_kit.dart';
@@ -57,7 +57,10 @@ class _ActivationPinPageState extends State<ActivationPinPage> {
       return;
     }
 
-    if (!TermsConsentStore.instance.hasAccepted) {
+    final termsRepo = TermsRepository(apiClient: context.read<AuthCubit>().authRepository.apiClient);
+    final hasConsent = await termsRepo.ensureDeviceConsent();
+    if (!mounted) return;
+    if (!hasConsent) {
       final accepted = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
           builder: (termsCtx) => TermsConditionsScreen(

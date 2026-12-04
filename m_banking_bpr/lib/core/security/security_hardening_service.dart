@@ -19,37 +19,6 @@ class RootInspectionResult {
 
 class SecurityHardeningService {
   static const MethodChannel _channel = MethodChannel('com.bprdmb.mbanking/device_info');
-  static bool _flagSecureActive = false;
-
-  static Future<bool> setFlagSecure(bool enable) async {
-    try {
-      if (Platform.isAndroid) {
-        final success = await _channel.invokeMethod<bool>('setFlagSecure', {'enable': enable});
-        if (success == true) {
-          _flagSecureActive = enable;
-        }
-        return success ?? false;
-      }
-      _flagSecureActive = enable;
-      return true;
-    } catch (_) {
-      _flagSecureActive = enable;
-      return false;
-    }
-  }
-
-  static Future<bool> isFlagSecureEnabled() async {
-    try {
-      if (Platform.isAndroid) {
-        final active = await _channel.invokeMethod<bool>('isFlagSecureEnabled');
-        if (active != null) {
-          _flagSecureActive = active;
-          return active;
-        }
-      }
-    } catch (_) {}
-    return _flagSecureActive;
-  }
 
   static Future<RootInspectionResult> checkRootStatus() async {
     List<String> reasons = [];

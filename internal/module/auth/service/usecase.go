@@ -152,14 +152,13 @@ func (s *authService) refreshTTL() time.Duration {
 func profile(user *model.User, primaryAccount, deviceID string) domain.UserProfile {
 	return domain.UserProfile{
 		ID:             user.ID,
-		CIF:            user.CIF,
-		FullName:       user.FullName,
-		Username:       user.Username,
-		PhoneNumber:    user.PhoneNumber,
+		CIF:            user.CIF.String(),
+		FullName:       user.FullName.String(),
+		PhoneNumber:    user.PhoneNumber.String(),
 		Email:          string(user.Email),
-		KodePos:        user.KodePos,
-		JenisKelamin:   user.JenisKelamin,
-		Agama:          user.Agama,
+		KodePos:        user.KodePos.String(),
+		JenisKelamin:   user.JenisKelamin.String(),
+		Agama:          user.Agama.String(),
 		TglLahir:       string(user.TglLahir),
 		TempatLahir:    string(user.TempatLahir),
 		DeviceID:       deviceID,
@@ -179,7 +178,7 @@ func (s *authService) issueSession(ctx context.Context, user *model.User, primar
 		return nil, ErrServiceUnavailable
 	}
 	tokens, err := security.GenerateTokenPair(security.CustomerTokenInput{
-		UserID: user.ID, CIF: user.CIF, PhoneNumber: user.PhoneNumber, AccountNo: primaryAccount,
+		UserID: user.ID, CIF: user.CIF.String(), PhoneNumber: user.PhoneNumber.String(), AccountNo: primaryAccount,
 		DeviceID: deviceID, DeviceKeyID: keyID, SessionID: sid,
 	}, s.cfg.JWTSecret, s.accessTTL(), s.refreshTTL())
 	if err != nil {
@@ -231,7 +230,7 @@ func (s *authService) resolvePrimaryAccount(ctx context.Context, user *model.Use
 		return acc.AccountNumber
 	}
 	if s.cbsProv != nil && user.CIF != "" {
-		if items, err := s.cbsProv.GetSavingsAccountsByCIF(ctx, user.CIF); err == nil && len(items) > 0 {
+		if items, err := s.cbsProv.GetSavingsAccountsByCIF(ctx, user.CIF.String()); err == nil && len(items) > 0 {
 			return items[0].NomorRekening
 		}
 	}
@@ -285,7 +284,7 @@ func (s *authService) Login(ctx context.Context, req domain.LoginRequest, client
 		}
 		if unbound {
 
-			audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "LOGIN_FAILED_UNBOUND_DEVICE", user.CIF, "WARNING", deviceID, "Password login salah dari perangkat yang belum terikat (tidak menambah hitungan blokir)")
+			audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName.String(), "LOGIN_FAILED_UNBOUND_DEVICE", user.CIF.String(), "WARNING", deviceID, "Password login salah dari perangkat yang belum terikat (tidak menambah hitungan blokir)")
 			return nil, ErrNewDeviceVerification
 		}
 		maxFailedAttempts := s.repo.MaxLoginAttempts(ctx)
@@ -295,16 +294,16 @@ func (s *authService) Login(ctx context.Context, req domain.LoginRequest, client
 		}
 		if blocked {
 			_ = s.sessions.RevokeAllForUser(ctx, user.ID, session.ReasonAccountBlocked, "")
-			audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "AUTO_BLOCK_PASSWORD", user.CIF, "DANGER", deviceID, fmt.Sprintf("Akun diblokir otomatis karena %dx salah memasukkan password login", maxFailedAttempts))
+			audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName.String(), "AUTO_BLOCK_PASSWORD", user.CIF.String(), "DANGER", deviceID, fmt.Sprintf("Akun diblokir otomatis karena %dx salah memasukkan password login", maxFailedAttempts))
 			notification.CreateAndPush(ctx, s.repo.DB(), user.ID, "Peringatan Keamanan: Akun Terkunci", fmt.Sprintf("Akun Mobile DMB Anda telah dikunci otomatis karena %dx salah memasukkan password. Silakan gunakan Lupa Password atau hubungi CS Bank DMB.", maxFailedAttempts), "SECURITY")
 			return nil, fmt.Errorf("akun Anda telah diblokir otomatis karena %dx salah memasukkan password. Silakan gunakan menu Lupa Password atau hubungi CS Bank DMB", maxFailedAttempts)
 		}
-		audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "LOGIN_FAILED", user.CIF, "WARNING", deviceID, fmt.Sprintf("Password login salah (Percobaan %d/%d)", attempts, maxFailedAttempts))
+		audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName.String(), "LOGIN_FAILED", user.CIF.String(), "WARNING", deviceID, fmt.Sprintf("Password login salah (Percobaan %d/%d)", attempts, maxFailedAttempts))
 		return nil, fmt.Errorf("nomor handphone atau password salah (Percobaan %d/%d)", attempts, maxFailedAttempts)
 	}
 
 	if !user.IsActive {
-		audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "LOGIN_BLOCKED_ATTEMPT", user.CIF, "DANGER", deviceID, "Percobaan login pada akun yang sedang diblokir"+unboundNote)
+		audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName.String(), "LOGIN_BLOCKED_ATTEMPT", user.CIF.String(), "DANGER", deviceID, "Percobaan login pada akun yang sedang diblokir"+unboundNote)
 		if unbound {
 			return nil, ErrNewDeviceVerification
 		}
@@ -312,7 +311,7 @@ func (s *authService) Login(ctx context.Context, req domain.LoginRequest, client
 	}
 
 	if security.IsCompromisedCredential(req.Password) {
-		audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "LOGIN_DEFAULT_CREDENTIAL_REFUSED", user.CIF, "DANGER", deviceID, "Login dengan password bawaan yang terpublikasi ditolak"+unboundNote)
+		audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName.String(), "LOGIN_DEFAULT_CREDENTIAL_REFUSED", user.CIF.String(), "DANGER", deviceID, "Login dengan password bawaan yang terpublikasi ditolak"+unboundNote)
 		if unbound {
 			return nil, ErrNewDeviceVerification
 		}
@@ -320,7 +319,7 @@ func (s *authService) Login(ctx context.Context, req domain.LoginRequest, client
 	}
 
 	if unbound {
-		audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "LOGIN_NEW_DEVICE_REQUIRES_OTP", user.CIF, "WARNING", deviceID, "Login dari perangkat yang belum terverifikasi ditolak; diperlukan verifikasi OTP")
+		audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName.String(), "LOGIN_NEW_DEVICE_REQUIRES_OTP", user.CIF.String(), "WARNING", deviceID, "Login dari perangkat yang belum terverifikasi ditolak; diperlukan verifikasi OTP")
 		return nil, ErrNewDeviceVerification
 	}
 
@@ -337,17 +336,9 @@ func (s *authService) Login(ctx context.Context, req domain.LoginRequest, client
 		return nil, ErrServiceUnavailable
 	}
 
-	if err := s.consent.EnsureUserConsent(ctx, user.ID, deviceID, strings.TrimSpace(req.TermsAcceptanceID), legaldoc.ChannelLogin,
-		legaldoc.ClientMeta{IP: client.IP, UserAgent: client.UserAgent}); err != nil {
-		if errors.Is(err, legaldoc.ErrConsentRequired) || errors.Is(err, legaldoc.ErrInvalidAcceptance) {
-			audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "LOGIN_TERMS_CONSENT_REQUIRED", user.CIF, "WARNING", deviceID, "Login ditahan: persetujuan Syarat dan Ketentuan versi berlaku belum tercatat")
-		}
-		return nil, err
-	}
-
 	if s.cbsProv != nil && user.CIF != "" {
-		if nas, nasErr := s.cbsProv.GetCustomerByCIF(ctx, user.CIF); nasErr == nil && nas != nil && nas.Nama != "" {
-			user.FullName = nas.Nama
+		if nas, nasErr := s.cbsProv.GetCustomerByCIF(ctx, user.CIF.String()); nasErr == nil && nas != nil && nas.Nama != "" {
+			user.FullName = crypto.EncryptedString(nas.Nama)
 		}
 	}
 	primary := s.resolvePrimaryAccount(ctx, user)
@@ -356,7 +347,7 @@ func (s *authService) Login(ctx context.Context, req domain.LoginRequest, client
 	if err != nil {
 		return nil, err
 	}
-	audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "LOGIN_SUCCESS", user.CIF, "SUCCESS", boundDevice, "Login Mobile DMB berhasil")
+	audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName.String(), "LOGIN_SUCCESS", user.CIF.String(), "SUCCESS", boundDevice, "Login Mobile DMB berhasil")
 	return resp, nil
 }
 
@@ -403,7 +394,7 @@ func (s *authService) RefreshToken(ctx context.Context, req domain.RefreshTokenR
 
 	primary := s.resolvePrimaryAccount(ctx, user)
 	tokens, err := security.GenerateTokenPair(security.CustomerTokenInput{
-		UserID: user.ID, CIF: user.CIF, PhoneNumber: user.PhoneNumber, AccountNo: primary,
+		UserID: user.ID, CIF: user.CIF.String(), PhoneNumber: user.PhoneNumber.String(), AccountNo: primary,
 		DeviceID: deviceID, DeviceKeyID: keyID, SessionID: claims.SessionID,
 	}, s.cfg.JWTSecret, s.accessTTL(), s.refreshTTL())
 	if err != nil {
@@ -411,7 +402,7 @@ func (s *authService) RefreshToken(ctx context.Context, req domain.RefreshTokenR
 	}
 	if err := s.sessions.Rotate(ctx, claims.SessionID, user.ID, claims.ID, tokens.RefreshTokenID, tokens.RefreshExpiry); err != nil {
 		if errors.Is(err, session.ErrRefreshReused) {
-			audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "REFRESH_TOKEN_REUSE_DETECTED", user.CIF, "DANGER", deviceID, "Refresh token lama digunakan ulang; seluruh sesi dicabut")
+			audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName.String(), "REFRESH_TOKEN_REUSE_DETECTED", user.CIF.String(), "DANGER", deviceID, "Refresh token lama digunakan ulang; seluruh sesi dicabut")
 		}
 		return nil, err
 	}
@@ -494,7 +485,7 @@ func (s *authService) VerifyActivation(ctx context.Context, req domain.ActivateV
 		targetAccountNo = identifier
 		if existing, fErr := s.repo.FindByCIF(ctx, targetCIF); fErr == nil && existing != nil {
 			targetUserID = existing.ID
-			targetFullName = existing.FullName
+			targetFullName = existing.FullName.String()
 		}
 	} else {
 		u, findErr := s.repo.FindByCIF(ctx, identifier)
@@ -511,14 +502,14 @@ func (s *authService) VerifyActivation(ctx context.Context, req domain.ActivateV
 			audit.Record(ctx, s.repo.DB(), "NASABAH", identifier, "", "ACTIVATION_ACCOUNT_NOT_FOUND", maskPhoneNumber(normInputPhone), "WARNING", deviceID, "Aktivasi ditolak: rekening/CIF tidak ditemukan di DB lokal")
 			return nil, errors.New(errAccountNotFound)
 		}
-		dbPhone := normalizePhone(u.PhoneNumber)
-		if repository.IsPendingPhone(u.PhoneNumber) || dbPhone == "" || dbPhone != normInputPhone {
-			audit.Record(ctx, s.repo.DB(), "NASABAH", u.ID, u.FullName, "ACTIVATION_PHONE_MISMATCH", maskPhoneNumber(normInputPhone), "WARNING", deviceID, "Nomor HP tidak sesuai dengan data lokal")
+		dbPhone := normalizePhone(u.PhoneNumber.String())
+		if repository.IsPendingPhone(u.PhoneNumber.String()) || dbPhone == "" || dbPhone != normInputPhone {
+			audit.Record(ctx, s.repo.DB(), "NASABAH", u.ID, u.FullName.String(), "ACTIVATION_PHONE_MISMATCH", maskPhoneNumber(normInputPhone), "WARNING", deviceID, "Nomor HP tidak sesuai dengan data lokal")
 			return nil, errors.New(errPhoneMismatch)
 		}
 		targetUserID = u.ID
-		targetCIF = u.CIF
-		targetFullName = u.FullName
+		targetCIF = u.CIF.String()
+		targetFullName = u.FullName.String()
 		if targetAccountNo == "" {
 			if acc, accErr := s.repo.FindPrimaryAccount(ctx, u.ID); accErr == nil && acc != nil {
 				targetAccountNo = acc.AccountNumber
@@ -580,20 +571,14 @@ func (s *authService) VerifyActivationOTP(ctx context.Context, req domain.Activa
 	}
 	if sess.UserID != "" {
 		if user, uErr := s.repo.FindByID(ctx, sess.UserID); uErr == nil && user != nil {
-			res.CIFNumber = user.CIF
-			res.FullName = user.FullName
-			res.SuggestedUsername = s.generateSuggestedUsername(ctx, user.FullName)
+			res.CIFNumber = user.CIF.String()
+			res.FullName = user.FullName.String()
 			res.IsReactivation = strings.TrimSpace(user.PasswordHash) != "" && strings.TrimSpace(user.PINHash) != ""
 		}
 	} else if s.cfg.UseLiveCBS() && sess.CIF != "" {
 		if nas, nErr := s.cbsProv.GetCustomerByCIF(ctx, sess.CIF); nErr == nil && nas != nil && strings.TrimSpace(nas.Nama) != "" {
 			res.FullName = strings.TrimSpace(nas.Nama)
-			res.SuggestedUsername = s.generateSuggestedUsername(ctx, res.FullName)
-		} else if strings.TrimSpace(sess.FullName) != "" {
-			res.SuggestedUsername = s.generateSuggestedUsername(ctx, sess.FullName)
 		}
-	} else if strings.TrimSpace(sess.FullName) != "" {
-		res.SuggestedUsername = s.generateSuggestedUsername(ctx, sess.FullName)
 	}
 	return res, nil
 }
@@ -748,7 +733,7 @@ func (s *authService) RequestOnboardingOTP(ctx context.Context, req domain.Onboa
 		if cErr != nil {
 			return nil, ErrServiceUnavailable
 		}
-		audit.Record(ctx, s.repo.DB(), "CALON_NASABAH", existing.ID, existing.FullName, "ONBOARDING_OTP_REGISTERED_NUMBER", maskPhoneNumber(normPhone), "WARNING", deviceID, "Permintaan pembukaan rekening baru dengan nomor nasabah terdaftar; OTP tidak dikirim")
+		audit.Record(ctx, s.repo.DB(), "CALON_NASABAH", existing.ID, existing.FullName.String(), "ONBOARDING_OTP_REGISTERED_NUMBER", maskPhoneNumber(normPhone), "WARNING", deviceID, "Permintaan pembukaan rekening baru dengan nomor nasabah terdaftar; OTP tidak dikirim")
 		return &domain.ActivateVerifyResponse{SessionID: sid, MaskedPhone: maskPhoneNumber(normPhone)}, nil
 	}
 	code, err := otp.Send(ctx, s.repo.DB(), normPhone, "Calon Nasabah Bank DMB", "Pembukaan Rekening Baru")
@@ -891,7 +876,6 @@ func (s *authService) CompleteActivation(ctx context.Context, req domain.Activat
 		return nil, errors.New("akun belum memiliki kata sandi dan PIN, silakan lengkapi aktivasi awal")
 	}
 
-	var username string
 	var pwHash string
 	var pinHash string
 
@@ -900,7 +884,7 @@ func (s *authService) CompleteActivation(ctx context.Context, req domain.Activat
 			return nil, errors.New("akun belum memiliki kata sandi dan PIN, silakan lengkapi aktivasi awal")
 		}
 		if !security.CheckPassword(existingUser.PasswordHash, req.Password) {
-			audit.Record(ctx, s.repo.DB(), "NASABAH", existingUser.ID, existingUser.FullName, "REACTIVATION_WRONG_PASSWORD", maskPhoneNumber(sess.PhoneNumber), "WARNING", deviceID, "Kata sandi lama tidak sesuai saat re-aktivasi perangkat")
+			audit.Record(ctx, s.repo.DB(), "NASABAH", existingUser.ID, existingUser.FullName.String(), "REACTIVATION_WRONG_PASSWORD", maskPhoneNumber(sess.PhoneNumber), "WARNING", deviceID, "Kata sandi lama tidak sesuai saat re-aktivasi perangkat")
 			return nil, errors.New("kata sandi tidak sesuai. Gunakan menu Lupa Kata Sandi jika Anda lupa")
 		}
 		pwHash = existingUser.PasswordHash
@@ -908,7 +892,7 @@ func (s *authService) CompleteActivation(ctx context.Context, req domain.Activat
 		newPIN := strings.TrimSpace(req.NewPIN)
 		if pin != "" {
 			if !security.CheckPIN(existingUser.PINHash, pin) {
-				audit.Record(ctx, s.repo.DB(), "NASABAH", existingUser.ID, existingUser.FullName, "REACTIVATION_WRONG_PIN", maskPhoneNumber(sess.PhoneNumber), "WARNING", deviceID, "PIN transaksi lama tidak sesuai saat re-aktivasi perangkat")
+				audit.Record(ctx, s.repo.DB(), "NASABAH", existingUser.ID, existingUser.FullName.String(), "REACTIVATION_WRONG_PIN", maskPhoneNumber(sess.PhoneNumber), "WARNING", deviceID, "PIN transaksi lama tidak sesuai saat re-aktivasi perangkat")
 				return nil, errors.New("PIN transaksi lama tidak sesuai. Gunakan menu Lupa PIN jika Anda lupa")
 			}
 			if newPIN != "" {
@@ -924,24 +908,12 @@ func (s *authService) CompleteActivation(ctx context.Context, req domain.Activat
 		} else if newPIN != "" {
 			return nil, errors.New("masukkan PIN transaksi lama terlebih dahulu sebelum membuat PIN baru")
 		}
-		username = strings.TrimSpace(existingUser.Username)
 	} else {
 		if err := security.ValidateNewPassword(req.Password); err != nil {
 			return nil, err
 		}
 		if err := security.ValidateNewPIN(pin); err != nil {
 			return nil, err
-		}
-		username = strings.ToLower(strings.TrimSpace(req.Username))
-		if username != "" {
-			if err := validateUsername(username); err != nil {
-				return nil, err
-			}
-			if taken, err := s.repo.IsUsernameTaken(ctx, username, sess.UserID); err != nil {
-				return nil, ErrServiceUnavailable
-			} else if taken {
-				return nil, errors.New("username sudah digunakan nasabah lain. Silakan pilih username yang berbeda")
-			}
 		}
 		pwHash, err = security.HashPassword(req.Password)
 		if err != nil {
@@ -989,13 +961,6 @@ func (s *authService) CompleteActivation(ctx context.Context, req domain.Activat
 		return nil, errors.New("nomor handphone sudah terdaftar pada akun lain. Silakan hubungi CS Bank DMB")
 	}
 
-	if username == "" {
-		targetUser, _ := s.repo.FindByID(ctx, userID)
-		if targetUser != nil {
-			username = s.generateSuggestedUsername(ctx, targetUser.FullName)
-		}
-	}
-
 	cbsCompleted := false
 	if s.cfg.UseLiveCBS() && s.cbsProv != nil && primary != "" {
 		if _, regErr := s.cbsProv.RegistrationComplete(ctx, primary); regErr != nil {
@@ -1016,7 +981,7 @@ func (s *authService) CompleteActivation(ctx context.Context, req domain.Activat
 		txErr := db.Transaction(func(tx *gorm.DB) error {
 			txRepo := repository.NewAuthRepository(tx)
 			txConsent := legaldoc.NewService(tx, nil, nil)
-			if err := txRepo.SetActivationCredentials(ctx, userID, username, pwHash, pinHash, sess.PhoneNumber, deviceID); err != nil {
+			if err := txRepo.SetActivationCredentials(ctx, userID, pwHash, pinHash, sess.PhoneNumber, deviceID); err != nil {
 				logger.GetLogger().Error("Gagal menyimpan kredensial aktivasi", map[string]interface{}{"error": err.Error()})
 				return ErrServiceUnavailable
 			}
@@ -1046,7 +1011,7 @@ func (s *authService) CompleteActivation(ctx context.Context, req domain.Activat
 			return nil, txErr
 		}
 	} else {
-		if err := s.repo.SetActivationCredentials(ctx, userID, username, pwHash, pinHash, sess.PhoneNumber, deviceID); err != nil {
+		if err := s.repo.SetActivationCredentials(ctx, userID, pwHash, pinHash, sess.PhoneNumber, deviceID); err != nil {
 			logger.GetLogger().Error("Gagal menyimpan kredensial aktivasi", map[string]interface{}{"error": err.Error()})
 			return nil, ErrServiceUnavailable
 		}
@@ -1069,10 +1034,10 @@ func (s *authService) CompleteActivation(ctx context.Context, req domain.Activat
 	if err != nil {
 		return nil, err
 	}
-	_ = s.repo.LinkActivationEKYCUser(ctx, req.SessionID, user.ID, user.CIF, user.FullName)
-	audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "ACTIVATION_COMPLETE", user.CIF, "SUCCESS", deviceID, "Aktivasi DMB berhasil dan perangkat terikat")
+	_ = s.repo.LinkActivationEKYCUser(ctx, req.SessionID, user.ID, user.CIF.String(), user.FullName.String())
+	audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName.String(), "ACTIVATION_COMPLETE", user.CIF.String(), "SUCCESS", deviceID, "Aktivasi DMB berhasil dan perangkat terikat")
 	notification.CreateAndPush(ctx, s.repo.DB(), user.ID, "Selamat Datang di Bank DMB!",
-		fmt.Sprintf("Halo %s, akun DMB Anda telah aktif dan terikat pada perangkat ini.", user.FullName), "SECURITY")
+		fmt.Sprintf("Halo %s, akun DMB Anda telah aktif dan terikat pada perangkat ini.", user.FullName.String()), "SECURITY")
 	return resp, nil
 }
 
@@ -1087,7 +1052,7 @@ func (s *authService) requestAccountOTP(ctx context.Context, req domain.ForgotPa
 	}
 
 	user, err := s.repo.FindByIdentifier(ctx, normPhone)
-	if err != nil || user == nil || user.PasswordHash == "" || repository.IsPendingPhone(user.PhoneNumber) {
+	if err != nil || user == nil || user.PasswordHash == "" || repository.IsPendingPhone(user.PhoneNumber.String()) {
 		decoy, genErr := otp.Generate()
 		if genErr != nil {
 			return nil, ErrServiceUnavailable
@@ -1099,17 +1064,17 @@ func (s *authService) requestAccountOTP(ctx context.Context, req domain.ForgotPa
 		return &domain.ActivateVerifyResponse{SessionID: sid, MaskedPhone: maskPhoneNumber(normPhone)}, nil
 	}
 
-	code, err := otp.Send(ctx, s.repo.DB(), normPhone, user.FullName, otpTitle)
+	code, err := otp.Send(ctx, s.repo.DB(), normPhone, user.FullName.String(), otpTitle)
 	if err != nil {
 		return nil, err
 	}
 	sid, err := s.otpStore.Create(ctx, otp.Session{
-		Purpose: purpose, UserID: user.ID, PhoneNumber: normPhone, FullName: user.FullName, DeviceID: deviceID,
+		Purpose: purpose, UserID: user.ID, PhoneNumber: normPhone, FullName: user.FullName.String(), DeviceID: deviceID,
 	}, code)
 	if err != nil {
 		return nil, ErrServiceUnavailable
 	}
-	audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, auditAction, maskPhoneNumber(normPhone), "WARNING", deviceID, auditDetail)
+	audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName.String(), auditAction, maskPhoneNumber(normPhone), "WARNING", deviceID, auditDetail)
 	return &domain.ActivateVerifyResponse{SessionID: sid, MaskedPhone: maskPhoneNumber(normPhone)}, nil
 }
 
@@ -1202,7 +1167,7 @@ func (s *authService) ChangePassword(ctx context.Context, userID string, req dom
 	if !security.CheckPassword(user.PasswordHash, req.OldPassword) {
 		maxFailedAttempts := s.repo.MaxLoginAttempts(ctx)
 		_, blocked, _ := s.repo.IncrementFailedLogin(ctx, user.ID, maxFailedAttempts)
-		audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "CHANGE_PASSWORD_FAILED", user.CIF, "WARNING", client.DeviceID, "Gagal ganti password: password lama tidak sesuai")
+		audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName.String(), "CHANGE_PASSWORD_FAILED", user.CIF.String(), "WARNING", client.DeviceID, "Gagal ganti password: password lama tidak sesuai")
 		if blocked {
 			_ = s.sessions.RevokeAllForUser(ctx, user.ID, session.ReasonAccountBlocked, "")
 			return fmt.Errorf("akun Anda diblokir karena %dx salah memasukkan password. Silakan gunakan menu Lupa Password", maxFailedAttempts)
@@ -1223,7 +1188,7 @@ func (s *authService) ChangePassword(ctx context.Context, userID string, req dom
 		return ErrServiceUnavailable
 	}
 	_ = s.sessions.RevokeAllForUser(ctx, user.ID, session.ReasonPasswordChange, client.SessionID)
-	audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "CHANGE_PASSWORD_SUCCESS", user.CIF, "SUCCESS", client.DeviceID, "Nasabah berhasil mengganti password login; sesi lain dicabut")
+	audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName.String(), "CHANGE_PASSWORD_SUCCESS", user.CIF.String(), "SUCCESS", client.DeviceID, "Nasabah berhasil mengganti password login; sesi lain dicabut")
 	notification.CreateAndPush(ctx, s.repo.DB(), user.ID, "Password Login Diperbarui", "Password login Mobile DMB Anda telah berhasil diganti melalui menu Pengaturan Keamanan.", "SECURITY")
 	return nil
 }
@@ -1241,7 +1206,7 @@ func (s *authService) ChangePIN(ctx context.Context, userID string, req domain.C
 	if !security.CheckPIN(user.PINHash, req.OldPIN) {
 		maxFailedAttempts := s.repo.MaxLoginAttempts(ctx)
 		attempts, blocked, _ := s.repo.IncrementFailedPIN(ctx, user.ID, maxFailedAttempts)
-		audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "CHANGE_PIN_FAILED", user.CIF, "WARNING", client.DeviceID, fmt.Sprintf("Gagal ganti PIN: PIN lama tidak sesuai (Percobaan %d/%d)", attempts, maxFailedAttempts))
+		audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName.String(), "CHANGE_PIN_FAILED", user.CIF.String(), "WARNING", client.DeviceID, fmt.Sprintf("Gagal ganti PIN: PIN lama tidak sesuai (Percobaan %d/%d)", attempts, maxFailedAttempts))
 		if blocked {
 			_ = s.sessions.RevokeAllForUser(ctx, user.ID, session.ReasonAccountBlocked, "")
 			notification.CreateAndPush(ctx, s.repo.DB(), user.ID, fmt.Sprintf("Akun Diblokir: %dx Salah PIN", maxFailedAttempts), fmt.Sprintf("Demi keamanan akun Anda, akun Mobile DMB telah dikunci karena %dx salah memasukkan PIN. Hubungi CS Bank DMB.", maxFailedAttempts), "SECURITY")
@@ -1263,85 +1228,8 @@ func (s *authService) ChangePIN(ctx context.Context, userID string, req domain.C
 	if err := s.repo.UpdateOnlyPINHash(ctx, user.ID, pinHash); err != nil {
 		return ErrServiceUnavailable
 	}
-	audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "CHANGE_PIN_SUCCESS", user.CIF, "SUCCESS", client.DeviceID, "Nasabah berhasil mengganti PIN Transaksi")
+	audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName.String(), "CHANGE_PIN_SUCCESS", user.CIF.String(), "SUCCESS", client.DeviceID, "Nasabah berhasil mengganti PIN Transaksi")
 	notification.CreateAndPush(ctx, s.repo.DB(), user.ID, "PIN Transaksi Diperbarui", "PIN Transaksi Mobile DMB Anda telah berhasil diganti melalui menu Pengaturan Keamanan.", "SECURITY")
-	return nil
-}
-
-func (s *authService) generateSuggestedUsername(ctx context.Context, fullName string) string {
-	nameLower := strings.ToLower(fullName)
-	titles := []string{"dr.", "dra.", "drs.", "ir.", "h.", "hj.", "s.e.", "s.kom.", "s.h.", "s.t.", "m.m.", "m.si.", "prof."}
-	for _, t := range titles {
-		nameLower = strings.ReplaceAll(nameLower, t, "")
-	}
-
-	var sb strings.Builder
-	for _, r := range nameLower {
-		if r >= 'a' && r <= 'z' {
-			sb.WriteRune(r)
-			if sb.Len() == 3 {
-				break
-			}
-		}
-	}
-	baseName := sb.String()
-	if baseName == "" {
-		baseName = "usr"
-	}
-	for len(baseName) < 3 {
-		baseName += "x"
-	}
-
-	candidate := ""
-	for i := 0; i < 30; i++ {
-		n, err := rand.Int(rand.Reader, big.NewInt(1000))
-		if err != nil {
-			break
-		}
-		candidate = fmt.Sprintf("%s%03d", baseName, n.Int64())
-		if taken, err := s.repo.IsUsernameTaken(ctx, candidate, ""); err == nil && !taken {
-			return candidate
-		}
-	}
-
-	start := 0
-	if n, err := rand.Int(rand.Reader, big.NewInt(1000)); err == nil {
-		start = int(n.Int64())
-	}
-	for offset := 0; offset < 1000; offset++ {
-		num := (start + offset) % 1000
-		candidate = fmt.Sprintf("%s%03d", baseName, num)
-		if taken, err := s.repo.IsUsernameTaken(ctx, candidate, ""); err == nil && !taken {
-			return candidate
-		}
-	}
-	return candidate
-}
-
-func validateUsername(u string) error {
-	if len(u) < 4 || len(u) > 30 {
-		return errors.New("username harus antara 4 sampai 30 karakter")
-	}
-	hasLetter := false
-	for _, r := range u {
-		if r >= 'a' && r <= 'z' {
-			hasLetter = true
-		}
-	}
-
-	if !hasLetter {
-		return errors.New("username wajib mengandung minimal satu huruf (tidak boleh hanya angka)")
-	}
-	for i, r := range u {
-		isAlphaNum := (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9')
-		isAllowedSpecial := r == '.' || r == '_'
-		if !isAlphaNum && !isAllowedSpecial {
-			return errors.New("username hanya boleh berisi huruf kecil, angka, titik (.), dan garis bawah (_)")
-		}
-		if (i == 0 || i == len(u)-1) && !isAlphaNum {
-			return errors.New("username tidak boleh diawali atau diakhiri tanda baca")
-		}
-	}
 	return nil
 }
 
@@ -1365,7 +1253,7 @@ func (s *authService) VerifyPIN(ctx context.Context, userID, pin, deviceID, fail
 		if incErr != nil {
 			return nil, ErrServiceUnavailable
 		}
-		audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, failAction, user.CIF, "WARNING", deviceID,
+		audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName.String(), failAction, user.CIF.String(), "WARNING", deviceID,
 			fmt.Sprintf("%s (Percobaan %d/%d)", failDetail, attempts, maxFailedAttempts))
 		if blocked {
 			_ = s.sessions.RevokeAllForUser(ctx, user.ID, session.ReasonAccountBlocked, "")
@@ -1386,13 +1274,13 @@ func (s *authService) RevealProfile(ctx context.Context, userID, pin string, cli
 	if err != nil {
 		return nil, err
 	}
-	data, err := s.cbsProv.GetCustomerByCIF(ctx, user.CIF)
+	data, err := s.cbsProv.GetCustomerByCIF(ctx, user.CIF.String())
 	if err != nil || data == nil {
 		return nil, ErrServiceUnavailable
 	}
 	out := *data
 	out.NamaIbuKandung = ""
-	audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName, "PROFILE_REVEALED", user.CIF, "SUCCESS", client.DeviceID, "Data identitas dibuka dengan verifikasi PIN")
+	audit.Record(ctx, s.repo.DB(), "NASABAH", user.ID, user.FullName.String(), "PROFILE_REVEALED", user.CIF.String(), "SUCCESS", client.DeviceID, "Data identitas dibuka dengan verifikasi PIN")
 	return &out, nil
 }
 

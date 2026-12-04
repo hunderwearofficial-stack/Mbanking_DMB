@@ -34,7 +34,7 @@ class _DepositDisbursementScreenState extends State<DepositDisbursementScreen> {
     'Pokok & Bunga',
   ];
 
-  static const List<String> _bankOptions = [
+  static const List<String> _fallbackBankOptions = [
     'Bank DMB (Tabungan DMB)',
     'BCA',
     'BRI',
@@ -44,14 +44,42 @@ class _DepositDisbursementScreenState extends State<DepositDisbursementScreen> {
     'CIMB Niaga',
     'Danamon',
     'Permata',
-    'Bank Lainnya',
   ];
 
+  List<Map<String, dynamic>> _bankMaps = [];
+  List<String> _bankOptions = List<String>.from(_fallbackBankOptions);
   String? _selectedType;
   String? _selectedBank;
   final TextEditingController _accountController = TextEditingController();
   bool _agreed = false;
   bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadBanks();
+    });
+  }
+
+  Future<void> _loadBanks() async {
+    try {
+      final list = await context.read<AccountRepository>().getWithdrawalBanks();
+      if (!mounted || list.isEmpty) return;
+      final names = list
+          .map((b) => (b['name'] ?? b['code'] ?? '').toString().trim())
+          .where((s) => s.isNotEmpty)
+          .toList();
+      if (names.isEmpty) return;
+      setState(() {
+        _bankMaps = list;
+        _bankOptions = names;
+        if (_selectedBank != null && !_bankOptions.contains(_selectedBank)) {
+          _selectedBank = null;
+        }
+      });
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -333,6 +361,35 @@ class _DepositDisbursementScreenState extends State<DepositDisbursementScreen> {
                             items: _bankOptions,
                             onChanged: (v) => setState(() => _selectedBank = v),
                           ),
+                          if (_selectedBank != null) ...[
+                            Builder(
+                              builder: (context) {
+                                Map<String, dynamic>? match;
+                                for (final b in _bankMaps) {
+                                  final n = (b['name'] ?? b['code'] ?? '').toString().trim();
+                                  if (n == _selectedBank) {
+                                    match = b;
+                                    break;
+                                  }
+                                }
+                                if (match == null) return const SizedBox.shrink();
+                                final cls = (match['classification_name'] ?? match['classification'] ?? '').toString();
+                                final fee = Money.tryParse(match['effective_fee']) ?? Money.zero();
+                                final feeTxt = fee == Money.zero() ? 'Gratis' : CurrencyFormatter.formatRupiah(fee);
+                                return Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: Text(
+                                    'Klasifikasi: $cls • Biaya Admin: $feeTxt',
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: deepCobalt,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
                           const SizedBox(height: 16),
                           _fieldLabel('Nomor rekening tujuan'),
                           const SizedBox(height: 8),

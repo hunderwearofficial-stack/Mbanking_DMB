@@ -1,8 +1,8 @@
 let currentTab = 'dashboard';
 
 const ROLE_ALLOWED_TABS = {
-  SUPER_ADMIN: ['dashboard', 'customers', 'ekyc', 'product-applications', 'deposit-disbursements', 'withdrawals', 'helpdesk', 'cs-calls', 'content', 'terms', 'push', 'approvals', 'audit', 'admin-users', 'settings'],
-  AKUNTING: ['dashboard', 'withdrawals'],
+  SUPER_ADMIN: ['dashboard', 'customers', 'ekyc', 'product-applications', 'deposit-disbursements', 'withdrawals', 'master-banks', 'helpdesk', 'cs-calls', 'content', 'terms', 'push', 'approvals', 'audit', 'admin-users', 'settings'],
+  AKUNTING: ['dashboard', 'withdrawals', 'master-banks'],
   CS: ['dashboard', 'customers', 'ekyc', 'product-applications', 'deposit-disbursements', 'helpdesk', 'cs-calls', 'terms'],
   MARKETING: ['dashboard', 'content', 'push', 'customers', 'product-applications', 'deposit-disbursements', 'helpdesk'],
   COMPLIANCE: ['dashboard', 'customers', 'ekyc', 'product-applications', 'deposit-disbursements', 'helpdesk', 'cs-calls', 'content', 'terms', 'push', 'approvals', 'audit'],
@@ -18,8 +18,31 @@ function getCurrentUser() {
 }
 
 function getAllowedTabsForRole(role) {
+  if (Array.isArray(window.DYNAMIC_ALLOWED_MENUS) && window.DYNAMIC_ALLOWED_MENUS.length > 0) {
+    return window.DYNAMIC_ALLOWED_MENUS;
+  }
   const r = (role || 'SUPER_ADMIN').toUpperCase();
-  return ROLE_ALLOWED_TABS[r] || ROLE_ALLOWED_TABS.SUPER_ADMIN;
+  return ROLE_ALLOWED_TABS[r] || ['dashboard'];
+}
+
+async function loadMyPermissions() {
+  try {
+    const { ok, json } = await safeFetch('/admin/my-permissions', { headers: getAuthHeaders() });
+    if (ok && json && json.data && Array.isArray(json.data.allowed_menus)) {
+      window.DYNAMIC_ALLOWED_MENUS = json.data.allowed_menus;
+      if (json.data.menu_catalog) {
+        window.ADMIN_MENU_CATALOG = json.data.menu_catalog;
+      }
+      if (typeof applyRoleNavigation === 'function') {
+        applyRoleNavigation();
+      }
+      if (!window.DYNAMIC_ALLOWED_MENUS.includes(currentTab)) {
+        switchTab(window.DYNAMIC_ALLOWED_MENUS[0] || 'dashboard');
+      }
+    }
+  } catch (err) {
+    console.warn('Gagal memuat hak akses dinamis:', err);
+  }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -86,7 +109,7 @@ function applyRoleNavigation() {
   const user = getCurrentUser();
   const role = (user.role || 'SUPER_ADMIN').toUpperCase();
   const allowed = new Set(getAllowedTabsForRole(role));
-  const allTabs = ['dashboard', 'customers', 'ekyc', 'product-applications', 'deposit-disbursements', 'withdrawals', 'helpdesk', 'cs-calls', 'content', 'terms', 'push', 'approvals', 'audit', 'admin-users', 'settings'];
+  const allTabs = ['dashboard', 'customers', 'ekyc', 'product-applications', 'deposit-disbursements', 'withdrawals', 'master-banks', 'helpdesk', 'cs-calls', 'content', 'terms', 'push', 'approvals', 'audit', 'admin-users', 'settings'];
 
   allTabs.forEach(t => {
     const navBtn = document.getElementById(`nav-${t}`);
@@ -100,9 +123,17 @@ function applyRoleNavigation() {
     navCustomersLabel.textContent = role === 'MARKETING' ? 'Pengajuan Produk' : 'Nasabah & Perangkat';
   }
 
+  const grpNasabah = document.getElementById('nav-group-nasabah');
+  if (grpNasabah) {
+    grpNasabah.classList.toggle('hidden', !(allowed.has('customers') || allowed.has('ekyc') || allowed.has('product-applications')));
+  }
+  const grpTransaksi = document.getElementById('nav-group-transaksi');
+  if (grpTransaksi) {
+    grpTransaksi.classList.toggle('hidden', !(allowed.has('deposit-disbursements') || allowed.has('withdrawals') || allowed.has('master-banks')));
+  }
   const grpLayanan = document.getElementById('nav-group-layanan');
   if (grpLayanan) {
-    grpLayanan.classList.toggle('hidden', !allowed.has('customers'));
+    grpLayanan.classList.toggle('hidden', !(allowed.has('cs-calls') || allowed.has('helpdesk')));
   }
   const grpKonten = document.getElementById('nav-group-konten');
   if (grpKonten) {
@@ -110,7 +141,7 @@ function applyRoleNavigation() {
   }
   const grpTataKelola = document.getElementById('nav-group-tatakelola');
   if (grpTataKelola) {
-    grpTataKelola.classList.toggle('hidden', !(allowed.has('audit') || allowed.has('admin-users') || allowed.has('settings')));
+    grpTataKelola.classList.toggle('hidden', !(allowed.has('approvals') || allowed.has('audit') || allowed.has('admin-users') || allowed.has('settings')));
   }
 
   const qaCustomers = document.getElementById('qaBtnCustomers');
@@ -142,7 +173,7 @@ function switchTab(tabId) {
   }
 
   currentTab = tabId;
-  const tabs = ['dashboard', 'customers', 'ekyc', 'product-applications', 'deposit-disbursements', 'withdrawals', 'helpdesk', 'cs-calls', 'approvals', 'audit', 'content', 'terms', 'push', 'admin-users', 'settings'];
+  const tabs = ['dashboard', 'customers', 'ekyc', 'product-applications', 'deposit-disbursements', 'withdrawals', 'master-banks', 'helpdesk', 'cs-calls', 'approvals', 'audit', 'content', 'terms', 'push', 'admin-users', 'settings'];
 
   let matched = false;
   tabs.forEach(t => {
@@ -180,8 +211,9 @@ function switchTab(tabId) {
     'product-applications': 'Pengajuan Produk (Kredit, Deposito & Tabungan)',
     'deposit-disbursements': 'Pengajuan Pencairan Deposito',
     'withdrawals': 'Penarikan Tabungan (Akunting)',
+    'master-banks': 'Master Bank & Klasifikasi Biaya',
     'helpdesk': 'Chatbot & FAQ Pusat Bantuan',
-    'cs-calls': 'Pusat Telepon CS',
+    'cs-calls': 'Pusat Telepon Contact Center',
     'audit': 'Audit Trail & Integritas Keamanan OJK',
     'content': 'Konten Aplikasi & Pratinjau Layar',
     'terms': 'Syarat & Ketentuan Layanan (Maker-Checker)',
@@ -209,6 +241,7 @@ function refreshCurrentTab() {
     if (currentTab === 'product-applications' && typeof loadProductApplications === 'function') loadProductApplications();
     if (currentTab === 'deposit-disbursements' && typeof loadDepositDisbursements === 'function') loadDepositDisbursements();
     if (currentTab === 'withdrawals' && typeof loadSavingsWithdrawals === 'function') loadSavingsWithdrawals();
+    if (currentTab === 'master-banks' && typeof loadMasterBanksTab === 'function') loadMasterBanksTab();
     if (currentTab === 'helpdesk' && typeof loadHelpdeskAdmin === 'function') loadHelpdeskAdmin();
     if (currentTab === 'cs-calls' && typeof loadCsVoiceHistory === 'function') loadCsVoiceHistory();
     if (currentTab === 'content' && typeof loadContent === 'function') loadContent();

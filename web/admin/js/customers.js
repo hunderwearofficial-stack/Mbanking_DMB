@@ -422,7 +422,7 @@ function renderProductAppActions(app, isReadOnly, alignClass = 'justify-center')
 }
 
 async function updateProductAppStatus(id, initialStatus, productName, customerName, existingNotes = '') {
-  const defaultNote = existingNotes || 'Petugas CS Bank DMB telah memverifikasi pengajuan Anda.';
+  const defaultNote = existingNotes || 'Petugas Contact Center Bank DMB telah memverifikasi pengajuan Anda.';
   const result = await showConfirmModal({
     title: `Tindak Lanjut Pengajuan Produk`,
     message: `Perbarui status pengajuan ${productName} untuk nasabah ${customerName}. Notifikasi pembaruan akan dikirim otomatis ke aplikasi nasabah.`,
@@ -433,7 +433,7 @@ async function updateProductAppStatus(id, initialStatus, productName, customerNa
     selectDefaultValue: initialStatus,
     selectOptions: [
       { value: 'PENDING', label: 'Diajukan — Menunggu Tinjauan Petugas' },
-      { value: 'CONTACTED', label: 'Diproses — Sedang Dihubungi CS / Tim Lapangan' },
+      { value: 'CONTACTED', label: 'Diproses — Sedang Dihubungi Contact Center / Tim Lapangan' },
       { value: 'APPROVED', label: 'Selesai — Proses Tindak Lanjut Selesai' },
       { value: 'REJECTED', label: 'Dibatalkan — Pengajuan Dibatalkan' }
     ],

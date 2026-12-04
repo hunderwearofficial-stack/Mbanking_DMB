@@ -72,4 +72,22 @@ class TermsRepository {
     consentStore.record(acceptanceId: id, versionId: doc.versionId);
     return id;
   }
+
+  /// Ensures a fresh single-use acceptance_id is ready for activation on a
+  /// device that already accepted the currently active Terms version.
+  Future<bool> ensureDeviceConsent() async {
+    if (consentStore.hasAcceptanceId) return true;
+    final acceptedVer = consentStore.versionId;
+    if (!consentStore.hasAccepted || acceptedVer == null || acceptedVer.isEmpty) {
+      return false;
+    }
+    try {
+      final active = await fetchActive();
+      if (active.versionId == acceptedVer) {
+        await accept(active);
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
 }
